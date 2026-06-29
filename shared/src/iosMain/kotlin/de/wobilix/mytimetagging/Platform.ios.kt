@@ -42,11 +42,37 @@ actual fun parseTimestamp(formatted: String): Long? {
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 actual fun saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit) {
-    val paths = NSFileManager.defaultManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask)
-    val docUrl = paths.first() as NSURL
-    val fileUrl = docUrl.URLByAppendingPathComponent(defaultFileName)!!
+    val tempDir = NSTemporaryDirectory()
+    val filePath = tempDir + defaultFileName
+    val fileUrl = NSURL.fileURLWithPath(filePath)
     
     val nsContent = NSString.create(string = content)
-    nsContent.writeToURL(fileUrl, atomically = true, encoding = NSUTF8StringEncoding, error = null)
-    onResult(fileUrl.path)
+    val success = nsContent.writeToURL(url = fileUrl, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+    
+    if (success) {
+        platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) {
+            val controller = platform.UIKit.UIActivityViewController(
+                activityItems = listOf(fileUrl),
+                applicationActivities = null
+            )
+            
+            val window = platform.UIKit.UIApplication.sharedApplication.keyWindow
+            var topController = window?.rootViewController
+            while (topController?.presentedViewController != null) {
+                topController = topController.presentedViewController
+            }
+            
+            // iPad support using the value method instead of property if property access fails
+            val popover = controller.valueForKey("popoverPresentationController") as? platform.UIKit.UIPopoverPresentationController
+            popover?.let {
+                it.sourceView = topController?.view
+                it.sourceRect = platform.CoreGraphics.CGRectMake(0.0, 0.0, 0.0, 0.0)
+            }
+            
+            topController?.presentViewController(controller, animated = true, completion = null)
+        }
+        onResult(fileUrl.path)
+    } else {
+        onResult(null)
+    }
 }

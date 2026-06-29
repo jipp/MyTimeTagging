@@ -74,7 +74,7 @@ fun App(databaseHelper: DatabaseHelper) {
                                 saveFileWithPicker("timetagging_export.json", json) { path ->
                                     scope.launch {
                                         snackbarMessage = if (path != null) {
-                                            getString(Res.string.export_success, path)
+                                            getString(Res.string.export_success).replace("%s", path)
                                         } else {
                                             getString(Res.string.export_cancelled)
                                         }
@@ -396,7 +396,7 @@ fun EditDataScreen(
 }
 
 private fun buildJsonExport(entries: List<de.wobilix.mytimetagging.db.TimeEntry>): String {
-    val items = entries.joinToString(",\n    ") { entry ->
+    val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
         """{"action":"${entry.button_id}","timestamp":"${formatTimestamp(entry.timestamp)}"}"""
     }
     return "[\n    $items\n]"
