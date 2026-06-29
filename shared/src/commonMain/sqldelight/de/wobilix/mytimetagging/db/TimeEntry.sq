@@ -1,0 +1,23 @@
+CREATE TABLE TimeEntry (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    button_id TEXT NOT NULL,
+    timestamp INTEGER NOT NULL
+);
+
+insert:
+INSERT INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
+
+selectAll:
+SELECT * FROM TimeEntry ORDER BY timestamp DESC;
+
+selectLast:
+SELECT * FROM TimeEntry ORDER BY id DESC LIMIT 1;
+
+countOnclSince:
+SELECT COUNT(*) FROM TimeEntry WHERE button_id = 'oncl' AND timestamp >= ?;
+
+deleteById:
+DELETE FROM TimeEntry WHERE id = ?;
+
+updateById:
+UPDATE TimeEntry SET button_id = ?, timestamp = ? WHERE id = ?;
