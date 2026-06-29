@@ -2,6 +2,7 @@ package de.wobilix.mytimetagging
 
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,10 +42,12 @@ class MainActivity : ComponentActivity() {
         val action = intent.getStringExtra("action")
         if (action in validActions) {
             if (action == "oncl" && dbHelper.hasOnclToday(startOfTodayMillis())) {
+                Toast.makeText(this, "Bereitschaft heute bereits erfasst", Toast.LENGTH_SHORT).show()
                 finish()
                 return
             }
             dbHelper.insertEntry(action!!, System.currentTimeMillis())
+            Toast.makeText(this, "Erfolgreich gestempelt: $action", Toast.LENGTH_SHORT).show()
             finish()
             return
         }

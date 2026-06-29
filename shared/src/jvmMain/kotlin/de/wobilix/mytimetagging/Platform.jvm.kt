@@ -28,6 +28,9 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String =
     SimpleDateFormat("EEE yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(millis))
 
+actual fun formatDate(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+
 actual fun parseTimestamp(formatted: String): Long? = try {
     SimpleDateFormat("EEE yyyy-MM-dd HH:mm:ss", Locale.getDefault()).parse(formatted)?.time
 } catch (_: Exception) { null }

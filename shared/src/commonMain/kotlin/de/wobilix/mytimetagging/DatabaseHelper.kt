@@ -15,12 +15,20 @@ class DatabaseHelper(driverFactory: DriverFactory) {
         return queries.selectAll().executeAsList()
     }
 
+    fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> {
+        return queries.selectByTimestampRange(start, end).executeAsList()
+    }
+
     fun getLastEntry(): TimeEntry? {
         return queries.selectLast().executeAsOneOrNull()
     }
 
     fun hasOnclToday(startOfDayMillis: Long): Boolean {
         return queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
+    }
+
+    fun hasOnclInRange(start: Long, end: Long): Boolean {
+        return queries.countOnclInRange(start, end).executeAsOne() > 0
     }
 
     fun deleteEntry(id: Long) {

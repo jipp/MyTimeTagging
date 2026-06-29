@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">MyTimeTagging</string>
+    <string name="nav_data_input">Dateneingabe</string>
+    <string name="nav_show_data">Daten anzeigen</string>
+    <string name="nav_edit_data">Daten bearbeiten</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_export">Exportieren</string>
+    <string name="export_success">Exportiert nach %s</string>
+    <string name="export_cancelled">Export abgebrochen</string>
+    <string name="action_check_in">Check-In</string>
+    <string name="action_check_out">Check-Out</string>
+    <string name="action_oncl">Bereitschaft</string>
+    <string name="label_action">Aktion</string>
+    <string name="label_timestamp">Zeitstempel</string>
+    <string name="label_duration">Dauer</string>
+    <string name="edit_entry_title">Eintrag bearbeiten</string>
+    <string name="button_save">Speichern</string>
+    <string name="button_cancel">Abbrechen</string>
+    <string name="label_start_date">Startdatum</string>
+    <string name="label_end_date">Enddatum</string>
+</resources>

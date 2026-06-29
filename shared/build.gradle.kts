@@ -8,6 +8,10 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 
+compose.resources {
+    publicResClass = true
+}
+
 kotlin {
     listOf(
         iosArm64(),
@@ -15,7 +19,9 @@ kotlin {
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "Shared"
-            isStatic = true
+            isStatic = false
+            linkerOpts("-lsqlite3")
+            export(libs.sqldelight.driver.native)
         }
     }
     
@@ -56,7 +62,7 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         iosMain.dependencies {
-            implementation(libs.sqldelight.driver.native)
+            api(libs.sqldelight.driver.native)
         }
         jvmMain.dependencies {
             implementation(libs.sqldelight.driver.jvm)
