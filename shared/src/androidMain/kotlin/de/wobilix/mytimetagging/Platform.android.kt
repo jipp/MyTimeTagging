@@ -1,9 +1,6 @@
 package de.wobilix.mytimetagging
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import java.text.SimpleDateFormat
 import java.util.Calendar

@@ -30,7 +30,11 @@ class TimeTaggingViewModelTest {
 
     @AfterTest
     fun teardown() {
-        Dispatchers.resetMain()
+        try {
+            Dispatchers.resetMain()
+        } catch (_: IllegalStateException) {
+            // Ignore concurrent reset errors in tests
+        }
     }
 
     @Test

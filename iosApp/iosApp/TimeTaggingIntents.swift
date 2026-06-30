@@ -9,12 +9,12 @@ enum ActionType: String, AppEnum {
     case oncl = "oncl"
     case export = "export"
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(stringLiteral: String(localized: "action_type_display"))
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
     static var caseDisplayRepresentations: [ActionType: DisplayRepresentation] = [
-        .checkIn: DisplayRepresentation(stringLiteral: String(localized: "action_check_in")),
-        .checkOut: DisplayRepresentation(stringLiteral: String(localized: "action_check_out")),
-        .oncl: DisplayRepresentation(stringLiteral: String(localized: "action_oncl")),
-        .export: DisplayRepresentation(stringLiteral: String(localized: "action_export"))
+        .checkIn: DisplayRepresentation(title: "action_check_in"),
+        .checkOut: DisplayRepresentation(title: "action_check_out"),
+        .oncl: DisplayRepresentation(title: "action_oncl"),
+        .export: DisplayRepresentation(title: "action_export")
     ]
 }
 

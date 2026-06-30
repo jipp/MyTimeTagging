@@ -22,6 +22,13 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
   - Standard run: `./gradlew :desktopApp:run`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+### App Intents (iOS)
+
+The iOS app supports App Intents for automation with Shortcuts and Siri.
+- **Action Types**: Check In, Check Out, ONCL, Export.
+- **Export**: Generates a JSON file of time entries for a given date range (defaults to current month).
+- **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
+
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:

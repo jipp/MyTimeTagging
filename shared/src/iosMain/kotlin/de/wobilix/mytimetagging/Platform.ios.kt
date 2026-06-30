@@ -4,6 +4,7 @@ import platform.UIKit.UIDevice
 import platform.Foundation.*
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.useContents
 
 class IOSPlatform: Platform {
     override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
@@ -113,12 +114,13 @@ actual fun startOfMonthMillis(): Long {
     return (startOfMonth.timeIntervalSince1970 * 1000).toLong()
 }
 
+@OptIn(ExperimentalForeignApi::class)
 actual fun endOfMonthMillis(): Long {
     val calendar = NSCalendar.currentCalendar
     val now = NSDate()
     val units = NSCalendarUnitYear or NSCalendarUnitMonth
     val components = calendar.components(units, fromDate = now)
-    val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = now).length.toInt()
+    val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = now).useContents { length.toInt() }
     components.setDay(daysInMonth.toLong())
     components.setHour(23)
     components.setMinute(59)
