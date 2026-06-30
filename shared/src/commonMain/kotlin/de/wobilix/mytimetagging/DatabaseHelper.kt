@@ -2,40 +2,56 @@ package de.wobilix.mytimetagging
 
 import de.wobilix.mytimetagging.db.TimeEntry
 import de.wobilix.mytimetagging.db.TimeTaggingDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 
 class DatabaseHelper(driverFactory: DriverFactory) {
     private val database = TimeTaggingDatabase(driverFactory.createDriver())
     private val queries = database.timeEntryQueries
 
-    fun insertEntry(buttonId: String, timestamp: Long) {
+    suspend fun insertEntry(buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
         queries.insert(buttonId, timestamp)
     }
 
-    fun getAllEntries(): List<TimeEntry> {
-        return queries.selectAll().executeAsList()
+    suspend fun getAllEntries(): List<TimeEntry> = withContext(Dispatchers.IO) {
+        queries.selectAll().executeAsList()
     }
 
-    fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> {
-        return queries.selectByTimestampRange(start, end).executeAsList()
+    suspend fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> = withContext(Dispatchers.IO) {
+        queries.selectByTimestampRange(start, end).executeAsList()
     }
 
-    fun getLastEntry(): TimeEntry? {
-        return queries.selectLast().executeAsOneOrNull()
+    suspend fun getLastEntry(): TimeEntry? = withContext(Dispatchers.IO) {
+        queries.selectLast().executeAsOneOrNull()
     }
 
-    fun hasOnclToday(startOfDayMillis: Long): Boolean {
-        return queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
+    suspend fun hasOnclToday(startOfDayMillis: Long): Boolean = withContext(Dispatchers.IO) {
+        queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
     }
 
-    fun hasOnclInRange(start: Long, end: Long): Boolean {
-        return queries.countOnclInRange(start, end).executeAsOne() > 0
+    suspend fun hasOnclInRange(start: Long, end: Long): Boolean = withContext(Dispatchers.IO) {
+        queries.countOnclInRange(start, end).executeAsOne() > 0
     }
 
-    fun deleteEntry(id: Long) {
+    suspend fun deleteEntry(id: Long) = withContext(Dispatchers.IO) {
         queries.deleteById(id)
     }
 
-    fun updateEntry(id: Long, buttonId: String, timestamp: Long) {
+    suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
         queries.updateById(buttonId, timestamp, id)
+    }
+
+    // Blocking variants for shortcut/intent handlers that run outside coroutine scope
+    fun insertEntryBlocking(buttonId: String, timestamp: Long) {
+        queries.insert(buttonId, timestamp)
+    }
+
+    fun hasOnclTodayBlocking(startOfDayMillis: Long): Boolean {
+        return queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
+    }
+
+    fun hasOnclInRangeBlocking(start: Long, end: Long): Boolean {
+        return queries.countOnclInRange(start, end).executeAsOne() > 0
     }
 }

@@ -5,24 +5,29 @@ import androidx.compose.ui.window.application
 
 fun main(args: Array<String>) {
     val dbHelper = DatabaseHelper(DriverFactory())
-    val validActions = setOf("check-in", "check-out", "oncl")
+    val settings = Settings()
 
-    if (args.isNotEmpty() && args[0] in validActions) {
-        if (args[0] == "oncl" && dbHelper.hasOnclToday(startOfTodayMillis())) {
-            println("Error: oncl already used today")
-            return
+    if (args.isNotEmpty() && args[0] in Action.all) {
+        if (args[0] == Action.ONCL) {
+            val start = settings.getLong("start_date_millis", startOfTodayMillis())
+            val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+            if (dbHelper.hasOnclInRangeBlocking(start, end)) {
+                println("Error: oncl already used in date range")
+                return
+            }
         }
-        dbHelper.insertEntry(args[0], System.currentTimeMillis())
+        dbHelper.insertEntryBlocking(args[0], System.currentTimeMillis())
         println("Inserted: ${args[0]}")
         return
     }
 
+    val deps = AppDependencies(dbHelper, settings)
     application {
         Window(
             onCloseRequest = ::exitApplication,
             title = "MyTimeTagging",
         ) {
-            App(dbHelper)
+            App(deps)
         }
     }
 }

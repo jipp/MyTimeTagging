@@ -22,7 +22,8 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "EEE yyyy-MM-dd HH:mm:ss"
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
     return formatter.stringFromDate(date)
 }
 
@@ -35,7 +36,8 @@ actual fun formatDate(millis: Long): String {
 
 actual fun parseTimestamp(formatted: String): Long? {
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "EEE yyyy-MM-dd HH:mm:ss"
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
     val date = formatter.dateFromString(formatted) ?: return null
     return (date.timeIntervalSince1970 * 1000).toLong()
 }
@@ -75,4 +77,36 @@ actual fun saveFileWithPicker(defaultFileName: String, content: String, onResult
     } else {
         onResult(null)
     }
+}
+
+actual fun isWeekday(millis: Long): Boolean {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    val weekday = calendar.component(NSCalendarUnitWeekday, fromDate = date)
+    // NSCalendar: 1 = Sunday, 7 = Saturday
+    return weekday != 1L && weekday != 7L
+}
+
+actual fun getHourOfDay(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    return calendar.component(NSCalendarUnitHour, fromDate = date).toInt()
+}
+
+actual fun getMinuteOfHour(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    return calendar.component(NSCalendarUnitMinute, fromDate = date).toInt()
+}
+
+actual fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long {
+    val date = NSDate.dateWithTimeIntervalSince1970(dateMillis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    val units = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay
+    val components = calendar.components(units, fromDate = date)
+    components.setHour(hour.toLong())
+    components.setMinute(minute.toLong())
+    components.setSecond(0)
+    val combined = calendar.dateFromComponents(components) ?: return dateMillis
+    return (combined.timeIntervalSince1970 * 1000).toLong()
 }

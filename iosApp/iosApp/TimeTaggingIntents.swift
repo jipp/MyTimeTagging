@@ -30,10 +30,19 @@ struct StampTimeIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let dbHelper = DatabaseHelper(driverFactory: DriverFactory())
+        let settings = Settings()
         let now = Platform_iosKt.currentTimeMillis()
-        dbHelper.insertEntry(buttonId: action.rawValue, timestamp: now)
         
-        // Simple string mapping since localizedString isn't directly available on DisplayRepresentation titles this way
+        if action == .oncl {
+            let start = settings.getLong(key: "start_date_millis", defaultValue: Platform_iosKt.startOfTodayMillis())
+            let end = settings.getLong(key: "end_date_millis", defaultValue: now + 86400000)
+            if dbHelper.hasOnclInRangeBlocking(start: start, end: end) {
+                return .result(value: "Bereitschaft bereits erfasst")
+            }
+        }
+        
+        dbHelper.insertEntryBlocking(buttonId: action.rawValue, timestamp: now)
+        
         let label: String
         switch action {
             case .checkIn: label = "Check-In"

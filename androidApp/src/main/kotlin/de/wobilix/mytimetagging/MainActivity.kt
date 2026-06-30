@@ -9,7 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
-    private val validActions = setOf("check-in", "check-out", "oncl")
     private var pendingContent: String? = null
     private var pendingCallback: ((String?) -> Unit)? = null
 
@@ -38,22 +37,28 @@ class MainActivity : ComponentActivity() {
         }
 
         val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
+        val settings = Settings(applicationContext)
 
         val action = intent.getStringExtra("action")
-        if (action in validActions) {
-            if (action == "oncl" && dbHelper.hasOnclToday(startOfTodayMillis())) {
-                Toast.makeText(this, "Bereitschaft heute bereits erfasst", Toast.LENGTH_SHORT).show()
-                finish()
-                return
+        if (action in Action.all) {
+            if (action == Action.ONCL) {
+                val start = settings.getLong("start_date_millis", startOfTodayMillis())
+                val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+                if (dbHelper.hasOnclInRangeBlocking(start, end)) {
+                    Toast.makeText(this, "Bereitschaft bereits erfasst", Toast.LENGTH_SHORT).show()
+                    finish()
+                    return
+                }
             }
-            dbHelper.insertEntry(action!!, System.currentTimeMillis())
+            dbHelper.insertEntryBlocking(action!!, System.currentTimeMillis())
             Toast.makeText(this, "Erfolgreich gestempelt: $action", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
+        val deps = AppDependencies(dbHelper, settings)
         setContent {
-            App(dbHelper)
+            App(deps)
         }
     }
 }
