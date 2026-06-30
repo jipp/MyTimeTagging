@@ -69,7 +69,11 @@ iosApp/iosApp/
 - **ShowData** — Entries table + total row (chronological pairing, lunch deducted per weekday)
 - **EditData** — Edit dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation
 - **Settings** — Start/end DatePicker + lunch minutes input
-- **Export** — Nav drawer action, JSON file via platform picker
+- **Export** — Nav drawer action, auto-saves JSON to platform export folder (no picker)
+  - Filename: `timetagging_{startDate}_{endDate}.json`
+  - Android: `getExternalFilesDir(null)/MyTimeTagging/`
+  - JVM: `~/MyTimeTagging/`
+  - iOS: `Documents/MyTimeTagging/`
 
 ### Platform expect/actual
 - `currentTimeMillis(): Long`
@@ -77,16 +81,18 @@ iosApp/iosApp/
 - `formatTimestamp(millis: Long): String` — `"yyyy-MM-dd HH:mm:ss"` (Locale.ROOT / en_US_POSIX)
 - `formatDate(millis: Long): String` — `"yyyy-MM-dd"`
 - `parseTimestamp(formatted: String): Long?`
-- `saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit)`
+- `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
 - `isWeekday(millis: Long): Boolean` — true for Mon-Fri
 - `getHourOfDay(millis: Long): Int`
 - `getMinuteOfHour(millis: Long): Int`
 - `combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long`
 
 ### Platform Integrations
-- **Android**: Static shortcuts → intent extras → `MainActivity` (uses blocking DB + Settings)
-- **iOS**: `StampTimeIntent` (AppIntents) with oncl range check via Settings
-- **Desktop**: CLI `args[0]` parsing with oncl range check via Settings
+- **Android**: Intent extras: `action` (check-in/check-out/oncl/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+- **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
+- **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
+  - Examples: `./run check-in`, `./run export --from 2026-06-01 --to 2026-06-30`
+- Date params override persisted settings when provided
 
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)

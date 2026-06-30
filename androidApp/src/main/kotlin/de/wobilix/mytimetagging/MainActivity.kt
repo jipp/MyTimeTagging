@@ -1,43 +1,30 @@
 package de.wobilix.mytimetagging
 
-import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
-    private var pendingContent: String? = null
-    private var pendingCallback: ((String?) -> Unit)? = null
-
-    private val createDocLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri: Uri? ->
-        if (uri != null && pendingContent != null) {
-            contentResolver.openOutputStream(uri)?.use { it.write(pendingContent!!.toByteArray()) }
-            pendingCallback?.invoke(uri.toString())
-        } else {
-            pendingCallback?.invoke(null)
-        }
-        pendingContent = null
-        pendingCallback = null
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         appContext = applicationContext
 
-        fileSaverLauncher = { fileName, content, callback ->
-            pendingContent = content
-            pendingCallback = callback
-            createDocLauncher.launch(fileName)
-        }
-
         val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
         val settings = Settings(applicationContext)
+
+        // Parse optional from/to date extras (format: yyyy-MM-dd)
+        val fromDate = intent.getStringExtra("from")
+        val toDate = intent.getStringExtra("to")
+        if (fromDate != null) {
+            parseDateToMillis(fromDate)?.let { settings.putLong("start_date_millis", it) }
+        }
+        if (toDate != null) {
+            parseDateToMillis(toDate)?.let { settings.putLong("end_date_millis", it) }
+        }
 
         val action = intent.getStringExtra("action")
         if (action in Action.all) {
@@ -56,9 +43,34 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        if (action == "export") {
+            val start = settings.getLong("start_date_millis", startOfTodayMillis())
+            val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+            val entries = dbHelper.getEntriesInRangeBlocking(start, end)
+            val json = buildJsonExport(entries)
+            val startDate = formatDate(start)
+            val endDate = formatDate(end)
+            val fileName = "timetagging_${startDate}_${endDate}.json"
+            val path = saveFileToExportFolder(fileName, json)
+            if (path != null) {
+                Toast.makeText(this, "Exportiert: $path", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Export fehlgeschlagen", Toast.LENGTH_SHORT).show()
+            }
+            finish()
+            return
+        }
+
         val deps = AppDependencies(dbHelper, settings)
         setContent {
             App(deps)
         }
+    }
+
+    private fun buildJsonExport(entries: List<de.wobilix.mytimetagging.db.TimeEntry>): String {
+        val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
+            """{"action":"${entry.button_id}","timestamp":"${formatTimestamp(entry.timestamp)}"}"""
+        }
+        return "[\n    $items\n]"
     }
 }

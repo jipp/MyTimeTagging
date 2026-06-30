@@ -6,9 +6,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-class DatabaseHelper(driverFactory: DriverFactory) {
-    private val database = TimeTaggingDatabase(driverFactory.createDriver())
-    private val queries = database.timeEntryQueries
+class DatabaseHelper private constructor(private val database: TimeTaggingDatabase) {
+    private val queries get() = database.timeEntryQueries
+
+    constructor(driverFactory: DriverFactory) : this(TimeTaggingDatabase(driverFactory.createDriver()))
+
+    companion object {
+        /** Creates a DatabaseHelper from a raw SqlDriver (for testing). */
+        fun fromDriver(driver: app.cash.sqldelight.db.SqlDriver): DatabaseHelper {
+            return DatabaseHelper(TimeTaggingDatabase(driver))
+        }
+    }
 
     suspend fun insertEntry(buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
         queries.insert(buttonId, timestamp)
@@ -53,5 +61,9 @@ class DatabaseHelper(driverFactory: DriverFactory) {
 
     fun hasOnclInRangeBlocking(start: Long, end: Long): Boolean {
         return queries.countOnclInRange(start, end).executeAsOne() > 0
+    }
+
+    fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {
+        return queries.selectByTimestampRange(start, end).executeAsList()
     }
 }

@@ -34,6 +34,14 @@ actual fun formatDate(millis: Long): String {
     return formatter.stringFromDate(date)
 }
 
+actual fun parseDateToMillis(formatted: String): Long? {
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+    val date = formatter.dateFromString(formatted) ?: return null
+    return (date.timeIntervalSince1970 * 1000).toLong()
+}
+
 actual fun parseTimestamp(formatted: String): Long? {
     val formatter = NSDateFormatter()
     formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
@@ -43,40 +51,21 @@ actual fun parseTimestamp(formatted: String): Long? {
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-actual fun saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit) {
-    val tempDir = NSTemporaryDirectory()
-    val filePath = tempDir + defaultFileName
-    val fileUrl = NSURL.fileURLWithPath(filePath)
+actual fun saveFileToExportFolder(fileName: String, content: String): String? {
+    val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
+    val documentsDir = paths.firstOrNull() as? String ?: return null
+    val exportDir = "$documentsDir/MyTimeTagging"
     
-    val nsContent = NSString.create(string = content)
-    val success = nsContent.writeToURL(url = fileUrl, atomically = true, encoding = NSUTF8StringEncoding, error = null)
-    
-    if (success) {
-        platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) {
-            val controller = platform.UIKit.UIActivityViewController(
-                activityItems = listOf(fileUrl),
-                applicationActivities = null
-            )
-            
-            val window = platform.UIKit.UIApplication.sharedApplication.keyWindow
-            var topController = window?.rootViewController
-            while (topController?.presentedViewController != null) {
-                topController = topController.presentedViewController
-            }
-            
-            // iPad support using the value method instead of property if property access fails
-            val popover = controller.valueForKey("popoverPresentationController") as? platform.UIKit.UIPopoverPresentationController
-            popover?.let {
-                it.sourceView = topController?.view
-                it.sourceRect = platform.CoreGraphics.CGRectMake(0.0, 0.0, 0.0, 0.0)
-            }
-            
-            topController?.presentViewController(controller, animated = true, completion = null)
-        }
-        onResult(fileUrl.path)
-    } else {
-        onResult(null)
+    val fileManager = NSFileManager.defaultManager
+    if (!fileManager.fileExistsAtPath(exportDir)) {
+        fileManager.createDirectoryAtPath(exportDir, withIntermediateDirectories = true, attributes = null, error = null)
     }
+    
+    val filePath = "$exportDir/$fileName"
+    val nsContent = NSString.create(string = content)
+    val success = nsContent.writeToFile(filePath, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+    
+    return if (success) filePath else null
 }
 
 actual fun isWeekday(millis: Long): Boolean {

@@ -121,14 +121,14 @@ fun App(deps: AppDependencies) {
                                     drawerState.close()
                                     val entries = viewModel.getEntriesForExport()
                                     val json = buildJsonExport(entries)
-                                    saveFileWithPicker("timetagging_export.json", json) { path ->
-                                        scope.launch {
-                                            snackbarMessage = if (path != null) {
-                                                getString(Res.string.export_success, path)
-                                            } else {
-                                                getString(Res.string.export_cancelled)
-                                            }
-                                        }
+                                    val startDate = formatDate(viewModel.startDateMillis.value)
+                                    val endDate = formatDate(viewModel.endDateMillis.value)
+                                    val fileName = "timetagging_${startDate}_${endDate}.json"
+                                    val path = saveFileToExportFolder(fileName, json)
+                                    snackbarMessage = if (path != null) {
+                                        getString(Res.string.export_success, path)
+                                    } else {
+                                        getString(Res.string.export_cancelled)
                                     }
                                 }
                             },

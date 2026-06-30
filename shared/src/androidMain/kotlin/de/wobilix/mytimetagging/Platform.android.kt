@@ -11,7 +11,6 @@ import java.util.Date
 import java.util.Locale
 
 var appContext: Context? = null
-var fileSaverLauncher: ((String, String, (String?) -> Unit) -> Unit)? = null
 
 class AndroidPlatform : Platform {
     override val name: String = "Android ${Build.VERSION.SDK_INT}"
@@ -36,12 +35,25 @@ actual fun formatTimestamp(millis: Long): String =
 actual fun formatDate(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
 
+actual fun parseDateToMillis(formatted: String): Long? = try {
+    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time
+} catch (_: Exception) { null }
+
 actual fun parseTimestamp(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).parse(formatted)?.time
 } catch (_: Exception) { null }
 
-actual fun saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit) {
-    fileSaverLauncher?.invoke(defaultFileName, content, onResult) ?: onResult(null)
+actual fun saveFileToExportFolder(fileName: String, content: String): String? {
+    val context = appContext ?: return null
+    val exportDir = java.io.File(context.getExternalFilesDir(null), "MyTimeTagging")
+    if (!exportDir.exists()) exportDir.mkdirs()
+    val file = java.io.File(exportDir, fileName)
+    return try {
+        file.writeText(content)
+        file.absolutePath
+    } catch (_: Exception) {
+        null
+    }
 }
 
 actual fun isWeekday(millis: Long): Boolean {

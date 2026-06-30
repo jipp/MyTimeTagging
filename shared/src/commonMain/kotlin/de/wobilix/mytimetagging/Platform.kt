@@ -14,9 +14,11 @@ expect fun formatTimestamp(millis: Long): String
 
 expect fun formatDate(millis: Long): String
 
+expect fun parseDateToMillis(formatted: String): Long?
+
 expect fun parseTimestamp(formatted: String): Long?
 
-expect fun saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit)
+expect fun saveFileToExportFolder(fileName: String, content: String): String?
 
 expect fun isWeekday(millis: Long): Boolean
 

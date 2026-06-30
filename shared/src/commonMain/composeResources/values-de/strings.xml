@@ -6,7 +6,7 @@
     <string name="nav_settings">Einstellungen</string>
     <string name="nav_export">Exportieren</string>
     <string name="export_success">Exportiert nach %1$s</string>
-    <string name="export_cancelled">Export abgebrochen</string>
+    <string name="export_cancelled">Export fehlgeschlagen</string>
     <string name="action_check_in">Check-In</string>
     <string name="action_check_out">Check-Out</string>
     <string name="action_oncl">Bereitschaft</string>

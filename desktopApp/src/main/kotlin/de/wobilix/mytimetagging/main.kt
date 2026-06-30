@@ -7,8 +7,53 @@ fun main(args: Array<String>) {
     val dbHelper = DatabaseHelper(DriverFactory())
     val settings = Settings()
 
-    if (args.isNotEmpty() && args[0] in Action.all) {
-        if (args[0] == Action.ONCL) {
+    // Parse --from and --to args (format: yyyy-MM-dd)
+    var fromMillis: Long? = null
+    var toMillis: Long? = null
+    val filteredArgs = mutableListOf<String>()
+
+    var i = 0
+    while (i < args.size) {
+        when (args[i]) {
+            "--from" -> {
+                if (i + 1 < args.size) {
+                    fromMillis = parseDateToMillis(args[i + 1])
+                    if (fromMillis == null) {
+                        println("Error: invalid date format for --from: ${args[i + 1]} (expected yyyy-MM-dd)")
+                        return
+                    }
+                    i += 2
+                } else {
+                    println("Error: --from requires a date value (yyyy-MM-dd)")
+                    return
+                }
+            }
+            "--to" -> {
+                if (i + 1 < args.size) {
+                    toMillis = parseDateToMillis(args[i + 1])
+                    if (toMillis == null) {
+                        println("Error: invalid date format for --to: ${args[i + 1]} (expected yyyy-MM-dd)")
+                        return
+                    }
+                    i += 2
+                } else {
+                    println("Error: --to requires a date value (yyyy-MM-dd)")
+                    return
+                }
+            }
+            else -> {
+                filteredArgs.add(args[i])
+                i++
+            }
+        }
+    }
+
+    // Apply date overrides to settings if provided
+    if (fromMillis != null) settings.putLong("start_date_millis", fromMillis)
+    if (toMillis != null) settings.putLong("end_date_millis", toMillis)
+
+    if (filteredArgs.isNotEmpty() && filteredArgs[0] in Action.all) {
+        if (filteredArgs[0] == Action.ONCL) {
             val start = settings.getLong("start_date_millis", startOfTodayMillis())
             val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
             if (dbHelper.hasOnclInRangeBlocking(start, end)) {
@@ -16,8 +61,25 @@ fun main(args: Array<String>) {
                 return
             }
         }
-        dbHelper.insertEntryBlocking(args[0], System.currentTimeMillis())
-        println("Inserted: ${args[0]}")
+        dbHelper.insertEntryBlocking(filteredArgs[0], System.currentTimeMillis())
+        println("Inserted: ${filteredArgs[0]}")
+        return
+    }
+
+    if (filteredArgs.isNotEmpty() && filteredArgs[0] == "export") {
+        val start = settings.getLong("start_date_millis", startOfTodayMillis())
+        val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+        val entries = dbHelper.getEntriesInRangeBlocking(start, end)
+        val json = buildJsonExport(entries)
+        val startDate = formatDate(start)
+        val endDate = formatDate(end)
+        val fileName = "timetagging_${startDate}_${endDate}.json"
+        val path = saveFileToExportFolder(fileName, json)
+        if (path != null) {
+            println("Exported to: $path")
+        } else {
+            println("Error: export failed")
+        }
         return
     }
 
@@ -30,4 +92,11 @@ fun main(args: Array<String>) {
             App(deps)
         }
     }
+}
+
+private fun buildJsonExport(entries: List<de.wobilix.mytimetagging.db.TimeEntry>): String {
+    val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
+        """{"action":"${entry.button_id}","timestamp":"${formatTimestamp(entry.timestamp)}"}"""
+    }
+    return "[\n    $items\n]"
 }

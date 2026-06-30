@@ -68,6 +68,13 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.sqldelight.driver.jvm)
         }
+        val jvmTest by getting {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutinesTest)
+                implementation(libs.sqldelight.driver.jvm)
+            }
+        }
     }
 }
 

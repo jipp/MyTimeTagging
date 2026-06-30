@@ -5,8 +5,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
 
 class JVMPlatform: Platform {
     override val name: String = "Java ${System.getProperty("java.version")}"
@@ -31,23 +29,23 @@ actual fun formatTimestamp(millis: Long): String =
 actual fun formatDate(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
 
+actual fun parseDateToMillis(formatted: String): Long? = try {
+    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time
+} catch (_: Exception) { null }
+
 actual fun parseTimestamp(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).parse(formatted)?.time
 } catch (_: Exception) { null }
 
-actual fun saveFileWithPicker(defaultFileName: String, content: String, onResult: (String?) -> Unit) {
-    val chooser = JFileChooser().apply {
-        dialogTitle = "Export Data"
-        selectedFile = File(defaultFileName)
-        fileFilter = FileNameExtensionFilter("JSON files", "json")
-    }
-    val result = chooser.showSaveDialog(null)
-    if (result == JFileChooser.APPROVE_OPTION) {
-        val file = chooser.selectedFile
+actual fun saveFileToExportFolder(fileName: String, content: String): String? {
+    val exportDir = File(System.getProperty("user.home"), "MyTimeTagging")
+    if (!exportDir.exists()) exportDir.mkdirs()
+    val file = File(exportDir, fileName)
+    return try {
         file.writeText(content)
-        onResult(file.absolutePath)
-    } else {
-        onResult(null)
+        file.absolutePath
+    } catch (_: Exception) {
+        null
     }
 }
 
