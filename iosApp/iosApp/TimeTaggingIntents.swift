@@ -9,27 +9,27 @@ enum ActionType: String, AppEnum {
     case oncl = "oncl"
     case export = "export"
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Aktion"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(stringLiteral: String(localized: "action_type_display"))
     static var caseDisplayRepresentations: [ActionType: DisplayRepresentation] = [
-        .checkIn: "Check-In",
-        .checkOut: "Check-Out",
-        .oncl: "Bereitschaft (oncl)",
-        .export: "Export"
+        .checkIn: DisplayRepresentation(stringLiteral: String(localized: "action_check_in")),
+        .checkOut: DisplayRepresentation(stringLiteral: String(localized: "action_check_out")),
+        .oncl: DisplayRepresentation(stringLiteral: String(localized: "action_oncl")),
+        .export: DisplayRepresentation(stringLiteral: String(localized: "action_export"))
     ]
 }
 
 @available(iOS 16.0, *)
 struct StampTimeIntent: AppIntent {
-    static var title: LocalizedStringResource = "Zeit stempeln"
-    static var description = IntentDescription("Erstellt sofort einen Zeitstempel in MyTimeTagging.")
+    static var title: LocalizedStringResource = "intent_title"
+    static var description = IntentDescription(LocalizedStringResource("intent_description"))
 
-    @Parameter(title: "Aktion")
+    @Parameter(title: LocalizedStringResource("param_action"))
     var action: ActionType
 
-    @Parameter(title: "Von (yyyy-MM-dd)", default: nil)
+    @Parameter(title: LocalizedStringResource("param_from_date"), default: nil)
     var fromDate: String?
 
-    @Parameter(title: "Bis (yyyy-MM-dd)", default: nil)
+    @Parameter(title: LocalizedStringResource("param_to_date"), default: nil)
     var toDate: String?
 
     static var parameterSummary: some ParameterSummary {
@@ -50,17 +50,28 @@ struct StampTimeIntent: AppIntent {
         }
 
         if action == .export {
-            let start = settings.getLong(key: "start_date_millis", defaultValue: Platform_iosKt.startOfTodayMillis())
-            let end = settings.getLong(key: "end_date_millis", defaultValue: now + 86400000)
+            // Use provided dates, fall back to current month (1st to last day)
+            var start: Int64
+            var end: Int64
+            if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) as? Int64 {
+                start = millis
+            } else {
+                start = Platform_iosKt.startOfMonthMillis()
+            }
+            if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) as? Int64 {
+                end = millis
+            } else {
+                end = Platform_iosKt.endOfMonthMillis()
+            }
             let entries = dbHelper.getEntriesInRangeBlocking(start: start, end: end)
             let json = buildJsonExport(entries: entries)
             let startDate = Platform_iosKt.formatDate(millis: start)
             let endDate = Platform_iosKt.formatDate(millis: end)
             let fileName = "timetagging_\(startDate)_\(endDate).json"
             if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: json) {
-                return .result(value: "Exportiert: \(path)")
+                return .result(value: String(format: String(localized: "result_exported"), path))
             } else {
-                return .result(value: "Export fehlgeschlagen")
+                return .result(value: String(localized: "result_export_failed"))
             }
         }
 
@@ -68,7 +79,7 @@ struct StampTimeIntent: AppIntent {
             let start = settings.getLong(key: "start_date_millis", defaultValue: Platform_iosKt.startOfTodayMillis())
             let end = settings.getLong(key: "end_date_millis", defaultValue: now + 86400000)
             if dbHelper.hasOnclInRangeBlocking(start: start, end: end) {
-                return .result(value: "Bereitschaft bereits erfasst")
+                return .result(value: String(localized: "result_oncl_already_used"))
             }
         }
         
@@ -76,13 +87,13 @@ struct StampTimeIntent: AppIntent {
         
         let label: String
         switch action {
-            case .checkIn: label = "Check-In"
-            case .checkOut: label = "Check-Out"
-            case .oncl: label = "Bereitschaft (oncl)"
-            case .export: label = "Export"
+            case .checkIn: label = String(localized: "action_check_in")
+            case .checkOut: label = String(localized: "action_check_out")
+            case .oncl: label = String(localized: "action_oncl")
+            case .export: label = String(localized: "action_export")
         }
 
-        return .result(value: "Erfolgreich gestempelt: \(label)")
+        return .result(value: String(format: String(localized: "result_stamped"), label))
     }
 
     private func buildJsonExport(entries: [TimeEntry]) -> String {
@@ -104,7 +115,7 @@ struct MyTimeTaggingShortcuts: AppShortcutsProvider {
                 "\(.applicationName) stempeln",
                 "Zeit stempeln mit \(.applicationName)"
             ],
-            shortTitle: "Zeit stempeln",
+            shortTitle: LocalizedStringResource("shortcut_title"),
             systemImageName: "timer"
         )
     }

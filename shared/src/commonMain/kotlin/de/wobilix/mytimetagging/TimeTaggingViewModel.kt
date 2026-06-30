@@ -77,6 +77,10 @@ class TimeTaggingViewModel(
 
     fun getEntriesForExport(): List<TimeEntry> = _entries.value
 
+    suspend fun getEntriesForRange(start: Long, end: Long): List<TimeEntry> {
+        return databaseHelper.getEntriesInRange(start, end)
+    }
+
     fun refreshEntries() {
         viewModelScope.launch {
             val start = _startDateMillis.value

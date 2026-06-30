@@ -44,8 +44,10 @@ class MainActivity : ComponentActivity() {
         }
 
         if (action == "export") {
-            val start = settings.getLong("start_date_millis", startOfTodayMillis())
-            val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+            val fromParsed = fromDate?.let { parseDateToMillis(it) }
+            val toParsed = toDate?.let { parseDateToMillis(it) }
+            val start = fromParsed ?: startOfMonthMillis()
+            val end = toParsed ?: endOfMonthMillis()
             val entries = dbHelper.getEntriesInRangeBlocking(start, end)
             val json = buildJsonExport(entries)
             val startDate = formatDate(start)

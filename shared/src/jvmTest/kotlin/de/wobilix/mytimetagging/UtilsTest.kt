@@ -94,4 +94,53 @@ class UtilsTest {
         val sunday = parseDateToMillis("2026-06-14")!!
         assertFalse(isWeekday(sunday))
     }
+
+    @Test
+    fun startOfMonthMillisIsFirstDay() {
+        val startOfMonth = startOfMonthMillis()
+        val formatted = formatDate(startOfMonth)
+        // Should end with -01 (first day of month)
+        assertTrue(formatted.endsWith("-01"), "Expected first day of month, got $formatted")
+    }
+
+    @Test
+    fun startOfMonthMillisIsMidnight() {
+        val startOfMonth = startOfMonthMillis()
+        // Hour and minute should be 0
+        assertEquals(0, getHourOfDay(startOfMonth))
+        assertEquals(0, getMinuteOfHour(startOfMonth))
+    }
+
+    @Test
+    fun endOfMonthMillisIsLastDay() {
+        val endOfMonth = endOfMonthMillis()
+        val formatted = formatDate(endOfMonth)
+        // Should be in the same month as startOfMonthMillis
+        val startFormatted = formatDate(startOfMonthMillis())
+        // Same year-month prefix
+        assertEquals(startFormatted.substring(0, 7), formatted.substring(0, 7))
+        // Day should be >= 28 (shortest month)
+        val day = formatted.substring(8, 10).toInt()
+        assertTrue(day >= 28, "Expected last day of month (>= 28), got $day")
+    }
+
+    @Test
+    fun endOfMonthMillisIsEndOfDay() {
+        val endOfMonth = endOfMonthMillis()
+        // Should be at 23:59:xx
+        assertEquals(23, getHourOfDay(endOfMonth))
+        assertEquals(59, getMinuteOfHour(endOfMonth))
+    }
+
+    @Test
+    fun startOfMonthBeforeEndOfMonth() {
+        assertTrue(startOfMonthMillis() < endOfMonthMillis())
+    }
+
+    @Test
+    fun monthRangeCoversToday() {
+        val now = currentTimeMillis()
+        assertTrue(now >= startOfMonthMillis(), "Now should be >= start of month")
+        assertTrue(now <= endOfMonthMillis(), "Now should be <= end of month")
+    }
 }

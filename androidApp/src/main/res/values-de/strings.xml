@@ -6,4 +6,6 @@
     <string name="shortcut_check_out_long">Check-Out stempeln</string>
     <string name="shortcut_oncl_short">Bereitschaft</string>
     <string name="shortcut_oncl_long">Bereitschaft (oncl) stempeln</string>
+    <string name="shortcut_export_short">Export</string>
+    <string name="shortcut_export_long">Aktuellen Monat exportieren</string>
 </resources>

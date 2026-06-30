@@ -1,0 +1,30 @@
+/* AppIntent titles and descriptions */
+"intent_title" = "Stamp Time";
+"intent_description" = "Creates a timestamp in MyTimeTagging.";
+
+/* Parameter titles */
+"param_action" = "Action";
+"param_from_date" = "From (yyyy-MM-dd)";
+"param_to_date" = "To (yyyy-MM-dd)";
+
+/* Parameter summary */
+"param_summary" = "Stamp ${action}";
+
+/* Action type display */
+"action_type_display" = "Action";
+"action_check_in" = "Check-In";
+"action_check_out" = "Check-Out";
+"action_oncl" = "On-Call (oncl)";
+"action_export" = "Export";
+
+/* Result messages */
+"result_exported" = "Exported: %@";
+"result_export_failed" = "Export failed";
+"result_oncl_already_used" = "On-call already recorded";
+"result_stamped" = "Successfully stamped: %@";
+
+/* Shortcut */
+"shortcut_title" = "Stamp Time";
+"shortcut_phrase_1" = "Stamp %@";
+"shortcut_phrase_2" = "%@ stamp";
+"shortcut_phrase_3" = "Stamp time with %@";

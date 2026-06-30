@@ -1,0 +1,30 @@
+/* AppIntent titles and descriptions */
+"intent_title" = "Zeit stempeln";
+"intent_description" = "Erstellt sofort einen Zeitstempel in MyTimeTagging.";
+
+/* Parameter titles */
+"param_action" = "Aktion";
+"param_from_date" = "Von (yyyy-MM-dd)";
+"param_to_date" = "Bis (yyyy-MM-dd)";
+
+/* Parameter summary */
+"param_summary" = "Stemple ${action}";
+
+/* Action type display */
+"action_type_display" = "Aktion";
+"action_check_in" = "Check-In";
+"action_check_out" = "Check-Out";
+"action_oncl" = "Bereitschaft (oncl)";
+"action_export" = "Export";
+
+/* Result messages */
+"result_exported" = "Exportiert: %@";
+"result_export_failed" = "Export fehlgeschlagen";
+"result_oncl_already_used" = "Bereitschaft bereits erfasst";
+"result_stamped" = "Erfolgreich gestempelt: %@";
+
+/* Shortcut */
+"shortcut_title" = "Zeit stempeln";
+"shortcut_phrase_1" = "Stemple %@";
+"shortcut_phrase_2" = "%@ stempeln";
+"shortcut_phrase_3" = "Zeit stempeln mit %@";

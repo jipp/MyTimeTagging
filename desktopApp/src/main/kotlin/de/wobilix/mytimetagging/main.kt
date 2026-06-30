@@ -67,8 +67,8 @@ fun main(args: Array<String>) {
     }
 
     if (filteredArgs.isNotEmpty() && filteredArgs[0] == "export") {
-        val start = settings.getLong("start_date_millis", startOfTodayMillis())
-        val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+        val start = fromMillis ?: startOfMonthMillis()
+        val end = toMillis ?: endOfMonthMillis()
         val entries = dbHelper.getEntriesInRangeBlocking(start, end)
         val json = buildJsonExport(entries)
         val startDate = formatDate(start)

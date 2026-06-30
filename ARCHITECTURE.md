@@ -23,18 +23,24 @@ shared/src/
 │   └── values-de/strings.xml     # German strings
 ├── androidMain/                   # Platform.android.kt, DriverFactory.android.kt, Settings.android.kt
 ├── iosMain/                       # Platform.ios.kt, DriverFactory.ios.kt, Settings.ios.kt, MainViewController.kt
-└── jvmMain/                       # Platform.jvm.kt, DriverFactory.jvm.kt, Settings.jvm.kt
+├── jvmMain/                       # Platform.jvm.kt, DriverFactory.jvm.kt, Settings.jvm.kt
+└── jvmTest/                       # Unit tests (UtilsTest, DatabaseHelperTest, TimeTaggingViewModelTest)
 
 androidApp/src/main/
 ├── kotlin/.../MainActivity.kt     # Entry point + shortcut intent handling
-├── res/xml/shortcuts.xml          # Static shortcuts (check-in/out/oncl)
+├── res/xml/shortcuts.xml          # Static shortcuts (check-in/out/oncl/export)
+├── res/values/strings.xml         # English shortcut strings
+├── res/values-de/strings.xml      # German shortcut strings
 └── AndroidManifest.xml
 
 desktopApp/src/main/
 └── kotlin/.../main.kt             # Window + CLI arg support
 
 iosApp/iosApp/
-└── TimeTaggingIntents.swift       # AppIntents for Siri Shortcuts
+├── TimeTaggingIntents.swift       # AppIntents for Siri Shortcuts (localized)
+├── en.lproj/Localizable.strings   # English intent strings
+├── de.lproj/Localizable.strings   # German intent strings
+└── Info.plist                     # CFBundleLocalizations: [en, de]
 ```
 
 ## Key Patterns
@@ -48,7 +54,7 @@ iosApp/iosApp/
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
-- Blocking variants (`insertEntryBlocking`, `hasOnclInRangeBlocking`) for shortcut handlers
+- Blocking variants (`insertEntryBlocking`, `hasOnclInRangeBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
 - Package: `de.wobilix.mytimetagging.db`, Database class: `TimeTaggingDatabase`
 
 ### Settings (expect/actual)
@@ -71,6 +77,8 @@ iosApp/iosApp/
 - **Settings** — Start/end DatePicker + lunch minutes input
 - **Export** — Nav drawer action, auto-saves JSON to platform export folder (no picker)
   - Filename: `timetagging_{startDate}_{endDate}.json`
+  - Default date range: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
+  - Explicit date params override the default when provided
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`
   - iOS: `Documents/MyTimeTagging/`
@@ -78,8 +86,11 @@ iosApp/iosApp/
 ### Platform expect/actual
 - `currentTimeMillis(): Long`
 - `startOfTodayMillis(): Long`
+- `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000
+- `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
 - `formatTimestamp(millis: Long): String` — `"yyyy-MM-dd HH:mm:ss"` (Locale.ROOT / en_US_POSIX)
 - `formatDate(millis: Long): String` — `"yyyy-MM-dd"`
+- `parseDateToMillis(formatted: String): Long?`
 - `parseTimestamp(formatted: String): Long?`
 - `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
 - `isWeekday(millis: Long): Boolean` — true for Mon-Fri
@@ -89,10 +100,21 @@ iosApp/iosApp/
 
 ### Platform Integrations
 - **Android**: Intent extras: `action` (check-in/check-out/oncl/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+  - Static shortcuts: check-in, check-out, oncl, export (all 4 actions)
 - **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
+  - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
 - **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
   - Examples: `./run check-in`, `./run export --from 2026-06-01 --to 2026-06-30`
-- Date params override persisted settings when provided
+- Date params override the default month range for export; override persisted settings for other actions
+
+### Export Default Date Range
+- When no `from`/`to` dates are provided, export uses the **current month** (1st to last day inclusive)
+- This applies consistently across all platforms:
+  - Nav drawer export button → `startOfMonthMillis()` / `endOfMonthMillis()`
+  - Desktop CLI `export` (no `--from`/`--to`) → same
+  - Android intent `action=export` (no `from`/`to` extras) → same
+  - iOS AppIntent export (no fromDate/toDate params) → same
+- When dates ARE provided, they override the month default
 
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)
@@ -107,11 +129,19 @@ iosApp/iosApp/
 - Material Icons Extended 1.7.3 (pinned)
 - Lifecycle ViewModel Compose (2.11.0-beta02)
 - Android: compileSdk 37, minSdk 24, targetSdk 37
-- Localization: EN (default) + DE
+- Localization: EN (default) + DE (Compose Resources + platform-native for iOS intents)
+
+## Testing
+- **Framework**: `kotlin.test` + `kotlinx-coroutines-test` (UnconfinedTestDispatcher)
+- **Location**: `shared/src/jvmTest/kotlin/de/wobilix/mytimetagging/`
+- **Test helpers**: `createTestDatabaseHelper()` (in-memory SQLite), `createTestSettings()` (java.util.prefs)
+- **Test classes**:
+  - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis
+  - `DatabaseHelperTest` — CRUD operations, range queries, oncl guards, blocking variants
+  - `TimeTaggingViewModelTest` — initial state, date range persistence, lunch minutes, entries filtering, lastAction logic, oncl detection, getEntriesForRange
 
 ## Known Issues / Tech Debt
 1. No SQLDelight migrations defined — add when schema changes
-2. No unit tests yet — ViewModel is now testable with fake DatabaseHelper
 
 ## Build Commands
 ```

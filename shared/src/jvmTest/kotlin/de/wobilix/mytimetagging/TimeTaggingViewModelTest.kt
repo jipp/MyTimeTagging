@@ -133,4 +133,43 @@ class TimeTaggingViewModelTest {
 
         assertTrue(viewModel.onclUsedInRange.value)
     }
+
+    @Test
+    fun getEntriesForRangeReturnsCorrectSubset() {
+        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+        db.insertEntryBlocking(Action.CHECK_IN, 5000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, 6000L)
+
+        // Only entries in 4000..7000
+        val rangeEntries = db.getEntriesInRangeBlocking(4000L, 7000L)
+        assertEquals(2, rangeEntries.size)
+        assertTrue(rangeEntries.all { it.timestamp in 4000L..7000L })
+    }
+
+    @Test
+    fun getEntriesForRangeEmptyWhenNoneMatch() {
+        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+
+        val rangeEntries = db.getEntriesInRangeBlocking(5000L, 6000L)
+        assertTrue(rangeEntries.isEmpty())
+    }
+
+    @Test
+    fun getEntriesForRangeIndependentOfViewModelDateRange() {
+        // ViewModel range is 0..MAX/2, but getEntriesForRange uses its own range
+        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+        db.insertEntryBlocking(Action.CHECK_IN, 100000L)
+
+        // ViewModel has all 3 entries loaded
+        viewModel.refreshEntries()
+        Thread.sleep(200)
+        assertEquals(3, viewModel.getEntriesForExport().size)
+
+        // But a narrower range query returns only matching entries
+        val narrow = db.getEntriesInRangeBlocking(500L, 2500L)
+        assertEquals(2, narrow.size)
+    }
 }

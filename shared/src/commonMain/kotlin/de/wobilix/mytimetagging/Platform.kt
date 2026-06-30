@@ -27,3 +27,7 @@ expect fun getHourOfDay(millis: Long): Int
 expect fun getMinuteOfHour(millis: Long): Int
 
 expect fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long
+
+expect fun startOfMonthMillis(): Long
+
+expect fun endOfMonthMillis(): Long

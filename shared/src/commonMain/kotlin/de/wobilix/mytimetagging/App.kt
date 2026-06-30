@@ -119,10 +119,12 @@ fun App(deps: AppDependencies) {
                             onClick = {
                                 scope.launch {
                                     drawerState.close()
-                                    val entries = viewModel.getEntriesForExport()
+                                    val start = startOfMonthMillis()
+                                    val end = endOfMonthMillis()
+                                    val entries = viewModel.getEntriesForRange(start, end)
                                     val json = buildJsonExport(entries)
-                                    val startDate = formatDate(viewModel.startDateMillis.value)
-                                    val endDate = formatDate(viewModel.endDateMillis.value)
+                                    val startDate = formatDate(start)
+                                    val endDate = formatDate(end)
                                     val fileName = "timetagging_${startDate}_${endDate}.json"
                                     val path = saveFileToExportFolder(fileName, json)
                                     snackbarMessage = if (path != null) {

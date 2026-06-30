@@ -99,3 +99,30 @@ actual fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long {
     val combined = calendar.dateFromComponents(components) ?: return dateMillis
     return (combined.timeIntervalSince1970 * 1000).toLong()
 }
+
+actual fun startOfMonthMillis(): Long {
+    val calendar = NSCalendar.currentCalendar
+    val now = NSDate()
+    val units = NSCalendarUnitYear or NSCalendarUnitMonth
+    val components = calendar.components(units, fromDate = now)
+    components.setDay(1)
+    components.setHour(0)
+    components.setMinute(0)
+    components.setSecond(0)
+    val startOfMonth = calendar.dateFromComponents(components) ?: return currentTimeMillis()
+    return (startOfMonth.timeIntervalSince1970 * 1000).toLong()
+}
+
+actual fun endOfMonthMillis(): Long {
+    val calendar = NSCalendar.currentCalendar
+    val now = NSDate()
+    val units = NSCalendarUnitYear or NSCalendarUnitMonth
+    val components = calendar.components(units, fromDate = now)
+    val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = now).length.toInt()
+    components.setDay(daysInMonth.toLong())
+    components.setHour(23)
+    components.setMinute(59)
+    components.setSecond(59)
+    val endOfMonth = calendar.dateFromComponents(components) ?: return currentTimeMillis()
+    return (endOfMonth.timeIntervalSince1970 * 1000).toLong()
+}
