@@ -86,6 +86,13 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
 
     val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
 
+    // Track which weeks are expanded (all expanded by default)
+    val expandedWeeks = remember(weekGroups) {
+        mutableStateMapOf<Pair<Int, Int>, Boolean>().apply {
+            weekGroups.forEach { put(Pair(it.year, it.week), true) }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         if (weekGroups.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -95,13 +102,23 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 weekGroups.forEach { group ->
                     val weekKey = Pair(group.year, group.week)
+                    val isExpanded = expandedWeeks[weekKey] != false
                     
                     // Week header
                     item(key = "header_${group.year}_${group.week}") {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expandedWeeks[weekKey] = !isExpanded }
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
                             Text(
                                 stringResource(Res.string.label_week, group.week),
                                 style = MaterialTheme.typography.titleSmall,
@@ -117,52 +134,54 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                         HorizontalDivider()
                     }
 
-                    // Column Headers
-                    item(key = "cols_${group.year}_${group.week}") {
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                            Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
-                            Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Text(stringResource(Res.string.label_duration), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
-                        }
-                    }
-
-                    items(group.sessions, key = { it.id }) { session ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // Date Column
-                            Column(modifier = Modifier.weight(1.8f)) {
-                                Text(formatDateWithWeekday(session.timestamp), style = MaterialTheme.typography.bodySmall)
-                                if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
-                                    Text(session.singleEntry.button_id, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                                }
+                    if (isExpanded) {
+                        // Column Headers
+                        item(key = "cols_${group.year}_${group.week}") {
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
+                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(stringResource(Res.string.label_duration), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
                             }
-
-                            // In Column
-                            Text(
-                                text = when {
-                                    session.checkIn != null -> formatTime(session.checkIn.timestamp)
-                                    session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
-                                    else -> "-"
-                                },
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            // Out Column
-                            Text(
-                                text = if (session.checkOut != null) formatTime(session.checkOut.timestamp) else "-",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            // Duration Column
-                            Text(
-                                text = if (session.durationMillis > 0) formatDuration(session.durationMillis) else "-",
-                                modifier = Modifier.weight(1.1f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
                         }
-                        HorizontalDivider()
+
+                        items(group.sessions, key = { it.id }) { session ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                // Date Column
+                                Column(modifier = Modifier.weight(1.8f)) {
+                                    Text(formatDateWithWeekday(session.timestamp), style = MaterialTheme.typography.bodySmall)
+                                    if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
+                                        Text(session.singleEntry.button_id, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                    }
+                                }
+
+                                // In Column
+                                Text(
+                                    text = when {
+                                        session.checkIn != null -> formatTime(session.checkIn.timestamp)
+                                        session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
+                                        else -> "-"
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                // Out Column
+                                Text(
+                                    text = if (session.checkOut != null) formatTime(session.checkOut.timestamp) else "-",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                // Duration Column
+                                Text(
+                                    text = if (session.durationMillis > 0) formatDuration(session.durationMillis) else "-",
+                                    modifier = Modifier.weight(1.1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }

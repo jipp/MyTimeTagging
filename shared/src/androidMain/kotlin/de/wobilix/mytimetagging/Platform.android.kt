@@ -1,7 +1,15 @@
 package de.wobilix.mytimetagging
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -99,10 +107,35 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     }
 }
 
-actual fun pickFileAndReadContent(): FileData? {
-    // In a real app, this would use rememberLauncherForActivityResult in the UI
-    // and pass the content to the ViewModel.
-    return null
+private var filePickerLauncher: ActivityResultLauncher<String>? = null
+private var filePickerResult: CompletableDeferred<FileData?>? = null
+
+fun initFilePicker(activity: ComponentActivity) {
+    filePickerLauncher = activity.registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        val result = if (uri != null) {
+            val content = activity.contentResolver.openInputStream(uri)?.use { 
+                it.bufferedReader().readText() 
+            } ?: ""
+            val name = uri.path?.substringAfterLast('/') ?: "imported.json"
+            FileData(name, content)
+        } else {
+            null
+        }
+        filePickerResult?.complete(result)
+        filePickerResult = null
+    }
+}
+
+actual suspend fun pickFileAndReadContent(): FileData? {
+    val launcher = filePickerLauncher ?: return null
+    val deferred = CompletableDeferred<FileData?>()
+    filePickerResult = deferred
+    
+    withContext(Dispatchers.Main) {
+        launcher.launch("*/*")
+    }
+    
+    return deferred.await()
 }
 
 actual fun isWeekday(millis: Long): Boolean {

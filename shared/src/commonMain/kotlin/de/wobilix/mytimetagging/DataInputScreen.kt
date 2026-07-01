@@ -12,10 +12,10 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DataInputScreen(viewModel: TimeTaggingViewModel) {
-    val lastAction by viewModel.lastAction.collectAsState()
+    val lastCheckAction by viewModel.lastCheckAction.collectAsState()
 
-    val checkInEnabled = lastAction == null || lastAction == Action.CHECK_OUT
-    val checkOutEnabled = lastAction == Action.CHECK_IN
+    val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CHECK_OUT
+    val checkOutEnabled = lastCheckAction == Action.CHECK_IN
 
     Column(
         modifier = Modifier.fillMaxSize(),

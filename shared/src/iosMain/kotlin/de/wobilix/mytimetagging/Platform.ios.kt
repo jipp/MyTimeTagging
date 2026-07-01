@@ -1,10 +1,13 @@
 package de.wobilix.mytimetagging
 
-import platform.UIKit.UIDevice
+import platform.UIKit.*
 import platform.Foundation.*
+import platform.UniformTypeIdentifiers.UTTypeJSON
+import platform.darwin.NSObject
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CompletableDeferred
 
 class IOSPlatform: Platform {
     override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
@@ -125,8 +128,57 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     return if (success) filePath else null
 }
 
-actual fun pickFileAndReadContent(): FileData? {
-    return null
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+actual suspend fun pickFileAndReadContent(): FileData? {
+    val window = UIApplication.sharedApplication.keyWindow 
+        ?: UIApplication.sharedApplication.windows.firstOrNull { (it as UIWindow).isKeyWindow() } as? UIWindow
+    val rootViewController = window?.rootViewController ?: return null
+    
+    val deferred = CompletableDeferred<FileData?>()
+
+    val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeJSON), asCopy = true)
+    
+    // Create the delegate and keep a strong reference to it
+    val delegate = object : NSObject(), UIDocumentPickerDelegateProtocol {
+        override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+            val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
+            if (url != null) {
+                val shouldStopAccessing = url.startAccessingSecurityScopedResource()
+                try {
+                    val data = NSData.dataWithContentsOfURL(url)
+                    if (data != null) {
+                        val content = NSString.create(data = data, encoding = NSUTF8StringEncoding)?.toString() ?: ""
+                        val name = url.lastPathComponent ?: "imported.json"
+                        deferred.complete(FileData(name, content))
+                    } else {
+                        deferred.complete(null)
+                    }
+                } catch (_: Exception) {
+                    deferred.complete(null)
+                } finally {
+                    if (shouldStopAccessing) url.stopAccessingSecurityScopedResource()
+                }
+            } else {
+                deferred.complete(null)
+            }
+        }
+
+        override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
+            deferred.complete(null)
+        }
+    }
+
+    picker.delegate = delegate
+    rootViewController.presentViewController(picker, animated = true, completion = null)
+    
+    // Wait for the result. The 'delegate' is captured by this block and kept alive.
+    val result = try {
+        deferred.await()
+    } finally {
+        // This ensures the delegate is not collected until await finishes
+        delegate.description 
+    }
+    return result
 }
 
 actual fun isWeekday(millis: Long): Boolean {

@@ -25,7 +25,7 @@ expect fun parseTimestamp(formatted: String, contextYear: Int? = null, contextMo
 expect fun saveFileToExportFolder(fileName: String, content: String): String?
 
 data class FileData(val name: String, val content: String)
-expect fun pickFileAndReadContent(): FileData?
+expect suspend fun pickFileAndReadContent(): FileData?
 
 expect fun isWeekday(millis: Long): Boolean
 

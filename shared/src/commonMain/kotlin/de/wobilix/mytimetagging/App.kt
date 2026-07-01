@@ -127,22 +127,22 @@ fun App(deps: AppDependencies) {
                             }
                         },
                         actions = {
-                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData) {
-                                if (currentScreen == Screen.EditData) {
-                                    IconButton(onClick = { viewModel.requestAddDialog() }) {
-                                        Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
-                                    }
-                                    IconButton(onClick = {
-                                        scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                                            val fileData = pickFileAndReadContent()
-                                            if (fileData != null) {
-                                                viewModel.importEntries(fileData.content, fileData.name)
-                                            }
-                                        }
-                                    }) {
-                                        Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
-                                    }
+                            if (currentScreen == Screen.EditData) {
+                                IconButton(onClick = { viewModel.requestAddDialog() }) {
+                                    Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
                                 }
+                                IconButton(onClick = {
+                                    scope.launch {
+                                        val fileData = pickFileAndReadContent()
+                                        if (fileData != null) {
+                                            viewModel.importEntries(fileData.content, fileData.name)
+                                        }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
+                                }
+                            }
+                            if (currentScreen == Screen.ShowData) {
                                 IconButton(onClick = {
                                     scope.launch {
                                         val entries = viewModel.getEntriesForExport()

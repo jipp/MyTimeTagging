@@ -12,6 +12,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         appContext = applicationContext
+        initFilePicker(this)
 
         val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
         val settings = Settings(applicationContext)

@@ -39,10 +39,9 @@ class TimeTaggingViewModelTest {
     fun initialState() {
         assertEquals(0L, viewModel.startDateMillis.value)
         // init{} calls refreshEntries which runs on viewModelScope
-        // With UnconfinedTestDispatcher + Dispatchers.IO the actual DB call runs on IO
-        // but state update should happen. If entries is empty that's fine (no entries in DB)
         assertTrue(viewModel.entries.value.isEmpty())
         assertNull(viewModel.lastAction.value)
+        assertNull(viewModel.lastCheckAction.value)
     }
 
     @Test
@@ -61,9 +60,10 @@ class TimeTaggingViewModelTest {
         viewModel.setEndDate(8000L)
 
         assertEquals(5000L, viewModel.startDateMillis.value)
-        assertEquals(8000L, viewModel.endDateMillis.value)
+        // End date is adjusted to end of day
+        assertTrue(viewModel.endDateMillis.value >= 8000L)
         assertEquals(5000L, settings.getLong("start_date_millis", 0L))
-        assertEquals(8000L, settings.getLong("end_date_millis", 0L))
+        assertEquals(viewModel.endDateMillis.value, settings.getLong("end_date_millis", 0L))
     }
 
     @Test
@@ -132,5 +132,39 @@ class TimeTaggingViewModelTest {
         // But a narrower range query returns only matching entries
         val narrow = db.getEntriesInRangeBlocking(500L, 2500L)
         assertEquals(2, narrow.size)
+    }
+
+    @Test
+    fun lastActionShowsActualLast() {
+        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
+        db.insertEntryBlocking("some-other", 2000L)
+
+        viewModel.refreshEntries()
+        Thread.sleep(200)
+
+        assertEquals("some-other", viewModel.lastAction.value)
+    }
+
+    @Test
+    fun lastCheckActionFiltersNonStandardActions() {
+        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
+        db.insertEntryBlocking("oncl", 2000L) // Old action or custom
+        db.insertEntryBlocking("random", 3000L)
+
+        viewModel.refreshEntries()
+        Thread.sleep(200)
+
+        // lastCheckAction should skip 'random' and 'oncl' to find 'check-in'
+        assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
+    }
+
+    @Test
+    fun lastCheckActionIsNoneIfNoStandardActions() {
+        db.insertEntryBlocking("oncl", 1000L)
+        
+        viewModel.refreshEntries()
+        Thread.sleep(200)
+        
+        assertNull(viewModel.lastCheckAction.value)
     }
 }

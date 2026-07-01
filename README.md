@@ -47,11 +47,25 @@ Static shortcuts for Check-In, Check-Out, and Export are available via long-pres
 
 ### Running tests
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+You can run tests using the IDE's gutter icons (green arrows) or via the command line:
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+#### Run all tests
+To run all unit tests for all platforms at once:
+```bash
+./gradlew test
+```
+To run tests along with additional checks (like Linting):
+```bash
+./gradlew check
+```
+
+#### Run tests for specific platforms
+- **Android**: `./gradlew :shared:testAndroidHostTest`
+- **Desktop (JVM)**: `./gradlew :shared:jvmTest`
+- **iOS**: `./gradlew :shared:iosSimulatorArm64Test` (requires macOS and a running simulator)
+
+#### IDE Integration
+In Android Studio, you can right-click the `shared/src/commonTest` folder and select **Run 'Tests in...'** to run common tests across all supported local platforms.
 
 ---
 

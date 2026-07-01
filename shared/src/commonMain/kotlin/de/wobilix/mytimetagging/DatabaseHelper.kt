@@ -42,6 +42,14 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
         queries.updateById(buttonId, timestamp, id)
     }
 
+    suspend fun bulkInsert(entries: List<Pair<String, Long>>) = withContext(Dispatchers.IO) {
+        queries.transaction {
+            entries.forEach { (action, timestamp) ->
+                queries.insert(action, timestamp)
+            }
+        }
+    }
+
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope
     fun insertEntryBlocking(buttonId: String, timestamp: Long) {
         queries.insert(buttonId, timestamp)

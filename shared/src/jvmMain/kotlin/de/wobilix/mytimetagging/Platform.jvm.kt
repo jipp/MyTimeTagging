@@ -1,6 +1,10 @@
 package de.wobilix.mytimetagging
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import javax.swing.SwingUtilities
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -95,14 +99,19 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     }
 }
 
-actual fun pickFileAndReadContent(): FileData? {
-    val chooser = javax.swing.JFileChooser()
-    val result = chooser.showOpenDialog(null)
-    if (result == javax.swing.JFileChooser.APPROVE_OPTION) {
-        val file = chooser.selectedFile
-        return FileData(file.name, file.readText())
+actual suspend fun pickFileAndReadContent(): FileData? {
+    val deferred = CompletableDeferred<FileData?>()
+    SwingUtilities.invokeLater {
+        val chooser = javax.swing.JFileChooser()
+        val result = chooser.showOpenDialog(null)
+        if (result == javax.swing.JFileChooser.APPROVE_OPTION) {
+            val file = chooser.selectedFile
+            deferred.complete(FileData(file.name, file.readText()))
+        } else {
+            deferred.complete(null)
+        }
     }
-    return null
+    return deferred.await()
 }
 
 actual fun isWeekday(millis: Long): Boolean {

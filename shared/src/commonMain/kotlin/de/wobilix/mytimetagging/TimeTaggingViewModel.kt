@@ -29,6 +29,9 @@ class TimeTaggingViewModel(
     private val _lastAction = MutableStateFlow<String?>(null)
     val lastAction: StateFlow<String?> = _lastAction.asStateFlow()
 
+    private val _lastCheckAction = MutableStateFlow<String?>(null)
+    val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
+
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
@@ -47,7 +50,7 @@ class TimeTaggingViewModel(
     fun importEntries(json: String, fileName: String = "") {
         viewModelScope.launch {
             try {
-                // Try to extract year and month from filename (e.g., "202602" -> 2026, 2)
+                // Try to extract year and month from filename
                 val fileNameRegex = Regex("""(\d{4})(\d{2})""")
                 val fileNameMatch = fileNameRegex.find(fileName)
                 val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
@@ -58,7 +61,7 @@ class TimeTaggingViewModel(
                 val actionRegex = Regex(""""action"\s*:\s*"([^"]+)"""")
                 val timestampRegex = Regex(""""timestamp"\s*:\s*"([^"]+)"""")
 
-                var count = 0
+                val toInsert = mutableListOf<Pair<String, Long>>()
                 objectRegex.findAll(json).forEach { match ->
                     val objContent = match.value
                     val action = actionRegex.find(objContent)?.groupValues?.get(1)
@@ -67,12 +70,15 @@ class TimeTaggingViewModel(
                     if (action != null && timestampStr != null) {
                         val timestamp = parseTimestamp(timestampStr, contextYear, contextMonth)
                         if (timestamp != null) {
-                            databaseHelper.insertEntry(action, timestamp)
-                            count++
+                            toInsert.add(action to timestamp)
                         }
                     }
                 }
-                refreshEntries()
+                
+                if (toInsert.isNotEmpty()) {
+                    databaseHelper.bulkInsert(toInsert)
+                    refreshEntries()
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -123,6 +129,7 @@ class TimeTaggingViewModel(
             val result = databaseHelper.getEntriesInRange(start, end)
             _entries.value = result
             _lastAction.value = result.firstOrNull()?.button_id
+            _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
         }
     }
 }
