@@ -4,8 +4,6 @@
     <string name="shortcut_check_in_long">Check-In stempeln</string>
     <string name="shortcut_check_out_short">Check-Out</string>
     <string name="shortcut_check_out_long">Check-Out stempeln</string>
-    <string name="shortcut_oncl_short">Oncl</string>
-    <string name="shortcut_oncl_long">Bereitschaft (oncl) stempeln</string>
     <string name="shortcut_export_short">Export</string>
     <string name="shortcut_export_long">Export current month</string>
 </resources>

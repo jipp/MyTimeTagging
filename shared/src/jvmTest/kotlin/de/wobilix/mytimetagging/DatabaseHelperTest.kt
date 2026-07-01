@@ -72,29 +72,9 @@ class DatabaseHelperTest {
     }
 
     @Test
-    fun hasOnclInRange() = runTest {
-        assertFalse(db.hasOnclInRange(0L, 10000L))
-
-        db.insertEntry(Action.ONCL, 5000L)
-        assertTrue(db.hasOnclInRange(0L, 10000L))
-        assertFalse(db.hasOnclInRange(6000L, 10000L))
-    }
-
-    @Test
-    fun hasOnclToday() = runTest {
-        assertFalse(db.hasOnclToday(0L))
-
-        db.insertEntry(Action.ONCL, 5000L)
-        assertTrue(db.hasOnclToday(0L))
-        assertFalse(db.hasOnclToday(6000L))
-    }
-
-    @Test
     fun blockingVariants() {
         db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        assertTrue(db.hasOnclInRangeBlocking(0L, 10000L).not())
-        db.insertEntryBlocking(Action.ONCL, 2000L)
-        assertTrue(db.hasOnclInRangeBlocking(0L, 10000L))
+        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
 
         val entries = db.getEntriesInRangeBlocking(0L, 5000L)
         assertEquals(2, entries.size)

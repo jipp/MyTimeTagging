@@ -34,14 +34,6 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
         queries.selectLast().executeAsOneOrNull()
     }
 
-    suspend fun hasOnclToday(startOfDayMillis: Long): Boolean = withContext(Dispatchers.IO) {
-        queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
-    }
-
-    suspend fun hasOnclInRange(start: Long, end: Long): Boolean = withContext(Dispatchers.IO) {
-        queries.countOnclInRange(start, end).executeAsOne() > 0
-    }
-
     suspend fun deleteEntry(id: Long) = withContext(Dispatchers.IO) {
         queries.deleteById(id)
     }
@@ -53,14 +45,6 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope
     fun insertEntryBlocking(buttonId: String, timestamp: Long) {
         queries.insert(buttonId, timestamp)
-    }
-
-    fun hasOnclTodayBlocking(startOfDayMillis: Long): Boolean {
-        return queries.countOnclSince(startOfDayMillis).executeAsOne() > 0
-    }
-
-    fun hasOnclInRangeBlocking(start: Long, end: Long): Boolean {
-        return queries.countOnclInRange(start, end).executeAsOne() > 0
     }
 
     fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {

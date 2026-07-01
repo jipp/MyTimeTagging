@@ -28,15 +28,6 @@ class MainActivity : ComponentActivity() {
 
         val action = intent.getStringExtra("action")
         if (action in Action.all) {
-            if (action == Action.ONCL) {
-                val start = settings.getLong("start_date_millis", startOfTodayMillis())
-                val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
-                if (dbHelper.hasOnclInRangeBlocking(start, end)) {
-                    Toast.makeText(this, "Bereitschaft bereits erfasst", Toast.LENGTH_SHORT).show()
-                    finish()
-                    return
-                }
-            }
             dbHelper.insertEntryBlocking(action!!, System.currentTimeMillis())
             Toast.makeText(this, "Erfolgreich gestempelt: $action", Toast.LENGTH_SHORT).show()
             finish()

@@ -35,15 +35,13 @@ class UtilsTest {
     fun actionConstants() {
         assertEquals("check-in", Action.CHECK_IN)
         assertEquals("check-out", Action.CHECK_OUT)
-        assertEquals("oncl", Action.ONCL)
     }
 
     @Test
     fun actionAll() {
-        assertEquals(setOf("check-in", "check-out", "oncl"), Action.all)
+        assertEquals(setOf("check-in", "check-out"), Action.all)
         assertTrue(Action.CHECK_IN in Action.all)
         assertTrue(Action.CHECK_OUT in Action.all)
-        assertTrue(Action.ONCL in Action.all)
         assertFalse("invalid" in Action.all)
     }
 
@@ -142,5 +140,30 @@ class UtilsTest {
         val now = currentTimeMillis()
         assertTrue(now >= startOfMonthMillis(), "Now should be >= start of month")
         assertTrue(now <= endOfMonthMillis(), "Now should be <= end of month")
+    }
+
+    @Test
+    fun getWeekOfYearReturnsValidWeek() {
+        // 2026-06-15 is a Monday in week 25
+        val millis = parseDateToMillis("2026-06-15")!!
+        val week = getWeekOfYear(millis)
+        assertTrue(week in 1..53, "Week should be 1-53, got $week")
+        assertEquals(25, week)
+    }
+
+    @Test
+    fun getWeekOfYearConsistentWithinWeek() {
+        // Mon-Sun of the same week should have same week number
+        val monday = parseDateToMillis("2026-06-15")!!
+        val friday = parseDateToMillis("2026-06-19")!!
+        val sunday = parseDateToMillis("2026-06-21")!!
+        assertEquals(getWeekOfYear(monday), getWeekOfYear(friday))
+        assertEquals(getWeekOfYear(monday), getWeekOfYear(sunday))
+    }
+
+    @Test
+    fun getYearReturnsCorrectYear() {
+        val millis = parseDateToMillis("2026-06-15")!!
+        assertEquals(2026, getYear(millis))
     }
 }

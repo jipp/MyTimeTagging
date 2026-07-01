@@ -112,30 +112,6 @@ fun App(deps: AppDependencies) {
                             onClick = { currentScreen = Screen.Settings; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Download, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_export)) },
-                            selected = false,
-                            onClick = {
-                                scope.launch {
-                                    drawerState.close()
-                                    val start = startOfMonthMillis()
-                                    val end = endOfMonthMillis()
-                                    val entries = viewModel.getEntriesForRange(start, end)
-                                    val json = buildJsonExport(entries)
-                                    val startDate = formatDate(start)
-                                    val endDate = formatDate(end)
-                                    val fileName = "timetagging_${startDate}_${endDate}.json"
-                                    val path = saveFileToExportFolder(fileName, json)
-                                    snackbarMessage = if (path != null) {
-                                        getString(Res.string.export_success, path)
-                                    } else {
-                                        getString(Res.string.export_cancelled)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -148,6 +124,27 @@ fun App(deps: AppDependencies) {
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Default.Menu, contentDescription = null)
+                            }
+                        },
+                        actions = {
+                            if (currentScreen == Screen.ShowData) {
+                                IconButton(onClick = {
+                                    scope.launch {
+                                        val entries = viewModel.getEntriesForExport()
+                                        val json = buildJsonExport(entries)
+                                        val startDate = formatDate(viewModel.startDateMillis.value)
+                                        val endDate = formatDate(viewModel.endDateMillis.value)
+                                        val fileName = "timetagging_${startDate}_${endDate}.json"
+                                        val path = saveFileToExportFolder(fileName, json)
+                                        snackbarMessage = if (path != null) {
+                                            getString(Res.string.export_success, path)
+                                        } else {
+                                            getString(Res.string.export_cancelled)
+                                        }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
+                                }
                             }
                         }
                     )
@@ -174,7 +171,6 @@ fun getActionLabel(actionId: String): String {
     return when (actionId) {
         Action.CHECK_IN -> stringResource(Res.string.action_check_in)
         Action.CHECK_OUT -> stringResource(Res.string.action_check_out)
-        Action.ONCL -> stringResource(Res.string.action_oncl)
         else -> actionId
     }
 }

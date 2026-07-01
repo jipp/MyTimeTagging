@@ -6,14 +6,12 @@ import Foundation
 enum ActionType: String, AppEnum {
     case checkIn = "check-in"
     case checkOut = "check-out"
-    case oncl = "oncl"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
     static var caseDisplayRepresentations: [ActionType: DisplayRepresentation] = [
         .checkIn: DisplayRepresentation(title: "action_check_in"),
         .checkOut: DisplayRepresentation(title: "action_check_out"),
-        .oncl: DisplayRepresentation(title: "action_oncl"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }
@@ -75,21 +73,12 @@ struct StampTimeIntent: AppIntent {
             }
         }
 
-        if action == .oncl {
-            let start = settings.getLong(key: "start_date_millis", defaultValue: Platform_iosKt.startOfTodayMillis())
-            let end = settings.getLong(key: "end_date_millis", defaultValue: now + 86400000)
-            if dbHelper.hasOnclInRangeBlocking(start: start, end: end) {
-                return .result(value: String(localized: "result_oncl_already_used"))
-            }
-        }
-        
         dbHelper.insertEntryBlocking(buttonId: action.rawValue, timestamp: now)
         
         let label: String
         switch action {
             case .checkIn: label = String(localized: "action_check_in")
             case .checkOut: label = String(localized: "action_check_out")
-            case .oncl: label = String(localized: "action_oncl")
             case .export: label = String(localized: "action_export")
         }
 

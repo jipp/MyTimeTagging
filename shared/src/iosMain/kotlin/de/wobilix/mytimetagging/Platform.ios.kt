@@ -128,3 +128,15 @@ actual fun endOfMonthMillis(): Long {
     val endOfMonth = calendar.dateFromComponents(components) ?: return currentTimeMillis()
     return (endOfMonth.timeIntervalSince1970 * 1000).toLong()
 }
+
+actual fun getWeekOfYear(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar(NSCalendarIdentifierISO8601)
+    return calendar.component(NSCalendarUnitWeekOfYear, fromDate = date).toInt()
+}
+
+actual fun getYear(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    return calendar.component(NSCalendarUnitYear, fromDate = date).toInt()
+}

@@ -14,10 +14,6 @@ fun SettingsScreen(viewModel: TimeTaggingViewModel) {
     val startMillis by viewModel.startDateMillis.collectAsState()
     val endMillis by viewModel.endDateMillis.collectAsState()
 
-    var lunchMinutes by remember {
-        mutableStateOf(viewModel.lunchMinutes.toString())
-    }
-
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -33,18 +29,6 @@ fun SettingsScreen(viewModel: TimeTaggingViewModel) {
             initialMillis = endMillis,
             modifier = Modifier.fillMaxWidth(),
             onDateSelected = { viewModel.setEndDate(it) }
-        )
-        OutlinedTextField(
-            value = lunchMinutes,
-            onValueChange = { newValue ->
-                val filtered = newValue.filter { it.isDigit() }
-                lunchMinutes = filtered
-                val minutes = filtered.toIntOrNull() ?: 0
-                viewModel.setLunchMinutes(minutes)
-            },
-            label = { Text(stringResource(Res.string.label_lunch_minutes)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
         )
     }
 }

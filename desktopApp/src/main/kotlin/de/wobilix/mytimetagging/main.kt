@@ -53,14 +53,6 @@ fun main(args: Array<String>) {
     if (toMillis != null) settings.putLong("end_date_millis", toMillis)
 
     if (filteredArgs.isNotEmpty() && filteredArgs[0] in Action.all) {
-        if (filteredArgs[0] == Action.ONCL) {
-            val start = settings.getLong("start_date_millis", startOfTodayMillis())
-            val end = settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
-            if (dbHelper.hasOnclInRangeBlocking(start, end)) {
-                println("Error: oncl already used in date range")
-                return
-            }
-        }
         dbHelper.insertEntryBlocking(filteredArgs[0], System.currentTimeMillis())
         println("Inserted: ${filteredArgs[0]}")
         return

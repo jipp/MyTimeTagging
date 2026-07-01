@@ -9,7 +9,6 @@
     <string name="export_cancelled">Export failed</string>
     <string name="action_check_in">check-in</string>
     <string name="action_check_out">check-out</string>
-    <string name="action_oncl">oncl</string>
     <string name="label_action">Action</string>
     <string name="label_timestamp">Timestamp</string>
     <string name="label_date">Date</string>
@@ -23,6 +22,6 @@
     <string name="button_delete">Delete</string>
     <string name="label_start_date">Start Date</string>
     <string name="label_end_date">End Date</string>
-    <string name="label_lunch_minutes">Lunch break (min)</string>
     <string name="label_total">Total</string>
+    <string name="label_week">Week %1$d</string>
 </resources>

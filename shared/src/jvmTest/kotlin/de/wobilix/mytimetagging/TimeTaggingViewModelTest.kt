@@ -23,8 +23,6 @@ class TimeTaggingViewModelTest {
         // Use a very wide range so currentTimeMillis() entries fall within it
         settings.putLong("start_date_millis", 0L)
         settings.putLong("end_date_millis", Long.MAX_VALUE / 2)
-        // Reset lunch_minutes to ensure default behavior
-        settings.putInt("lunch_minutes", 30)
         viewModel = TimeTaggingViewModel(db, settings)
     }
 
@@ -45,7 +43,6 @@ class TimeTaggingViewModelTest {
         // but state update should happen. If entries is empty that's fine (no entries in DB)
         assertTrue(viewModel.entries.value.isEmpty())
         assertNull(viewModel.lastAction.value)
-        assertFalse(viewModel.onclUsedInRange.value)
     }
 
     @Test
@@ -59,13 +56,6 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun onclGuardBlocking() {
-        assertFalse(db.hasOnclInRangeBlocking(0L, Long.MAX_VALUE / 2))
-        db.insertEntryBlocking(Action.ONCL, 5000L)
-        assertTrue(db.hasOnclInRangeBlocking(0L, Long.MAX_VALUE / 2))
-    }
-
-    @Test
     fun setDateRangePersists() {
         viewModel.setStartDate(5000L)
         viewModel.setEndDate(8000L)
@@ -74,17 +64,6 @@ class TimeTaggingViewModelTest {
         assertEquals(8000L, viewModel.endDateMillis.value)
         assertEquals(5000L, settings.getLong("start_date_millis", 0L))
         assertEquals(8000L, settings.getLong("end_date_millis", 0L))
-    }
-
-    @Test
-    fun lunchMinutesDefault() {
-        assertEquals(30, viewModel.lunchMinutes)
-    }
-
-    @Test
-    fun setLunchMinutesPersists() {
-        viewModel.setLunchMinutes(45)
-        assertEquals(45, settings.getInt("lunch_minutes", 0))
     }
 
     @Test
@@ -114,28 +93,6 @@ class TimeTaggingViewModelTest {
 
         val exported = viewModel.getEntriesForExport()
         assertEquals(2, exported.size)
-    }
-
-    @Test
-    fun lastActionFiltersOncl() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.ONCL, 2000L)
-
-        viewModel.refreshEntries()
-        Thread.sleep(200)
-
-        // lastAction should be CHECK_IN (first non-oncl in DESC order)
-        assertEquals(Action.CHECK_IN, viewModel.lastAction.value)
-    }
-
-    @Test
-    fun onclUsedInRangeAfterRefresh() {
-        db.insertEntryBlocking(Action.ONCL, 5000L)
-
-        viewModel.refreshEntries()
-        Thread.sleep(200)
-
-        assertTrue(viewModel.onclUsedInRange.value)
     }
 
     @Test

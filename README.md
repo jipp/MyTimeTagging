@@ -1,13 +1,13 @@
 This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
+* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you're sharing your UI with Compose Multiplatform,
   you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
 
 * [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
+  - [commonMain](./shared/src/commonMain/kotlin) is for code that's common for all targets.
   - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
+    For example, if you want to use Apple's CoreCrypto for the iOS part of your Kotlin app,
     the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
     Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
     folder is the appropriate location.
@@ -22,12 +22,26 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
   - Standard run: `./gradlew :desktopApp:run`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+### CLI Automation (Desktop)
+
+The desktop app supports command-line actions:
+
+```
+./MyTimeTagging check-in
+./MyTimeTagging check-out
+./MyTimeTagging export --from 2026-06-01 --to 2026-06-30
+```
+
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.
-- **Action Types**: Check In, Check Out, ONCL, Export.
+- **Action Types**: Check In, Check Out, Export.
 - **Export**: Generates a JSON file of time entries for a given date range (defaults to current month).
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
+
+### Android Shortcuts
+
+Static shortcuts for Check-In, Check-Out, and Export are available via long-press on the app icon.
 
 ### Running tests
 

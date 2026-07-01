@@ -14,13 +14,11 @@
 "action_type_display" = "Aktion";
 "action_check_in" = "Check-In";
 "action_check_out" = "Check-Out";
-"action_oncl" = "Bereitschaft (oncl)";
 "action_export" = "Export";
 
 /* Result messages */
 "result_exported" = "Exportiert: %@";
 "result_export_failed" = "Export fehlgeschlagen";
-"result_oncl_already_used" = "Bereitschaft bereits erfasst";
 "result_stamped" = "Erfolgreich gestempelt: %@";
 
 /* Shortcut */

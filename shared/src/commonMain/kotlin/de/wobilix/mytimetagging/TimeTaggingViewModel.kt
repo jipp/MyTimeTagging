@@ -29,11 +29,6 @@ class TimeTaggingViewModel(
     private val _lastAction = MutableStateFlow<String?>(null)
     val lastAction: StateFlow<String?> = _lastAction.asStateFlow()
 
-    private val _onclUsedInRange = MutableStateFlow(false)
-    val onclUsedInRange: StateFlow<Boolean> = _onclUsedInRange.asStateFlow()
-
-    val lunchMinutes: Int get() = settings.getInt("lunch_minutes", 30)
-
     init {
         refreshEntries()
     }
@@ -48,10 +43,6 @@ class TimeTaggingViewModel(
         _endDateMillis.value = millis
         settings.putLong("end_date_millis", millis)
         refreshEntries()
-    }
-
-    fun setLunchMinutes(minutes: Int) {
-        settings.putInt("lunch_minutes", minutes)
     }
 
     fun insertEntry(action: String) {
@@ -87,8 +78,7 @@ class TimeTaggingViewModel(
             val end = _endDateMillis.value
             val result = databaseHelper.getEntriesInRange(start, end)
             _entries.value = result
-            _lastAction.value = result.firstOrNull { it.button_id != Action.ONCL }?.button_id
-            _onclUsedInRange.value = databaseHelper.hasOnclInRange(start, end)
+            _lastAction.value = result.firstOrNull()?.button_id
         }
     }
 }

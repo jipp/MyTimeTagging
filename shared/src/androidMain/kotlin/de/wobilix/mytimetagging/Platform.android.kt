@@ -101,3 +101,17 @@ actual fun endOfMonthMillis(): Long {
     cal.set(Calendar.MILLISECOND, 999)
     return cal.timeInMillis
 }
+
+actual fun getWeekOfYear(millis: Long): Int {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    cal.firstDayOfWeek = Calendar.MONDAY
+    cal.minimalDaysInFirstWeek = 4
+    return cal.get(Calendar.WEEK_OF_YEAR)
+}
+
+actual fun getYear(millis: Long): Int {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    return cal.get(Calendar.YEAR)
+}

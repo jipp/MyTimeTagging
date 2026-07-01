@@ -4,17 +4,17 @@
 ```
 shared/src/
 ├── commonMain/kotlin/de/wobilix/mytimetagging/
-│   ├── App.kt                    # Root composable, Screen enum, drawer, shared utilities
-│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL)
+│   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
+│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
 │   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, dates, actions
-│   ├── DataInputScreen.kt        # Check-in/out/oncl buttons with state logic
-│   ├── DataShowScreen.kt         # Time entries table with duration + total (lunch subtracted)
-│   ├── EditDataScreen.kt         # Edit/delete entries with confirmation dialog
-│   ├── SettingsScreen.kt         # Date pickers, lunch minutes, DatePickerField
+│   ├── DataInputScreen.kt        # Check-in/out buttons with state logic
+│   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
+│   ├── EditDataScreen.kt         # Edit/delete entries grouped by week
+│   ├── SettingsScreen.kt         # Date pickers, DatePickerField
 │   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking variants)
 │   ├── Settings.kt               # expect class for persistent key-value storage
-│   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday)
+│   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday, week)
 │   └── DriverFactory.kt          # expect SqlDriver factory
 ├── commonMain/sqldelight/.../db/
 │   └── TimeEntry.sq              # Schema + queries
@@ -28,7 +28,7 @@ shared/src/
 
 androidApp/src/main/
 ├── kotlin/.../MainActivity.kt     # Entry point + shortcut intent handling
-├── res/xml/shortcuts.xml          # Static shortcuts (check-in/out/oncl/export)
+├── res/xml/shortcuts.xml          # Static shortcuts (check-in, check-out, export)
 ├── res/values/strings.xml         # English shortcut strings
 ├── res/values-de/strings.xml      # German shortcut strings
 └── AndroidManifest.xml
@@ -54,7 +54,7 @@ iosApp/iosApp/
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
-- Blocking variants (`insertEntryBlocking`, `hasOnclInRangeBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
+- Blocking variants (`insertEntryBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
 - Package: `de.wobilix.mytimetagging.db`, Database class: `TimeTaggingDatabase`
 
 ### Settings (expect/actual)
@@ -62,8 +62,7 @@ iosApp/iosApp/
 - Android: `SharedPreferences` ("mytimetagging_prefs"), constructor takes `Context`
 - JVM: `java.util.prefs.Preferences.userNodeForPackage`
 - iOS: `NSUserDefaults.standardUserDefaults`
-- Keys: `start_date_millis`, `end_date_millis`, `lunch_minutes` (default: 30)
-- Lunch minutes subtracted from total only on weekday check-outs
+- Keys: `start_date_millis`, `end_date_millis`
 
 ### Navigation
 - `enum Screen { DataInput, ShowData, EditData, Settings }`
@@ -71,14 +70,13 @@ iosApp/iosApp/
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
-- **DataInput** — 3 buttons with state-based enable/disable via ViewModel flows
-- **ShowData** — Entries table + total row (chronological pairing, lunch deducted per weekday)
-- **EditData** — Edit dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation
-- **Settings** — Start/end DatePicker + lunch minutes input
-- **Export** — Nav drawer action, auto-saves JSON to platform export folder (no picker)
+- **DataInput** — 2 buttons (Check-In, Check-Out) with state-based enable/disable via ViewModel flows
+- **ShowData** — Entries grouped by week (collapsible), per-week subtotals, grand total at bottom. Export icon in top bar.
+- **EditData** — Entries grouped by week (collapsible). Edit dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation.
+- **Settings** — Start/end DatePicker for configuring the date range
+- **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
   - Filename: `timetagging_{startDate}_{endDate}.json`
-  - Default date range: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
-  - Explicit date params override the default when provided
+  - Default date range for CLI/shortcuts: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`
   - iOS: `Documents/MyTimeTagging/`
@@ -97,31 +95,24 @@ iosApp/iosApp/
 - `getHourOfDay(millis: Long): Int`
 - `getMinuteOfHour(millis: Long): Int`
 - `combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long`
+- `getWeekOfYear(millis: Long): Int` — ISO 8601 week number (Monday first day, 4 minimal days)
+- `getYear(millis: Long): Int`
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (check-in/check-out/oncl/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
-  - Static shortcuts: check-in, check-out, oncl, export (all 4 actions)
+- **Android**: Intent extras: `action` (check-in/check-out/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+  - Static shortcuts: check-in, check-out, export
 - **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
   - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
 - **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
   - Examples: `./run check-in`, `./run export --from 2026-06-01 --to 2026-06-30`
 - Date params override the default month range for export; override persisted settings for other actions
 
-### Export Default Date Range
-- When no `from`/`to` dates are provided, export uses the **current month** (1st to last day inclusive)
-- This applies consistently across all platforms:
-  - Nav drawer export button → `startOfMonthMillis()` / `endOfMonthMillis()`
-  - Desktop CLI `export` (no `--from`/`--to`) → same
-  - Android intent `action=export` (no `from`/`to` extras) → same
-  - iOS AppIntent export (no fromDate/toDate params) → same
-- When dates ARE provided, they override the month default
-
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)
-- Check-out enabled: last was check-in OR oncl
-- Oncl: once per configured date range (unified across app + shortcuts)
+- Check-out enabled: last was check-in
 - Duration: chronological pairing (each check-in matched to next check-out, once)
-- Total: sum of durations minus (lunch × weekday check-outs)
+- Total: sum of all durations (no deductions)
+- Week grouping: entries grouped by ISO 8601 week number, collapsible sections
 
 ## Tech Stack
 - Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 (1.11.0-alpha07)
@@ -137,8 +128,8 @@ iosApp/iosApp/
 - **Test helpers**: `createTestDatabaseHelper()` (in-memory SQLite), `createTestSettings()` (java.util.prefs)
 - **Test classes**:
   - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis
-  - `DatabaseHelperTest` — CRUD operations, range queries, oncl guards, blocking variants
-  - `TimeTaggingViewModelTest` — initial state, date range persistence, lunch minutes, entries filtering, lastAction logic, oncl detection, getEntriesForRange
+  - `DatabaseHelperTest` — CRUD operations, range queries, blocking variants
+  - `TimeTaggingViewModelTest` — initial state, date range persistence, entries filtering, lastAction logic, getEntriesForRange
 
 ## Known Issues / Tech Debt
 1. No SQLDelight migrations defined — add when schema changes

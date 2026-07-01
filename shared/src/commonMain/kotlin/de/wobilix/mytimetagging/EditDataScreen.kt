@@ -1,8 +1,12 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,29 +25,83 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     var editAction by remember { mutableStateOf("") }
     var deletingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Text(stringResource(Res.string.label_action), fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
-            Text(stringResource(Res.string.label_timestamp), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3f))
-            Text("", modifier = Modifier.weight(2f))
+    // Group entries by week (newest week first)
+    val weekGroups = remember(entries) {
+        entries
+            .sortedByDescending { it.timestamp }
+            .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+            .map { (key, groupEntries) -> Triple(key.first, key.second, groupEntries) }
+    }
+
+    // Track which weeks are expanded (all expanded by default)
+    val expandedWeeks = remember(weekGroups) {
+        mutableStateMapOf<Pair<Int, Int>, Boolean>().apply {
+            weekGroups.forEach { put(Pair(it.first, it.second), true) }
         }
-        HorizontalDivider()
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         LazyColumn(modifier = Modifier.weight(1f)) {
-            items(entries, key = { it.id }) { entry ->
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(getActionLabel(entry.button_id), modifier = Modifier.weight(2f))
-                    Text(formatTimestamp(entry.timestamp), modifier = Modifier.weight(3f))
-                    Row(modifier = Modifier.weight(2f)) {
-                        TextButton(onClick = {
-                            editingEntry = entry
-                            editAction = entry.button_id
-                        }) { Text("✎") }
-                        TextButton(onClick = {
-                            deletingEntry = entry
-                        }) { Text("✕") }
+            weekGroups.forEach { (year, week, groupEntries) ->
+                val weekKey = Pair(year, week)
+                val isExpanded = expandedWeeks[weekKey] != false
+
+                // Week header
+                item(key = "edit_header_${year}_${week}") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandedWeeks[weekKey] = !isExpanded }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(Res.string.label_week, week),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "${groupEntries.size}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                    HorizontalDivider()
+                }
+
+                // Entries within the week
+                if (isExpanded) {
+                    item(key = "edit_columns_${year}_${week}") {
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, top = 4.dp)) {
+                            Text(stringResource(Res.string.label_action), fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
+                            Text(stringResource(Res.string.label_timestamp), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3f))
+                            Text("", modifier = Modifier.weight(2f))
+                        }
+                    }
+
+                    items(groupEntries, key = { "edit_${it.id}" }) { entry ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(getActionLabel(entry.button_id), modifier = Modifier.weight(2f))
+                            Text(formatTimestamp(entry.timestamp), modifier = Modifier.weight(3f))
+                            Row(modifier = Modifier.weight(2f)) {
+                                TextButton(onClick = {
+                                    editingEntry = entry
+                                    editAction = entry.button_id
+                                }) { Text("✎") }
+                                TextButton(onClick = {
+                                    deletingEntry = entry
+                                }) { Text("✕") }
+                            }
+                        }
+                        HorizontalDivider()
                     }
                 }
-                HorizontalDivider()
             }
         }
 

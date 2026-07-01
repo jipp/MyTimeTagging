@@ -14,13 +14,11 @@
 "action_type_display" = "Action";
 "action_check_in" = "Check-In";
 "action_check_out" = "Check-Out";
-"action_oncl" = "On-Call (oncl)";
 "action_export" = "Export";
 
 /* Result messages */
 "result_exported" = "Exported: %@";
 "result_export_failed" = "Export failed";
-"result_oncl_already_used" = "On-call already recorded";
 "result_stamped" = "Successfully stamped: %@";
 
 /* Shortcut */

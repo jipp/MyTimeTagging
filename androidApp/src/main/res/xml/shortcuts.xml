@@ -27,19 +27,6 @@
         </intent>
     </shortcut>
     <shortcut
-        android:shortcutId="oncl"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_oncl_short"
-        android:shortcutLongLabel="@string/shortcut_oncl_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="de.wobilix.mytimetagging"
-            android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="oncl" />
-        </intent>
-    </shortcut>
-    <shortcut
         android:shortcutId="export"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"

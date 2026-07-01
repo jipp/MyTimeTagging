@@ -13,12 +13,6 @@ SELECT * FROM TimeEntry ORDER BY timestamp DESC;
 selectLast:
 SELECT * FROM TimeEntry ORDER BY id DESC LIMIT 1;
 
-countOnclSince:
-SELECT COUNT(*) FROM TimeEntry WHERE button_id = 'oncl' AND timestamp >= ?;
-
-countOnclInRange:
-SELECT COUNT(*) FROM TimeEntry WHERE button_id = 'oncl' AND timestamp >= ? AND timestamp <= ?;
-
 deleteById:
 DELETE FROM TimeEntry WHERE id = ?;
 
