@@ -87,9 +87,15 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
     val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
 
     // Track which weeks are expanded (all expanded by default)
-    val expandedWeeks = remember(weekGroups) {
-        mutableStateMapOf<Pair<Int, Int>, Boolean>().apply {
-            weekGroups.forEach { put(Pair(it.year, it.week), true) }
+    val expandedWeeks = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
+
+    // Ensure new weeks are expanded by default without resetting existing ones
+    LaunchedEffect(weekGroups) {
+        weekGroups.forEach { group ->
+            val key = Pair(group.year, group.week)
+            if (!expandedWeeks.containsKey(key)) {
+                expandedWeeks[key] = true
+            }
         }
     }
 

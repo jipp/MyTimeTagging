@@ -43,9 +43,15 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     }
 
     // Track which weeks are expanded (all expanded by default)
-    val expandedWeeks = remember(weekGroups) {
-        mutableStateMapOf<Pair<Int, Int>, Boolean>().apply {
-            weekGroups.forEach { put(Pair(it.first, it.second), true) }
+    val expandedWeeks = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
+    
+    // Ensure new weeks are expanded by default without resetting existing ones
+    LaunchedEffect(weekGroups) {
+        weekGroups.forEach { (year, week, _) ->
+            val key = Pair(year, week)
+            if (!expandedWeeks.containsKey(key)) {
+                expandedWeeks[key] = true
+            }
         }
     }
 
@@ -121,19 +127,20 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
         }
 
         // Delete confirmation dialog
-        if (deletingEntry != null) {
+        val entryToDelete = deletingEntry
+        if (entryToDelete != null) {
             AlertDialog(
                 onDismissRequest = { deletingEntry = null },
                 title = { Text(stringResource(Res.string.delete_confirm_title)) },
                 text = {
                     Text(stringResource(Res.string.delete_confirm_message,
-                        getActionLabel(deletingEntry!!.button_id),
-                        formatTimestamp(deletingEntry!!.timestamp)
+                        getActionLabel(entryToDelete.button_id),
+                        formatTimestamp(entryToDelete.timestamp)
                     ))
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        viewModel.deleteEntry(deletingEntry!!.id)
+                        viewModel.deleteEntry(entryToDelete.id)
                         deletingEntry = null
                     }) { Text(stringResource(Res.string.button_delete)) }
                 },

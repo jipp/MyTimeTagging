@@ -167,4 +167,21 @@ class TimeTaggingViewModelTest {
         
         assertNull(viewModel.lastCheckAction.value)
     }
+
+    @Test
+    fun importEntriesWorks() {
+        val json = """
+            [
+                {"action":"check-in","timestamp":"2026-07-01 10:00:00"},
+                {"action":"check-out","timestamp":"2026-07-01 12:00:00"}
+            ]
+        """.trimIndent()
+        
+        viewModel.importEntries(json, "test.json")
+        // Give it a moment for the coroutine and refresh
+        Thread.sleep(500)
+        
+        assertEquals(2, viewModel.entries.value.size)
+        assertEquals(Action.CHECK_OUT, viewModel.lastAction.value)
+    }
 }

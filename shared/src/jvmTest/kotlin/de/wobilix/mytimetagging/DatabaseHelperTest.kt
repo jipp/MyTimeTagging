@@ -79,4 +79,18 @@ class DatabaseHelperTest {
         val entries = db.getEntriesInRangeBlocking(0L, 5000L)
         assertEquals(2, entries.size)
     }
+
+    @Test
+    fun bulkInsert() = runTest {
+        val entries = listOf(
+            Action.CHECK_IN to 1000L,
+            Action.CHECK_OUT to 2000L,
+            Action.CHECK_IN to 3000L
+        )
+        db.bulkInsert(entries)
+        
+        val all = db.getAllEntries()
+        assertEquals(3, all.size)
+        assertEquals(3000L, all[0].timestamp)
+    }
 }
