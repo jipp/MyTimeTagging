@@ -28,10 +28,25 @@ actual fun formatTimestamp(millis: Long): String {
     return formatter.stringFromDate(date)
 }
 
+actual fun formatTime(millis: Long): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "HH:mm:ss"
+    return formatter.stringFromDate(date)
+}
+
 actual fun formatDate(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
     formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.stringFromDate(date)
+}
+
+actual fun formatDateWithWeekday(millis: Long): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "EEE, yyyy-MM-dd"
+    formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }
 
@@ -43,12 +58,53 @@ actual fun parseDateToMillis(formatted: String): Long? {
     return (date.timeIntervalSince1970 * 1000).toLong()
 }
 
-actual fun parseTimestamp(formatted: String): Long? {
+actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: Int?): Long? {
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
     formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-    val date = formatter.dateFromString(formatted) ?: return null
-    return (date.timeIntervalSince1970 * 1000).toLong()
+    val patterns = listOf(
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-dd'T'HH:mm:ss",
+        "yyyy-MM-dd HH:mm",
+        "yyyy-MM-dd"
+    )
+    for (pattern in patterns) {
+        formatter.dateFormat = pattern
+        val date = formatter.dateFromString(formatted)
+        if (date != null) return (date.timeIntervalSince1970 * 1000).toLong()
+    }
+    
+    // Flexible pattern fallback for iOS
+    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})""")
+    val match = flexibleRegex.find(formatted)
+    if (match != null) {
+        try {
+            val day = match.groupValues[1].toLong()
+            val monthStr = match.groupValues[2]
+            val hour = match.groupValues[3].toLong()
+            val minute = match.groupValues[4].toLong()
+
+            val calendar = NSCalendar.currentCalendar
+            val components = calendar.components(
+                NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay,
+                fromDate = NSDate()
+            )
+            if (contextYear != null) components.setYear(contextYear.toLong())
+            if (contextMonth != null) components.setMonth(contextMonth.toLong())
+            
+            if (monthStr.isNotEmpty()) {
+                components.setMonth(monthStr.toLong())
+            }
+            components.setDay(day)
+            components.setHour(hour)
+            components.setMinute(minute)
+            components.setSecond(0)
+            
+            val date = calendar.dateFromComponents(components)
+            if (date != null) return (date.timeIntervalSince1970 * 1000).toLong()
+        } catch (_: Exception) {}
+    }
+
+    return formatted.toLongOrNull()
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -67,6 +123,10 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     val success = nsContent.writeToFile(filePath, atomically = true, encoding = NSUTF8StringEncoding, error = null)
     
     return if (success) filePath else null
+}
+
+actual fun pickFileAndReadContent(): FileData? {
+    return null
 }
 
 actual fun isWeekday(millis: Long): Boolean {

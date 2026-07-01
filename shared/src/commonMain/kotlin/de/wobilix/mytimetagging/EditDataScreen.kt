@@ -20,10 +20,19 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     val entries by viewModel.entries.collectAsState()
+    val showAddDialogRequested by viewModel.showAddDialogRequested.collectAsState()
 
     var editingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
+    var isAddingEntry by remember { mutableStateOf(false) }
     var editAction by remember { mutableStateOf("") }
     var deletingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
+
+    LaunchedEffect(showAddDialogRequested) {
+        if (showAddDialogRequested) {
+            isAddingEntry = true
+            viewModel.consumeAddDialogRequest()
+        }
+    }
 
     // Group entries by week (newest week first)
     val weekGroups = remember(entries) {
@@ -41,65 +50,71 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            weekGroups.forEach { (year, week, groupEntries) ->
-                val weekKey = Pair(year, week)
-                val isExpanded = expandedWeeks[weekKey] != false
+        if (weekGroups.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("No entries found for this period.", style = MaterialTheme.typography.bodyLarge)
+            }
+        } else {
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                weekGroups.forEach { (year, week, groupEntries) ->
+                    val weekKey = Pair(year, week)
+                    val isExpanded = expandedWeeks[weekKey] != false
 
-                // Week header
-                item(key = "edit_header_${year}_${week}") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { expandedWeeks[weekKey] = !isExpanded }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(Res.string.label_week, week),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            "${groupEntries.size}",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                    HorizontalDivider()
-                }
-
-                // Entries within the week
-                if (isExpanded) {
-                    item(key = "edit_columns_${year}_${week}") {
-                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, top = 4.dp)) {
-                            Text(stringResource(Res.string.label_action), fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
-                            Text(stringResource(Res.string.label_timestamp), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3f))
-                            Text("", modifier = Modifier.weight(2f))
-                        }
-                    }
-
-                    items(groupEntries, key = { "edit_${it.id}" }) { entry ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(getActionLabel(entry.button_id), modifier = Modifier.weight(2f))
-                            Text(formatTimestamp(entry.timestamp), modifier = Modifier.weight(3f))
-                            Row(modifier = Modifier.weight(2f)) {
-                                TextButton(onClick = {
-                                    editingEntry = entry
-                                    editAction = entry.button_id
-                                }) { Text("✎") }
-                                TextButton(onClick = {
-                                    deletingEntry = entry
-                                }) { Text("✕") }
-                            }
+                    // Week header
+                    item(key = "edit_header_${year}_${week}") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expandedWeeks[weekKey] = !isExpanded }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(Res.string.label_week, week),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                "${groupEntries.size}",
+                                style = MaterialTheme.typography.titleSmall
+                            )
                         }
                         HorizontalDivider()
+                    }
+
+                    // Entries within the week
+                    if (isExpanded) {
+                        item(key = "edit_columns_${year}_${week}") {
+                            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, top = 4.dp)) {
+                                Text(stringResource(Res.string.label_action), fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
+                                Text(stringResource(Res.string.label_timestamp), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3f))
+                                Text("", modifier = Modifier.weight(2f))
+                            }
+                        }
+
+                        items(groupEntries, key = { "edit_${it.id}" }) { entry ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(getActionLabel(entry.button_id), modifier = Modifier.weight(2f))
+                                Text(formatTimestamp(entry.timestamp), modifier = Modifier.weight(3f))
+                                Row(modifier = Modifier.weight(2f)) {
+                                    TextButton(onClick = {
+                                        editingEntry = entry
+                                        editAction = entry.button_id
+                                    }) { Text("✎") }
+                                    TextButton(onClick = {
+                                        deletingEntry = entry
+                                    }) { Text("✕") }
+                                }
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
@@ -128,15 +143,24 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
             )
         }
 
-        // Edit dialog with DatePicker + TimePicker
-        if (editingEntry != null) {
-            EditEntryDialog(
-                entry = editingEntry!!,
-                initialAction = editAction,
-                onDismiss = { editingEntry = null },
-                onSave = { action, timestamp ->
-                    viewModel.updateEntry(editingEntry!!.id, action, timestamp)
+        // Edit/Add dialog with DatePicker + TimePicker
+        if (editingEntry != null || isAddingEntry) {
+            EntryDialog(
+                title = stringResource(if (isAddingEntry) Res.string.add_entry_title else Res.string.edit_entry_title),
+                initialAction = if (isAddingEntry) (entries.firstOrNull()?.button_id ?: Action.CHECK_IN) else editAction,
+                initialTimestamp = if (isAddingEntry) currentTimeMillis() else editingEntry!!.timestamp,
+                onDismiss = {
                     editingEntry = null
+                    isAddingEntry = false
+                },
+                onSave = { action, timestamp ->
+                    if (isAddingEntry) {
+                        viewModel.insertEntry(action, timestamp)
+                    } else {
+                        viewModel.updateEntry(editingEntry!!.id, action, timestamp)
+                    }
+                    editingEntry = null
+                    isAddingEntry = false
                 }
             )
         }
@@ -145,19 +169,20 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditEntryDialog(
-    entry: de.wobilix.mytimetagging.db.TimeEntry,
+private fun EntryDialog(
+    title: String,
     initialAction: String,
+    initialTimestamp: Long,
     onDismiss: () -> Unit,
     onSave: (action: String, timestamp: Long) -> Unit
 ) {
     var editAction by remember { mutableStateOf(initialAction) }
     var actionMenuExpanded by remember { mutableStateOf(false) }
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = entry.timestamp)
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialTimestamp)
     val timePickerState = rememberTimePickerState(
-        initialHour = getHourOfDay(entry.timestamp),
-        initialMinute = getMinuteOfHour(entry.timestamp),
+        initialHour = getHourOfDay(initialTimestamp),
+        initialMinute = getMinuteOfHour(initialTimestamp),
         is24Hour = true
     )
 
@@ -165,13 +190,13 @@ private fun EditEntryDialog(
     var showTimePicker by remember { mutableStateOf(false) }
 
     // Track selected date/time for display
-    var selectedDateMillis by remember { mutableStateOf(entry.timestamp) }
-    var selectedHour by remember { mutableStateOf(getHourOfDay(entry.timestamp)) }
-    var selectedMinute by remember { mutableStateOf(getMinuteOfHour(entry.timestamp)) }
+    var selectedDateMillis by remember { mutableStateOf(initialTimestamp) }
+    var selectedHour by remember { mutableStateOf(getHourOfDay(initialTimestamp)) }
+    var selectedMinute by remember { mutableStateOf(getMinuteOfHour(initialTimestamp)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.edit_entry_title)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Action dropdown

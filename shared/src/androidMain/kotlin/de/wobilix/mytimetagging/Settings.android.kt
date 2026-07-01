@@ -13,11 +13,4 @@ actual class Settings(context: Context) {
         prefs.edit().putLong(key, value).apply()
     }
 
-    actual fun getInt(key: String, defaultValue: Int): Int {
-        return prefs.getInt(key, defaultValue)
-    }
-
-    actual fun putInt(key: String, value: Int) {
-        prefs.edit().putInt(key, value).apply()
-    }
 }

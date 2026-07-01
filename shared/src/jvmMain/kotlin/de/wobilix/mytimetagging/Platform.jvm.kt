@@ -26,16 +26,62 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(millis))
 
+actual fun formatTime(millis: Long): String =
+    SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(millis))
+
 actual fun formatDate(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
+
+actual fun formatDateWithWeekday(millis: Long): String =
+    SimpleDateFormat("EEE, yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
 
 actual fun parseDateToMillis(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time
 } catch (_: Exception) { null }
 
-actual fun parseTimestamp(formatted: String): Long? = try {
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).parse(formatted)?.time
-} catch (_: Exception) { null }
+actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: Int?): Long? {
+    val patterns = listOf(
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-dd'T'HH:mm:ss",
+        "yyyy-MM-dd HH:mm",
+        "yyyy-MM-dd"
+    )
+    for (pattern in patterns) {
+        try {
+            val date = SimpleDateFormat(pattern, Locale.ROOT).parse(formatted)
+            if (date != null) return date.time
+        } catch (_: Exception) { }
+    }
+
+    // Try flexible pattern: [Weekday] Day. [Month.] Hour:Minute
+    // Example: "Mo. 02. 08:59" or "02.08. 08:59"
+    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})""")
+    val match = flexibleRegex.find(formatted)
+    if (match != null) {
+        try {
+            val day = match.groupValues[1].toInt()
+            val monthStr = match.groupValues[2]
+            val hour = match.groupValues[3].toInt()
+            val minute = match.groupValues[4].toInt()
+
+            val cal = Calendar.getInstance()
+            if (contextYear != null) cal.set(Calendar.YEAR, contextYear)
+            if (contextMonth != null) cal.set(Calendar.MONTH, contextMonth - 1)
+
+            if (monthStr.isNotEmpty()) {
+                cal.set(Calendar.MONTH, monthStr.toInt() - 1)
+            }
+            cal.set(Calendar.DAY_OF_MONTH, day)
+            cal.set(Calendar.HOUR_OF_DAY, hour)
+            cal.set(Calendar.MINUTE, minute)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            return cal.timeInMillis
+        } catch (_: Exception) {}
+    }
+
+    return formatted.toLongOrNull()
+}
 
 actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     val exportDir = File(System.getProperty("user.home"), "MyTimeTagging")
@@ -47,6 +93,16 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
     } catch (_: Exception) {
         null
     }
+}
+
+actual fun pickFileAndReadContent(): FileData? {
+    val chooser = javax.swing.JFileChooser()
+    val result = chooser.showOpenDialog(null)
+    if (result == javax.swing.JFileChooser.APPROVE_OPTION) {
+        val file = chooser.selectedFile
+        return FileData(file.name, file.readText())
+    }
+    return null
 }
 
 actual fun isWeekday(millis: Long): Boolean {

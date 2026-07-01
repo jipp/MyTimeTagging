@@ -14,12 +14,12 @@ class TimeTaggingViewModel(
 ) : ViewModel() {
 
     private val _startDateMillis = MutableStateFlow(
-        settings.getLong("start_date_millis", startOfTodayMillis())
+        settings.getLong("start_date_millis", startOfMonthMillis())
     )
     val startDateMillis: StateFlow<Long> = _startDateMillis.asStateFlow()
 
     private val _endDateMillis = MutableStateFlow(
-        settings.getLong("end_date_millis", currentTimeMillis() + 86400000)
+        settings.getLong("end_date_millis", endOfMonthMillis())
     )
     val endDateMillis: StateFlow<Long> = _endDateMillis.asStateFlow()
 
@@ -29,8 +29,54 @@ class TimeTaggingViewModel(
     private val _lastAction = MutableStateFlow<String?>(null)
     val lastAction: StateFlow<String?> = _lastAction.asStateFlow()
 
+    private val _showAddDialogRequested = MutableStateFlow(false)
+    val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
+
     init {
         refreshEntries()
+    }
+
+    fun requestAddDialog() {
+        _showAddDialogRequested.value = true
+    }
+
+    fun consumeAddDialogRequest() {
+        _showAddDialogRequested.value = false
+    }
+
+    fun importEntries(json: String, fileName: String = "") {
+        viewModelScope.launch {
+            try {
+                // Try to extract year and month from filename (e.g., "202602" -> 2026, 2)
+                val fileNameRegex = Regex("""(\d{4})(\d{2})""")
+                val fileNameMatch = fileNameRegex.find(fileName)
+                val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
+                val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
+
+                // Find all { ... } blocks
+                val objectRegex = Regex("""\{[^{}]+\}""")
+                val actionRegex = Regex(""""action"\s*:\s*"([^"]+)"""")
+                val timestampRegex = Regex(""""timestamp"\s*:\s*"([^"]+)"""")
+
+                var count = 0
+                objectRegex.findAll(json).forEach { match ->
+                    val objContent = match.value
+                    val action = actionRegex.find(objContent)?.groupValues?.get(1)
+                    val timestampStr = timestampRegex.find(objContent)?.groupValues?.get(1)
+
+                    if (action != null && timestampStr != null) {
+                        val timestamp = parseTimestamp(timestampStr, contextYear, contextMonth)
+                        if (timestamp != null) {
+                            databaseHelper.insertEntry(action, timestamp)
+                            count++
+                        }
+                    }
+                }
+                refreshEntries()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun setStartDate(millis: Long) {
@@ -40,14 +86,16 @@ class TimeTaggingViewModel(
     }
 
     fun setEndDate(millis: Long) {
-        _endDateMillis.value = millis
-        settings.putLong("end_date_millis", millis)
+        // Adjust to end of day (23:59:59) to ensure all entries of that day are included
+        val endOfDay = combineDateAndTime(millis, 23, 59) + 59999
+        _endDateMillis.value = endOfDay
+        settings.putLong("end_date_millis", endOfDay)
         refreshEntries()
     }
 
-    fun insertEntry(action: String) {
+    fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
-            databaseHelper.insertEntry(action, currentTimeMillis())
+            databaseHelper.insertEntry(action, timestamp)
             refreshEntries()
         }
     }
@@ -67,10 +115,6 @@ class TimeTaggingViewModel(
     }
 
     fun getEntriesForExport(): List<TimeEntry> = _entries.value
-
-    suspend fun getEntriesForRange(start: Long, end: Long): List<TimeEntry> {
-        return databaseHelper.getEntriesInRange(start, end)
-    }
 
     fun refreshEntries() {
         viewModelScope.launch {

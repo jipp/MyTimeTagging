@@ -67,6 +67,30 @@ class UtilsTest {
     }
 
     @Test
+    fun parseTimestampFlexible() {
+        // ISO
+        assertNotNull(parseTimestamp("2026-06-15T14:30:00"))
+        // No seconds
+        assertNotNull(parseTimestamp("2026-06-15 14:30"))
+        // Date only
+        assertNotNull(parseTimestamp("2026-06-15"))
+        // Euro with weekday
+        assertNotNull(parseTimestamp("Mo. 02. 08:59"))
+        // Euro date only
+        assertNotNull(parseTimestamp("02.08. 08:59"))
+    }
+
+    @Test
+    fun parseTimestampWithContext() {
+        val millis = parseTimestamp("05. 10:00", 2026, 7)
+        assertNotNull(millis)
+        assertEquals(2026, getYear(millis))
+        // 05. in context of month 7 (July)
+        assertEquals("2026-07-05", formatDate(millis))
+        assertEquals(10, getHourOfDay(millis))
+    }
+
+    @Test
     fun parseTimestampInvalid() {
         assertNull(parseTimestamp("not-a-timestamp"))
         assertNull(parseTimestamp(""))

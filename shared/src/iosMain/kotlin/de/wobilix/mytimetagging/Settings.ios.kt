@@ -17,15 +17,4 @@ actual class Settings {
         defaults.setInteger(value, forKey = key)
     }
 
-    actual fun getInt(key: String, defaultValue: Int): Int {
-        return if (defaults.objectForKey(key) != null) {
-            defaults.integerForKey(key).toInt()
-        } else {
-            defaultValue
-        }
-    }
-
-    actual fun putInt(key: String, value: Int) {
-        defaults.setInteger(value.toLong(), forKey = key)
-    }
 }

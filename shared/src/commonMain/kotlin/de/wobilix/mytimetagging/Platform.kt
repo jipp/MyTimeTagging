@@ -12,13 +12,20 @@ expect fun startOfTodayMillis(): Long
 
 expect fun formatTimestamp(millis: Long): String
 
+expect fun formatTime(millis: Long): String
+
 expect fun formatDate(millis: Long): String
+
+expect fun formatDateWithWeekday(millis: Long): String
 
 expect fun parseDateToMillis(formatted: String): Long?
 
-expect fun parseTimestamp(formatted: String): Long?
+expect fun parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?
 
 expect fun saveFileToExportFolder(fileName: String, content: String): String?
+
+data class FileData(val name: String, val content: String)
+expect fun pickFileAndReadContent(): FileData?
 
 expect fun isWeekday(millis: Long): Boolean
 

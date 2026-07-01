@@ -32,6 +32,8 @@ The desktop app supports command-line actions:
 ./MyTimeTagging export --from 2026-06-01 --to 2026-06-30
 ```
 
+It also supports **JSON Import** via the GUI's "Edit Data" screen.
+
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.

@@ -71,9 +71,9 @@ iosApp/iosApp/
 
 ### Screens
 - **DataInput** — 2 buttons (Check-In, Check-Out) with state-based enable/disable via ViewModel flows
-- **ShowData** — Entries grouped by week (collapsible), per-week subtotals, grand total at bottom. Export icon in top bar.
-- **EditData** — Entries grouped by week (collapsible). Edit dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation.
-- **Settings** — Start/end DatePicker for configuring the date range
+- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
+- **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Import button in top bar for JSON files.
+- **Settings** — Start/end DatePicker for configuring the global date range (applied to Show, Edit, and Export). Default is current month. End date is inclusive of the full day (23:59:59).
 - **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
   - Filename: `timetagging_{startDate}_{endDate}.json`
   - Default date range for CLI/shortcuts: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
@@ -88,9 +88,12 @@ iosApp/iosApp/
 - `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
 - `formatTimestamp(millis: Long): String` — `"yyyy-MM-dd HH:mm:ss"` (Locale.ROOT / en_US_POSIX)
 - `formatDate(millis: Long): String` — `"yyyy-MM-dd"`
+- `formatDateWithWeekday(millis: Long): String` — `"EEE, yyyy-MM-dd"`
+- `formatTime(millis: Long): String` — `"HH:mm:ss"`
 - `parseDateToMillis(formatted: String): Long?`
-- `parseTimestamp(formatted: String): Long?`
+- `parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?` — flexible parsing (ISO, Euro, raw millis). Uses context for partial inputs like "Mo. 02. 08:59".
 - `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
+- `pickFileAndReadContent(): FileData?` — triggers platform file picker and returns name/content
 - `isWeekday(millis: Long): Boolean` — true for Mon-Fri
 - `getHourOfDay(millis: Long): Int`
 - `getMinuteOfHour(millis: Long): Int`
