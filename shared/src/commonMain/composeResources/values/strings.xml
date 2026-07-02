@@ -12,6 +12,7 @@
     <string name="action_check_out">check-out</string>
     <string name="action_oncl">ONCL</string>
     <string name="action_ill">Ill</string>
+    <string name="action_vacation">Vacation</string>
     <string name="label_action">Action</string>
     <string name="label_timestamp">Timestamp</string>
     <string name="label_check_in">In</string>
@@ -38,4 +39,5 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_export_folder">Export Folder</string>
     <string name="settings_select_folder">Select Folder</string>
+    <string name="label_special">Special</string>
 </resources>

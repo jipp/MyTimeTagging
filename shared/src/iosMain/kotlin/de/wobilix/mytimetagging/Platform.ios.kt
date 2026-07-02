@@ -20,29 +20,34 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+    formatter.dateStyle = NSDateFormatterMediumStyle
+    formatter.timeStyle = NSDateFormatterShortStyle
+    formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }
 
 actual fun formatTime(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "HH:mm:ss"
+    formatter.dateStyle = NSDateFormatterNoStyle
+    formatter.timeStyle = NSDateFormatterShortStyle
+    formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }
 
 actual fun formatDate(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
+    formatter.dateStyle = NSDateFormatterMediumStyle
+    formatter.timeStyle = NSDateFormatterNoStyle
+    formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }
 
 actual fun formatDateWithWeekday(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.dateFormat = "EEE, yyyy-MM-dd"
+    formatter.setLocalizedDateFormatFromTemplate("EEEEdMMMMyyyy")
     formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }

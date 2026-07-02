@@ -188,7 +188,7 @@ class TimeTaggingViewModelTest {
     @Test
     fun importEntriesAvoidsDuplicates() {
         // Pre-insert one entry
-        val timestamp = parseTimestamp("2026-07-01 10:00:00")!!
+        val timestamp = parseTimestamp("2026-07-01 10:00:00", null, null)!!
         db.insertEntryBlocking(Action.CHECK_IN, timestamp)
         
         val json = """

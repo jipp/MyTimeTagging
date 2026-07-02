@@ -2,6 +2,7 @@ package de.wobilix.mytimetagging
 
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -20,16 +21,16 @@ actual fun startOfTodayMillis(): Long {
 }
 
 actual fun formatTimestamp(millis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(millis))
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
 actual fun formatTime(millis: Long): String =
-    SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(millis))
+    DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
 actual fun formatDate(millis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
+    DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
 
 actual fun formatDateWithWeekday(millis: Long): String =
-    SimpleDateFormat("EEE, yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+    DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault()).format(Date(millis))
 
 actual fun parseDateToMillis(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time

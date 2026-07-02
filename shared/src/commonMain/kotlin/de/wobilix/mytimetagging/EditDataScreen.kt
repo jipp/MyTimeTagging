@@ -19,7 +19,8 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditDataScreen(viewModel: TimeTaggingViewModel) {
-    val entries by viewModel.entries.collectAsState()
+    val weekGroups by viewModel.weekGroups.collectAsState()
+    val sessions by viewModel.sessions.collectAsState()
     val showAddDialogRequested by viewModel.showAddDialogRequested.collectAsState()
 
     var editingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
@@ -34,21 +35,13 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
         }
     }
 
-    // Group entries by week (newest week first)
-    val weekGroups = remember(entries) {
-        entries
-            .sortedByDescending { it.timestamp }
-            .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
-            .map { (key, groupEntries) -> Triple(key.first, key.second, groupEntries) }
-    }
-
     // Track which weeks are expanded (all expanded by default)
     val expandedWeeks = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
     
     // Ensure new weeks are expanded by default without resetting existing ones
     LaunchedEffect(weekGroups) {
-        weekGroups.forEach { (year, week, _) ->
-            val key = Pair(year, week)
+        weekGroups.forEach { group ->
+            val key = Pair(group.year, group.week)
             if (!expandedWeeks.containsKey(key)) {
                 expandedWeeks[key] = true
             }
@@ -62,12 +55,12 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
             }
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
-                weekGroups.forEach { (year, week, groupEntries) ->
-                    val weekKey = Pair(year, week)
+                weekGroups.forEach { group ->
+                    val weekKey = Pair(group.year, group.week)
                     val isExpanded = expandedWeeks[weekKey] != false
 
                     // Week header
-                    item(key = "edit_header_${year}_${week}") {
+                    item(key = "edit_header_${group.year}_${group.week}") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -82,14 +75,15 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                stringResource(Res.string.label_week, week),
+                                stringResource(Res.string.label_week, group.week),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                "${groupEntries.size}",
-                                style = MaterialTheme.typography.titleSmall
+                                formatDuration(group.sessions.sumOf { it.durationMillis }),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                         HorizontalDivider()
@@ -97,33 +91,58 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
 
                     // Entries within the week
                     if (isExpanded) {
-                        item(key = "edit_columns_${year}_${week}") {
-                            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, top = 4.dp)) {
-                                Text(stringResource(Res.string.label_action), fontWeight = FontWeight.Bold, modifier = Modifier.weight(2f))
-                                Text(stringResource(Res.string.label_timestamp), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3f))
-                                Text("", modifier = Modifier.weight(2f))
+                        item(key = "edit_columns_${group.year}_${group.week}") {
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
+                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
                             }
                         }
 
-                        items(groupEntries, key = { "edit_${it.id}" }) { entry ->
+                        items(group.sessions, key = { "edit_${it.id}" }) { session ->
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(getActionLabel(entry.button_id), modifier = Modifier.weight(2f))
-                                Text(formatTimestamp(entry.timestamp), modifier = Modifier.weight(3f))
-                                Row(modifier = Modifier.weight(2f)) {
-                                    TextButton(onClick = {
+                                // Date Column
+                                Column(modifier = Modifier.weight(1.8f)) {
+                                    Text(formatDateWithWeekday(session.timestamp), style = MaterialTheme.typography.bodySmall)
+                                    if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
+                                        Text(getActionLabel(session.singleEntry.button_id), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                    }
+                                }
+
+                                // In Column
+                                EditEntryCell(
+                                    entry = session.checkIn ?: session.singleEntry,
+                                    modifier = Modifier.weight(1.2f),
+                                    onEdit = { entry ->
                                         editingEntry = entry
                                         editAction = entry.button_id
-                                    }) { Text("✎") }
-                                    TextButton(onClick = {
-                                        deletingEntry = entry
-                                    }) { Text("✕") }
-                                }
+                                    },
+                                    onDelete = { entry -> deletingEntry = entry }
+                                )
+
+                                // Out Column
+                                EditEntryCell(
+                                    entry = session.checkOut,
+                                    modifier = Modifier.weight(1.2f),
+                                    onEdit = { entry ->
+                                        editingEntry = entry
+                                        editAction = entry.button_id
+                                    },
+                                    onDelete = { entry -> deletingEntry = entry }
+                                )
                             }
                             HorizontalDivider()
                         }
                     }
                 }
             }
+        }
+
+        HorizontalDivider(thickness = 2.dp)
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
+            Text(formatDuration(totalMillis), fontWeight = FontWeight.Bold)
         }
 
         // Delete confirmation dialog
@@ -152,9 +171,10 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
 
         // Edit/Add dialog with DatePicker + TimePicker
         if (editingEntry != null || isAddingEntry) {
+            val allEntries by viewModel.entries.collectAsState()
             EntryDialog(
                 title = stringResource(if (isAddingEntry) Res.string.add_entry_title else Res.string.edit_entry_title),
-                initialAction = if (isAddingEntry) (entries.firstOrNull()?.button_id ?: Action.CHECK_IN) else editAction,
+                initialAction = if (isAddingEntry) (allEntries.firstOrNull()?.button_id ?: Action.CHECK_IN) else editAction,
                 initialTimestamp = if (isAddingEntry) currentTimeMillis() else editingEntry!!.timestamp,
                 onDismiss = {
                     editingEntry = null
@@ -170,6 +190,41 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                     isAddingEntry = false
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun EditEntryCell(
+    entry: de.wobilix.mytimetagging.db.TimeEntry?,
+    modifier: Modifier = Modifier,
+    onEdit: (de.wobilix.mytimetagging.db.TimeEntry) -> Unit,
+    onDelete: (de.wobilix.mytimetagging.db.TimeEntry) -> Unit
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (entry != null) {
+            IconButton(
+                onClick = { onEdit(entry) },
+                modifier = Modifier.size(24.dp)
+            ) {
+                Text("✎", style = MaterialTheme.typography.labelSmall)
+            }
+            IconButton(
+                onClick = { onDelete(entry) },
+                modifier = Modifier.size(24.dp)
+            ) {
+                Text("✕", style = MaterialTheme.typography.labelSmall)
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = formatTime(entry.timestamp),
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            Text("-", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

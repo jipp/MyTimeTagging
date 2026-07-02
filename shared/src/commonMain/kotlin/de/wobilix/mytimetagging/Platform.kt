@@ -14,9 +14,9 @@ expect fun formatDateWithWeekday(millis: Long): String
 
 expect fun parseDateToMillis(formatted: String): Long?
 
-expect fun parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?
+expect fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: Int?): Long?
 
-expect fun saveFileToExportFolder(fileName: String, content: String, folderPath: String? = null): String?
+expect fun saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String?
 
 data class FileData(val name: String, val content: String)
 expect suspend fun pickFileAndReadContent(): FileData?

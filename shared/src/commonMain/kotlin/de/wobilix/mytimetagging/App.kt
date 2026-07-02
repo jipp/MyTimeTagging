@@ -206,6 +206,7 @@ fun getActionLabel(actionId: String): String {
         Action.CHECK_OUT -> stringResource(Res.string.action_check_out)
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
+        Action.VACATION -> stringResource(Res.string.action_vacation)
         else -> actionId
     }
 }
@@ -214,8 +215,7 @@ internal fun formatDuration(millis: Long): String {
     val totalSeconds = millis / 1000
     val h = totalSeconds / 3600
     val m = (totalSeconds % 3600) / 60
-    val s = totalSeconds % 60
 
     fun pad(n: Long) = n.toString().padStart(2, '0')
-    return "${pad(h)}:${pad(m)}:${pad(s)}"
+    return "${pad(h)}:${pad(m)}"
 }

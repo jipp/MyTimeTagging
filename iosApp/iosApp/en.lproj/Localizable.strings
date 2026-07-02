@@ -16,6 +16,7 @@
 "action_check_out" = "Check-Out";
 "action_oncl" = "ONCL";
 "action_ill" = "Ill";
+"action_vacation" = "Vacation";
 "action_export" = "Export";
 
 /* Result messages */

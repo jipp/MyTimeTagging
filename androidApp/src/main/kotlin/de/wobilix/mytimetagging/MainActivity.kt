@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 
         val action = intent.getStringExtra("action")
         if (action in Action.all) {
-            if (action == Action.ONCL || action == Action.ILL) {
+            if (action == Action.ONCL || action == Action.ILL || action == Action.VACATION) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
                 val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)

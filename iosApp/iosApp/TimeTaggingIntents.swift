@@ -8,6 +8,7 @@ enum ActionType: String, AppEnum {
     case checkOut = "check-out"
     case oncl = "oncl"
     case ill = "ill"
+    case vacation = "vacation"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
@@ -16,6 +17,7 @@ enum ActionType: String, AppEnum {
         .checkOut: DisplayRepresentation(title: "action_check_out"),
         .oncl: DisplayRepresentation(title: "action_oncl"),
         .ill: DisplayRepresentation(title: "action_ill"),
+        .vacation: DisplayRepresentation(title: "action_vacation"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }
@@ -44,24 +46,24 @@ struct StampTimeIntent: AppIntent {
         let now = Platform_iosKt.currentTimeMillis()
 
         // Apply date overrides if provided
-        if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) as? Int64 {
-            settings.putLong(key: "start_date_millis", value: millis)
+        if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) {
+            settings.putLong(key: "start_date_millis", value: millis.int64Value)
         }
-        if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) as? Int64 {
-            settings.putLong(key: "end_date_millis", value: millis)
+        if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) {
+            settings.putLong(key: "end_date_millis", value: millis.int64Value)
         }
 
         if action == .export {
             // Use provided dates, fall back to current month (1st to last day)
             var start: Int64
             var end: Int64
-            if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) as? Int64 {
-                start = millis
+            if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) {
+                start = millis.int64Value
             } else {
                 start = Platform_iosKt.startOfMonthMillis()
             }
-            if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) as? Int64 {
-                end = millis
+            if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) {
+                end = millis.int64Value
             } else {
                 end = Platform_iosKt.endOfMonthMillis()
             }
@@ -78,8 +80,8 @@ struct StampTimeIntent: AppIntent {
             }
         }
 
-        // ONCL/ILL: enforce once per day
-        if action == .oncl || action == .ill {
+        // ONCL/ILL/VACATION: enforce once per day
+        if action == .oncl || action == .ill || action == .vacation {
             let todayStart = Platform_iosKt.startOfTodayMillis()
             let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
             let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
@@ -97,6 +99,7 @@ struct StampTimeIntent: AppIntent {
             case .checkOut: label = String(localized: "action_check_out")
             case .oncl: label = String(localized: "action_oncl")
             case .ill: label = String(localized: "action_ill")
+            case .vacation: label = String(localized: "action_vacation")
             case .export: label = String(localized: "action_export")
         }
 

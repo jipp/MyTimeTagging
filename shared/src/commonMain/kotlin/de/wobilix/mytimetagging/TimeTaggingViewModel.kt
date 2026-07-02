@@ -26,6 +26,12 @@ class TimeTaggingViewModel(
     private val _entries = MutableStateFlow<List<TimeEntry>>(emptyList())
     val entries: StateFlow<List<TimeEntry>> = _entries.asStateFlow()
 
+    private val _sessions = MutableStateFlow<List<TimeSession>>(emptyList())
+    val sessions: StateFlow<List<TimeSession>> = _sessions.asStateFlow()
+
+    private val _weekGroups = MutableStateFlow<List<WeekGroup>>(emptyList())
+    val weekGroups: StateFlow<List<WeekGroup>> = _weekGroups.asStateFlow()
+
     private val _lastAction = MutableStateFlow<String?>(null)
     val lastAction: StateFlow<String?> = _lastAction.asStateFlow()
 
@@ -37,6 +43,18 @@ class TimeTaggingViewModel(
 
     private val _illUsedToday = MutableStateFlow(value = false)
     val illUsedToday: StateFlow<Boolean> = _illUsedToday.asStateFlow()
+
+    private val _vacationUsedToday = MutableStateFlow(value = false)
+    val vacationUsedToday: StateFlow<Boolean> = _vacationUsedToday.asStateFlow()
+
+    private val _onclCount = MutableStateFlow(0)
+    val onclCount: StateFlow<Int> = _onclCount.asStateFlow()
+
+    private val _illCount = MutableStateFlow(0)
+    val illCount: StateFlow<Int> = _illCount.asStateFlow()
+
+    private val _vacationCount = MutableStateFlow(0)
+    val vacationCount: StateFlow<Int> = _vacationCount.asStateFlow()
 
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
@@ -128,6 +146,9 @@ class TimeTaggingViewModel(
             if (action == Action.ILL) {
                 _illUsedToday.value = true
             }
+            if (action == Action.VACATION) {
+                _vacationUsedToday.value = true
+            }
         }
     }
 
@@ -157,6 +178,51 @@ class TimeTaggingViewModel(
             _entries.value = result
             _lastAction.value = result.firstOrNull()?.button_id
             _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
+
+            // Group into sessions
+            val sorted = result.sortedBy { it.timestamp }
+            val sessionList = mutableListOf<TimeSession>()
+            var lastCheckIn: TimeEntry? = null
+
+            for (entry in sorted) {
+                if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VACATION) {
+                    sessionList.add(TimeSession(singleEntry = entry))
+                    continue
+                }
+                val action = entry.button_id.lowercase()
+                when {
+                    action.contains("in") -> {
+                        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+                        lastCheckIn = entry
+                    }
+                    action.contains("out") -> {
+                        sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
+                        lastCheckIn = null
+                    }
+                    else -> {
+                        if (lastCheckIn != null) {
+                            sessionList.add(TimeSession(checkIn = lastCheckIn))
+                            lastCheckIn = null
+                        }
+                        sessionList.add(TimeSession(singleEntry = entry))
+                    }
+                }
+            }
+            if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+            _sessions.value = sessionList
+
+            // Update counts for the range
+            _onclCount.value = result.count { it.button_id == Action.ONCL }
+            _illCount.value = result.count { it.button_id == Action.ILL }
+            _vacationCount.value = result.count { it.button_id == Action.VACATION }
+
+            // Group into weeks
+            _weekGroups.value = sessionList
+                .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+                .map { (key, groupSessions) ->
+                    WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
+                }
+                .sortedByDescending { it.year * 100 + it.week }
         }
     }
 
@@ -167,6 +233,7 @@ class TimeTaggingViewModel(
             val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
             _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
             _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
+            _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VACATION }
         }
     }
 }

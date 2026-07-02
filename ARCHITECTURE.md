@@ -5,12 +5,12 @@
 shared/src/
 ├── commonMain/kotlin/de/wobilix/mytimetagging/
 │   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
-│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL, ILL)
+│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL, ILL, VACATION)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
 │   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, dates, actions, once-per-day guards
-│   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL buttons with state logic
+│   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL/VACATION buttons with state logic
 │   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
-│   ├── EditDataScreen.kt         # Edit/delete entries grouped by week
+│   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (icons on the left)
 │   ├── SettingsScreen.kt         # SettingsDialog (theme picker + date pickers), DatePickerField
 │   ├── SettingsViewModel.kt      # ThemeMode enum + persistence via getString/putString
 │   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking variants)
@@ -72,9 +72,9 @@ iosApp/iosApp/
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
-- **DataInput** — 4 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL (once-per-day enable/disable)
-- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
-- **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Import button in top bar for JSON files.
+- **DataInput** — 5 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL, VACATION (once-per-day enable/disable)
+- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VACATION entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
+- **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Duration column removed for space; edit/delete icons positioned left of the time values. Import button in top bar for JSON files.
 - **Settings** — Modal dialog with theme picker (Light/Dark/System) and start/end DatePicker for configuring the global date range. Default range is current month. End date is inclusive of the full day (23:59:59).
 - **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
   - Filename: `timetagging_{startDate}_{endDate}.json`
@@ -88,10 +88,10 @@ iosApp/iosApp/
 - `startOfTodayMillis(): Long`
 - `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000
 - `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
-- `formatTimestamp(millis: Long): String` — `"yyyy-MM-dd HH:mm:ss"` (Locale.ROOT / en_US_POSIX)
-- `formatDate(millis: Long): String` — `"yyyy-MM-dd"`
-- `formatDateWithWeekday(millis: Long): String` — `"EEE, yyyy-MM-dd"`
-- `formatTime(millis: Long): String` — `"HH:mm:ss"`
+- `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time
+- `formatDate(millis: Long): String` — localized Medium Date
+- `formatDateWithWeekday(millis: Long): String` — localized Full Date (with weekday)
+- `formatTime(millis: Long): String` — localized Short Time
 - `parseDateToMillis(formatted: String): Long?`
 - `parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?` — flexible parsing (ISO, Euro, raw millis). Uses context for partial inputs like "Mo. 02. 08:59".
 - `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
@@ -104,24 +104,24 @@ iosApp/iosApp/
 - `getYear(millis: Long): Int`
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vacation/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
   - Static shortcuts: check-in, check-out, export
-  - ONCL/ILL: once-per-day guard before insert
+  - ONCL/ILL/VACATION: once-per-day guard before insert
 - **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
-  - Action types: checkIn, checkOut, oncl, ill, export
-  - ONCL/ILL: once-per-day guard before insert
+  - Action types: checkIn, checkOut, oncl, ill, vacation, export
+  - ONCL/ILL/VACATION: once-per-day guard before insert
   - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
 - **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
-  - Examples: `./run check-in`, `./run oncl`, `./run export --from 2026-06-01 --to 2026-06-30`
-  - ONCL/ILL: once-per-day guard before insert
+  - Examples: `./run check-in`, `./run oncl`, `./run vacation`, `./run export --from 2026-06-01 --to 2026-06-30`
+  - ONCL/ILL/VACATION: once-per-day guard before insert
 - Date params override the default month range for export; override persisted settings for other actions
 
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)
 - Check-out enabled: last was check-in
-- ONCL/ILL: once per day only (enforced in UI + all automation paths via DB check)
-- Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL entries excluded.
-- Total: sum of all durations (no deductions)
+- ONCL/ILL/VACATION: once per day only (enforced in UI + all automation paths via DB check)
+- Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL/VACATION entries excluded.
+- Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections
 - Theme: Light/Dark/System, persisted as string in Settings, applied at MaterialTheme level
 

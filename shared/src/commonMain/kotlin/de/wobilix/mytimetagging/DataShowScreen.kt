@@ -16,79 +16,13 @@ import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-private data class TimeSession(
-    val checkIn: de.wobilix.mytimetagging.db.TimeEntry? = null,
-    val checkOut: de.wobilix.mytimetagging.db.TimeEntry? = null,
-    val singleEntry: de.wobilix.mytimetagging.db.TimeEntry? = null
-) {
-    val durationMillis: Long
-        get() = if (checkIn != null && checkOut != null) checkOut.timestamp - checkIn.timestamp else 0L
-
-    val id: String
-        get() = "session_${checkIn?.id}_${checkOut?.id}_${singleEntry?.id}"
-
-    val timestamp: Long
-        get() = checkIn?.timestamp ?: checkOut?.timestamp ?: singleEntry?.timestamp ?: 0L
-}
-
-private data class WeekGroup(
-    val year: Int,
-    val week: Int,
-    val sessions: List<TimeSession>
-)
-
 @Composable
 fun DataShowScreen(viewModel: TimeTaggingViewModel) {
-    val entries by viewModel.entries.collectAsState()
-
-    // Pair entries into sessions (exclude ONCL from duration calculation)
-    val sessions = remember(entries) {
-        val sorted = entries.sortedBy { it.timestamp }
-        val result = mutableListOf<TimeSession>()
-        var lastCheckIn: de.wobilix.mytimetagging.db.TimeEntry? = null
-
-        for (entry in sorted) {
-            // ONCL/ILL entries are displayed but don't participate in duration pairing
-            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL) {
-                result.add(TimeSession(singleEntry = entry))
-                continue
-            }
-            val action = entry.button_id.lowercase()
-            when {
-                action.contains("in") -> {
-                    if (lastCheckIn != null) result.add(TimeSession(checkIn = lastCheckIn))
-                    lastCheckIn = entry
-                }
-                action.contains("out") -> {
-                    result.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
-                    lastCheckIn = null
-                }
-                else -> {
-                    if (lastCheckIn != null) {
-                        result.add(TimeSession(checkIn = lastCheckIn))
-                        lastCheckIn = null
-                    }
-                    result.add(TimeSession(singleEntry = entry))
-                }
-            }
-        }
-        if (lastCheckIn != null) result.add(TimeSession(checkIn = lastCheckIn))
-        result
-    }
-
-    // Group sessions by week
-    val weekGroups = remember(sessions) {
-        sessions
-            .groupBy {
-                val ts = it.timestamp
-                Pair(getYear(ts), getWeekOfYear(ts))
-            }
-            .map { (key, groupSessions) -> 
-                WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp }) 
-            }
-            .sortedByDescending { it.year * 100 + it.week }
-    }
-
+    val weekGroups by viewModel.weekGroups.collectAsState()
+    val sessions by viewModel.sessions.collectAsState()
+    val onclCount by viewModel.onclCount.collectAsState()
+    val illCount by viewModel.illCount.collectAsState()
+    val vacationCount by viewModel.vacationCount.collectAsState()
     val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
 
     // Track which weeks are expanded (all expanded by default)
@@ -105,6 +39,28 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        // Summary Row
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SummaryItem(
+                label = stringResource(Res.string.action_oncl),
+                count = onclCount,
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                label = stringResource(Res.string.action_ill),
+                count = illCount,
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                label = stringResource(Res.string.action_vacation),
+                count = vacationCount,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
         if (weekGroups.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("No entries found for this period.", style = MaterialTheme.typography.bodyLarge)
@@ -150,8 +106,8 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                         item(key = "cols_${group.year}_${group.week}") {
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
-                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
                                 Text(stringResource(Res.string.label_duration), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
                             }
                         }
@@ -162,7 +118,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                                 Column(modifier = Modifier.weight(1.8f)) {
                                     Text(formatDateWithWeekday(session.timestamp), style = MaterialTheme.typography.bodySmall)
                                     if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
-                                        Text(session.singleEntry.button_id, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                        Text(getActionLabel(session.singleEntry.button_id), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                     }
                                 }
 
@@ -173,14 +129,14 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                                         session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
                                         else -> "-"
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1.2f),
                                     style = MaterialTheme.typography.bodySmall
                                 )
 
                                 // Out Column
                                 Text(
                                     text = if (session.checkOut != null) formatTime(session.checkOut.timestamp) else "-",
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1.2f),
                                     style = MaterialTheme.typography.bodySmall
                                 )
 
@@ -200,8 +156,28 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
         
         HorizontalDivider(thickness = 2.dp)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(3.8f))
+            Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(4.2f))
             Text(formatDuration(totalMillis), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
+        }
+    }
+}
+
+@Composable
+private fun SummaryItem(label: String, count: Int, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, style = MaterialTheme.typography.labelSmall)
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

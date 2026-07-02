@@ -1,12 +1,18 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -15,39 +21,104 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
     val onclUsedToday by viewModel.onclUsedToday.collectAsState()
     val illUsedToday by viewModel.illUsedToday.collectAsState()
+    val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
 
     val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CHECK_OUT
     val checkOutEnabled = lastCheckAction == Action.CHECK_IN
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
     ) {
-        Button(
-            onClick = { viewModel.insertEntry(Action.CHECK_IN) },
-            enabled = checkInEnabled,
-            modifier = Modifier.fillMaxWidth(0.6f)
-        ) { Text(stringResource(Res.string.action_check_in)) }
+        // Main Actions
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Button(
+                onClick = { viewModel.insertEntry(Action.CHECK_IN) },
+                enabled = checkInEnabled,
+                modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
+            ) {
+                Text(stringResource(Res.string.action_check_in), fontSize = 18.sp)
+            }
 
-        Button(
-            onClick = { viewModel.insertEntry(Action.CHECK_OUT) },
-            enabled = checkOutEnabled,
-            modifier = Modifier.fillMaxWidth(0.6f)
-        ) { Text(stringResource(Res.string.action_check_out)) }
+            Button(
+                onClick = { viewModel.insertEntry(Action.CHECK_OUT) },
+                enabled = checkOutEnabled,
+                modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
+            ) {
+                Text(stringResource(Res.string.action_check_out), fontSize = 18.sp)
+            }
+        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(modifier = Modifier.fillMaxWidth(0.8f), thickness = 1.dp)
 
-        Button(
-            onClick = { viewModel.insertEntry(Action.ONCL) },
-            enabled = !onclUsedToday,
-            modifier = Modifier.fillMaxWidth(0.6f)
-        ) { Text(stringResource(Res.string.action_oncl)) }
+        // Special Actions Row
+        Text(
+            stringResource(Res.string.label_special),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.secondary
+        )
 
-        Button(
-            onClick = { viewModel.insertEntry(Action.ILL) },
-            enabled = !illUsedToday,
-            modifier = Modifier.fillMaxWidth(0.6f)
-        ) { Text(stringResource(Res.string.action_ill)) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            SpecialActionButton(
+                label = stringResource(Res.string.action_oncl),
+                icon = Icons.Default.Bolt,
+                enabled = !onclUsedToday,
+                onClick = { viewModel.insertEntry(Action.ONCL) },
+                modifier = Modifier.weight(1f)
+            )
+            SpecialActionButton(
+                label = stringResource(Res.string.action_ill),
+                icon = Icons.Default.MedicalServices,
+                enabled = !illUsedToday,
+                onClick = { viewModel.insertEntry(Action.ILL) },
+                modifier = Modifier.weight(1f)
+            )
+            SpecialActionButton(
+                label = stringResource(Res.string.action_vacation),
+                icon = Icons.Default.BeachAccess,
+                enabled = !vacationUsedToday,
+                onClick = { viewModel.insertEntry(Action.VACATION) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpecialActionButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(72.dp),
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(4.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
