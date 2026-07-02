@@ -14,12 +14,15 @@
 "action_type_display" = "Aktion";
 "action_check_in" = "Check-In";
 "action_check_out" = "Check-Out";
+"action_oncl" = "ONCL";
+"action_ill" = "Krank";
 "action_export" = "Export";
 
 /* Result messages */
 "result_exported" = "Exportiert: %@";
 "result_export_failed" = "Export fehlgeschlagen";
 "result_stamped" = "Erfolgreich gestempelt: %@";
+"result_already_used_today" = "%@ bereits heute gestempelt";
 
 /* Shortcut */
 "shortcut_title" = "Zeit stempeln";

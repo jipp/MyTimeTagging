@@ -14,12 +14,15 @@
 "action_type_display" = "Action";
 "action_check_in" = "Check-In";
 "action_check_out" = "Check-Out";
+"action_oncl" = "ONCL";
+"action_ill" = "Ill";
 "action_export" = "Export";
 
 /* Result messages */
 "result_exported" = "Exported: %@";
 "result_export_failed" = "Export failed";
 "result_stamped" = "Successfully stamped: %@";
+"result_already_used_today" = "%@ already used today";
 
 /* Shortcut */
 "shortcut_title" = "Stamp Time";

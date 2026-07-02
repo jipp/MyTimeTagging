@@ -29,6 +29,16 @@ class MainActivity : ComponentActivity() {
 
         val action = intent.getStringExtra("action")
         if (action in Action.all) {
+            if (action == Action.ONCL || action == Action.ILL) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
+                if (todayEntries.any { it.button_id == action }) {
+                    Toast.makeText(this, "$action bereits heute gestempelt", Toast.LENGTH_SHORT).show()
+                    finish()
+                    return
+                }
+            }
             dbHelper.insertEntryBlocking(action!!, System.currentTimeMillis())
             Toast.makeText(this, "Erfolgreich gestempelt: $action", Toast.LENGTH_SHORT).show()
             finish()

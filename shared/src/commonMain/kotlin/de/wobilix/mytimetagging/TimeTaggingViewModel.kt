@@ -32,11 +32,18 @@ class TimeTaggingViewModel(
     private val _lastCheckAction = MutableStateFlow<String?>(null)
     val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
 
+    private val _onclUsedToday = MutableStateFlow(false)
+    val onclUsedToday: StateFlow<Boolean> = _onclUsedToday.asStateFlow()
+
+    private val _illUsedToday = MutableStateFlow(false)
+    val illUsedToday: StateFlow<Boolean> = _illUsedToday.asStateFlow()
+
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
     init {
         refreshEntries()
+        refreshOnclStatus()
     }
 
     fun requestAddDialog() {
@@ -103,6 +110,12 @@ class TimeTaggingViewModel(
         viewModelScope.launch {
             databaseHelper.insertEntry(action, timestamp)
             refreshEntries()
+            if (action == Action.ONCL) {
+                _onclUsedToday.value = true
+            }
+            if (action == Action.ILL) {
+                _illUsedToday.value = true
+            }
         }
     }
 
@@ -110,6 +123,7 @@ class TimeTaggingViewModel(
         viewModelScope.launch {
             databaseHelper.deleteEntry(id)
             refreshEntries()
+            refreshOnclStatus()
         }
     }
 
@@ -117,6 +131,7 @@ class TimeTaggingViewModel(
         viewModelScope.launch {
             databaseHelper.updateEntry(id, action, timestamp)
             refreshEntries()
+            refreshOnclStatus()
         }
     }
 
@@ -130,6 +145,16 @@ class TimeTaggingViewModel(
             _entries.value = result
             _lastAction.value = result.firstOrNull()?.button_id
             _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
+        }
+    }
+
+    private fun refreshOnclStatus() {
+        viewModelScope.launch {
+            val todayStart = startOfTodayMillis()
+            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+            val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
+            _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
+            _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
         }
     }
 }

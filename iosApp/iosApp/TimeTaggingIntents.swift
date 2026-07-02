@@ -6,12 +6,16 @@ import Foundation
 enum ActionType: String, AppEnum {
     case checkIn = "check-in"
     case checkOut = "check-out"
+    case oncl = "oncl"
+    case ill = "ill"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
     static var caseDisplayRepresentations: [ActionType: DisplayRepresentation] = [
         .checkIn: DisplayRepresentation(title: "action_check_in"),
         .checkOut: DisplayRepresentation(title: "action_check_out"),
+        .oncl: DisplayRepresentation(title: "action_oncl"),
+        .ill: DisplayRepresentation(title: "action_ill"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }
@@ -73,12 +77,25 @@ struct StampTimeIntent: AppIntent {
             }
         }
 
+        // ONCL/ILL: enforce once per day
+        if action == .oncl || action == .ill {
+            let todayStart = Platform_iosKt.startOfTodayMillis()
+            let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
+            let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
+            let alreadyUsed = todayEntries.contains { $0.button_id == action.rawValue }
+            if alreadyUsed {
+                return .result(value: String(format: String(localized: "result_already_used_today"), action.rawValue.uppercased()))
+            }
+        }
+
         dbHelper.insertEntryBlocking(buttonId: action.rawValue, timestamp: now)
         
         let label: String
         switch action {
             case .checkIn: label = String(localized: "action_check_in")
             case .checkOut: label = String(localized: "action_check_out")
+            case .oncl: label = String(localized: "action_oncl")
+            case .ill: label = String(localized: "action_ill")
             case .export: label = String(localized: "action_export")
         }
 

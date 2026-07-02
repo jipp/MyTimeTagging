@@ -10,6 +10,8 @@
     <string name="export_cancelled">Export failed</string>
     <string name="action_check_in">check-in</string>
     <string name="action_check_out">check-out</string>
+    <string name="action_oncl">ONCL</string>
+    <string name="action_ill">Ill</string>
     <string name="label_action">Action</string>
     <string name="label_timestamp">Timestamp</string>
     <string name="label_check_in">In</string>
@@ -29,4 +31,9 @@
     <string name="label_end_date">End Date</string>
     <string name="label_total">Total</string>
     <string name="label_week">Week %1$d</string>
+    <string name="button_ok">OK</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">System</string>
 </resources>

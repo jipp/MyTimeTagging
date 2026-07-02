@@ -1,6 +1,7 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,14 +20,17 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-enum class Screen { DataInput, ShowData, EditData, Settings }
+enum class Screen { DataInput, ShowData, EditData }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(deps: AppDependencies) {
     val viewModel = viewModel { TimeTaggingViewModel(deps.databaseHelper, deps.settings) }
+    val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
+    val themeMode by settingsViewModel.themeMode.collectAsState()
 
     var currentScreen by remember { mutableStateOf(Screen.DataInput) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
@@ -39,7 +43,13 @@ fun App(deps: AppDependencies) {
         }
     }
 
-    MaterialTheme {
+    val darkTheme = when (themeMode) {
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+        ThemeMode.System -> isSystemInDarkTheme()
+    }
+
+    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
@@ -108,8 +118,8 @@ fun App(deps: AppDependencies) {
                         NavigationDrawerItem(
                             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             label = { Text(stringResource(Res.string.nav_settings)) },
-                            selected = currentScreen == Screen.Settings,
-                            onClick = { currentScreen = Screen.Settings; scope.launch { drawerState.close() } },
+                            selected = false,
+                            onClick = { showSettingsDialog = true; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
                         Spacer(Modifier.height(12.dp))
@@ -172,9 +182,16 @@ fun App(deps: AppDependencies) {
                             Screen.DataInput -> DataInputScreen(viewModel)
                             Screen.ShowData -> DataShowScreen(viewModel)
                             Screen.EditData -> EditDataScreen(viewModel)
-                            Screen.Settings -> SettingsScreen(viewModel)
                         }
                     }
+                }
+
+                if (showSettingsDialog) {
+                    SettingsDialog(
+                        viewModel = viewModel,
+                        settingsViewModel = settingsViewModel,
+                        onDismiss = { showSettingsDialog = false }
+                    )
                 }
             }
         }
@@ -186,6 +203,8 @@ fun getActionLabel(actionId: String): String {
     return when (actionId) {
         Action.CHECK_IN -> stringResource(Res.string.action_check_in)
         Action.CHECK_OUT -> stringResource(Res.string.action_check_out)
+        Action.ONCL -> stringResource(Res.string.action_oncl)
+        Action.ILL -> stringResource(Res.string.action_ill)
         else -> actionId
     }
 }

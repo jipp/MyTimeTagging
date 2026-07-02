@@ -17,4 +17,11 @@ actual class Settings {
         defaults.setInteger(value, forKey = key)
     }
 
+    actual fun getString(key: String, defaultValue: String): String {
+        return defaults.stringForKey(key) ?: defaultValue
+    }
+
+    actual fun putString(key: String, value: String) {
+        defaults.setObject(value, forKey = key)
+    }
 }

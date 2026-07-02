@@ -29,21 +29,33 @@ The desktop app supports command-line actions:
 ```
 ./MyTimeTagging check-in
 ./MyTimeTagging check-out
+./MyTimeTagging oncl
+./MyTimeTagging ill
 ./MyTimeTagging export --from 2026-06-01 --to 2026-06-30
 ```
+
+ONCL and ILL are limited to once per day — the CLI will print an error if already used today.
 
 It also supports **JSON Import** via the GUI's "Edit Data" screen.
 
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.
-- **Action Types**: Check In, Check Out, Export.
+- **Action Types**: Check In, Check Out, ONCL, Ill, Export.
+- **Once-per-day guard**: ONCL and ILL actions are rejected if already stamped today.
 - **Export**: Generates a JSON file of time entries for a given date range (defaults to current month).
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
 
 ### Android Shortcuts
 
 Static shortcuts for Check-In, Check-Out, and Export are available via long-press on the app icon.
+Intent-based automation supports all actions (`check-in`, `check-out`, `oncl`, `ill`, `export`) via the `action` extra.
+
+### Settings
+
+The app includes a settings dialog (accessible from the navigation drawer) with:
+- **Theme**: Light, Dark, or System (follows device setting). Persisted across sessions.
+- **Date Range**: Start/end date pickers for filtering displayed entries and exports.
 
 ### Running tests
 

@@ -1,6 +1,8 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -10,26 +12,91 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: TimeTaggingViewModel) {
+fun SettingsDialog(
+    viewModel: TimeTaggingViewModel,
+    settingsViewModel: SettingsViewModel,
+    onDismiss: () -> Unit
+) {
     val startMillis by viewModel.startDateMillis.collectAsState()
     val endMillis by viewModel.endDateMillis.collectAsState()
+    val currentTheme by settingsViewModel.themeMode.collectAsState()
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        DatePickerField(
-            label = stringResource(Res.string.label_start_date),
-            initialMillis = startMillis,
-            modifier = Modifier.fillMaxWidth(),
-            onDateSelected = { viewModel.setStartDate(it) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.nav_settings)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Theme picker
+                ThemeDropdown(
+                    currentTheme = currentTheme,
+                    onThemeChanged = { settingsViewModel.setThemeMode(it) }
+                )
+
+                HorizontalDivider()
+
+                // Date range settings
+                DatePickerField(
+                    label = stringResource(Res.string.label_start_date),
+                    initialMillis = startMillis,
+                    modifier = Modifier.fillMaxWidth(),
+                    onDateSelected = { viewModel.setStartDate(it) }
+                )
+                DatePickerField(
+                    label = stringResource(Res.string.label_end_date),
+                    initialMillis = endMillis,
+                    modifier = Modifier.fillMaxWidth(),
+                    onDateSelected = { viewModel.setEndDate(it) }
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.button_ok))
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeDropdown(
+    currentTheme: ThemeMode,
+    onThemeChanged: (ThemeMode) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = when (currentTheme) {
+                ThemeMode.Light -> stringResource(Res.string.settings_theme_light)
+                ThemeMode.Dark -> stringResource(Res.string.settings_theme_dark)
+                ThemeMode.System -> stringResource(Res.string.settings_theme_system)
+            },
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(Res.string.settings_theme)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().menuAnchor()
         )
-        DatePickerField(
-            label = stringResource(Res.string.label_end_date),
-            initialMillis = endMillis,
-            modifier = Modifier.fillMaxWidth(),
-            onDateSelected = { viewModel.setEndDate(it) }
-        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            ThemeMode.entries.forEach { mode ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            when (mode) {
+                                ThemeMode.Light -> stringResource(Res.string.settings_theme_light)
+                                ThemeMode.Dark -> stringResource(Res.string.settings_theme_dark)
+                                ThemeMode.System -> stringResource(Res.string.settings_theme_system)
+                            }
+                        )
+                    },
+                    onClick = { onThemeChanged(mode); expanded = false }
+                )
+            }
+        }
     }
 }
 

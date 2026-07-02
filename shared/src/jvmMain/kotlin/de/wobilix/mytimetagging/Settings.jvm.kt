@@ -14,4 +14,12 @@ actual class Settings {
         prefs.flush()
     }
 
+    actual fun getString(key: String, defaultValue: String): String {
+        return prefs.get(key, defaultValue)
+    }
+
+    actual fun putString(key: String, value: String) {
+        prefs.put(key, value)
+        prefs.flush()
+    }
 }

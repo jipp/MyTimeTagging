@@ -53,6 +53,15 @@ fun main(args: Array<String>) {
     if (toMillis != null) settings.putLong("end_date_millis", toMillis)
 
     if (filteredArgs.isNotEmpty() && filteredArgs[0] in Action.all) {
+        if (filteredArgs[0] == Action.ONCL || filteredArgs[0] == Action.ILL) {
+            val todayStart = startOfTodayMillis()
+            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+            val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
+            if (todayEntries.any { it.button_id == filteredArgs[0] }) {
+                println("Error: ${filteredArgs[0]} already used today")
+                return
+            }
+        }
         dbHelper.insertEntryBlocking(filteredArgs[0], System.currentTimeMillis())
         println("Inserted: ${filteredArgs[0]}")
         return

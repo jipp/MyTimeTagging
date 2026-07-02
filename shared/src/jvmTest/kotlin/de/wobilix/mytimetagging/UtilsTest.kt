@@ -35,13 +35,17 @@ class UtilsTest {
     fun actionConstants() {
         assertEquals("check-in", Action.CHECK_IN)
         assertEquals("check-out", Action.CHECK_OUT)
+        assertEquals("oncl", Action.ONCL)
+        assertEquals("ill", Action.ILL)
     }
 
     @Test
     fun actionAll() {
-        assertEquals(setOf("check-in", "check-out"), Action.all)
+        assertEquals(setOf("check-in", "check-out", "oncl", "ill"), Action.all)
         assertTrue(Action.CHECK_IN in Action.all)
         assertTrue(Action.CHECK_OUT in Action.all)
+        assertTrue(Action.ONCL in Action.all)
+        assertTrue(Action.ILL in Action.all)
         assertFalse("invalid" in Action.all)
     }
 

@@ -41,13 +41,18 @@ private data class WeekGroup(
 fun DataShowScreen(viewModel: TimeTaggingViewModel) {
     val entries by viewModel.entries.collectAsState()
 
-    // Pair entries into sessions
+    // Pair entries into sessions (exclude ONCL from duration calculation)
     val sessions = remember(entries) {
         val sorted = entries.sortedBy { it.timestamp }
         val result = mutableListOf<TimeSession>()
         var lastCheckIn: de.wobilix.mytimetagging.db.TimeEntry? = null
 
         for (entry in sorted) {
+            // ONCL/ILL entries are displayed but don't participate in duration pairing
+            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL) {
+                result.add(TimeSession(singleEntry = entry))
+                continue
+            }
             val action = entry.button_id.lowercase()
             when {
                 action.contains("in") -> {

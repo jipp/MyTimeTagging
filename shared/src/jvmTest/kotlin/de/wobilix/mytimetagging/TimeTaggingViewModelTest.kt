@@ -184,4 +184,100 @@ class TimeTaggingViewModelTest {
         assertEquals(2, viewModel.entries.value.size)
         assertEquals(Action.CHECK_OUT, viewModel.lastAction.value)
     }
+
+    @Test
+    fun onclUsedTodayInitiallyFalse() {
+        assertFalse(viewModel.onclUsedToday.value)
+    }
+
+    @Test
+    fun illUsedTodayInitiallyFalse() {
+        assertFalse(viewModel.illUsedToday.value)
+    }
+
+    @Test
+    fun onclUsedTodayTrueAfterInsert() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+
+        assertTrue(viewModel.onclUsedToday.value)
+    }
+
+    @Test
+    fun illUsedTodayTrueAfterInsert() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ILL, now)
+        Thread.sleep(200)
+
+        assertTrue(viewModel.illUsedToday.value)
+    }
+
+    @Test
+    fun onclDoesNotAffectIllStatus() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+
+        assertTrue(viewModel.onclUsedToday.value)
+        assertFalse(viewModel.illUsedToday.value)
+    }
+
+    @Test
+    fun illDoesNotAffectOnclStatus() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ILL, now)
+        Thread.sleep(200)
+
+        assertFalse(viewModel.onclUsedToday.value)
+        assertTrue(viewModel.illUsedToday.value)
+    }
+
+    @Test
+    fun onclYesterdayDoesNotDisableToday() {
+        // Insert ONCL with a timestamp before today (yesterday)
+        val yesterday = startOfTodayMillis() - 1000L
+        db.insertEntryBlocking(Action.ONCL, yesterday)
+
+        viewModel.refreshEntries()
+        Thread.sleep(200)
+
+        // Should not be flagged as used today
+        assertFalse(viewModel.onclUsedToday.value)
+    }
+
+    @Test
+    fun onclDoesNotAffectCheckInOutState() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+
+        // lastCheckAction should still be null (ONCL is not a check action)
+        assertNull(viewModel.lastCheckAction.value)
+    }
+
+    @Test
+    fun illDoesNotAffectCheckInOutState() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ILL, now)
+        Thread.sleep(200)
+
+        assertNull(viewModel.lastCheckAction.value)
+    }
+
+    @Test
+    fun onclReEnabledAfterDelete() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+        assertTrue(viewModel.onclUsedToday.value)
+
+        // Delete the ONCL entry
+        val entries = viewModel.entries.value
+        val onclEntry = entries.first { it.button_id == Action.ONCL }
+        viewModel.deleteEntry(onclEntry.id)
+        Thread.sleep(200)
+
+        assertFalse(viewModel.onclUsedToday.value)
+    }
 }

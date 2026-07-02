@@ -13,4 +13,11 @@ actual class Settings(context: Context) {
         prefs.edit().putLong(key, value).apply()
     }
 
+    actual fun getString(key: String, defaultValue: String): String {
+        return prefs.getString(key, defaultValue) ?: defaultValue
+    }
+
+    actual fun putString(key: String, value: String) {
+        prefs.edit().putString(key, value).apply()
+    }
 }

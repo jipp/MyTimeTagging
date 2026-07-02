@@ -13,6 +13,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
+    val onclUsedToday by viewModel.onclUsedToday.collectAsState()
+    val illUsedToday by viewModel.illUsedToday.collectAsState()
 
     val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CHECK_OUT
     val checkOutEnabled = lastCheckAction == Action.CHECK_IN
@@ -33,5 +35,19 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             enabled = checkOutEnabled,
             modifier = Modifier.fillMaxWidth(0.6f)
         ) { Text(stringResource(Res.string.action_check_out)) }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = { viewModel.insertEntry(Action.ONCL) },
+            enabled = !onclUsedToday,
+            modifier = Modifier.fillMaxWidth(0.6f)
+        ) { Text(stringResource(Res.string.action_oncl)) }
+
+        Button(
+            onClick = { viewModel.insertEntry(Action.ILL) },
+            enabled = !illUsedToday,
+            modifier = Modifier.fillMaxWidth(0.6f)
+        ) { Text(stringResource(Res.string.action_ill)) }
     }
 }
