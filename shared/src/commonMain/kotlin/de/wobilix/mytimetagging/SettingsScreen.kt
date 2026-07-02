@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -20,6 +21,8 @@ fun SettingsDialog(
     val startMillis by viewModel.startDateMillis.collectAsState()
     val endMillis by viewModel.endDateMillis.collectAsState()
     val currentTheme by settingsViewModel.themeMode.collectAsState()
+    val exportFolder by settingsViewModel.exportFolder.collectAsState()
+    val scope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -33,6 +36,29 @@ fun SettingsDialog(
                 ThemeDropdown(
                     currentTheme = currentTheme,
                     onThemeChanged = { settingsViewModel.setThemeMode(it) }
+                )
+
+                HorizontalDivider()
+
+                // Export folder preference
+                OutlinedTextField(
+                    value = exportFolder,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(Res.string.settings_export_folder)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            scope.launch {
+                                val selected = pickFolder()
+                                if (selected != null) {
+                                    settingsViewModel.setExportFolder(selected)
+                                }
+                            }
+                        }) {
+                            Text("📁")
+                        }
+                    }
                 )
 
                 HorizontalDivider()

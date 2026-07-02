@@ -1,11 +1,12 @@
 CREATE TABLE TimeEntry (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     button_id TEXT NOT NULL,
-    timestamp INTEGER NOT NULL
+    timestamp INTEGER NOT NULL,
+    UNIQUE(button_id, timestamp)
 );
 
 insert:
-INSERT INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
+INSERT OR IGNORE INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
 
 selectAll:
 SELECT * FROM TimeEntry ORDER BY timestamp DESC;

@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 class TimeTaggingViewModel(
     private val databaseHelper: DatabaseHelper,
-    private val settings: Settings
+    private val settings: Settings,
 ) : ViewModel() {
 
     private val _startDateMillis = MutableStateFlow(
@@ -32,10 +32,10 @@ class TimeTaggingViewModel(
     private val _lastCheckAction = MutableStateFlow<String?>(null)
     val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
 
-    private val _onclUsedToday = MutableStateFlow(false)
+    private val _onclUsedToday = MutableStateFlow(value = false)
     val onclUsedToday: StateFlow<Boolean> = _onclUsedToday.asStateFlow()
 
-    private val _illUsedToday = MutableStateFlow(false)
+    private val _illUsedToday = MutableStateFlow(value = false)
     val illUsedToday: StateFlow<Boolean> = _illUsedToday.asStateFlow()
 
     private val _showAddDialogRequested = MutableStateFlow(false)
@@ -68,23 +68,35 @@ class TimeTaggingViewModel(
                 val actionRegex = Regex(""""action"\s*:\s*"([^"]+)"""")
                 val timestampRegex = Regex(""""timestamp"\s*:\s*"([^"]+)"""")
 
-                val toInsert = mutableListOf<Pair<String, Long>>()
+                val rawToImport = mutableListOf<Pair<String, Long>>()
                 objectRegex.findAll(json).forEach { match ->
                     val objContent = match.value
                     val action = actionRegex.find(objContent)?.groupValues?.get(1)
                     val timestampStr = timestampRegex.find(objContent)?.groupValues?.get(1)
 
                     if (action != null && timestampStr != null) {
-                        val timestamp = parseTimestamp(timestampStr, contextYear, contextMonth)
-                        if (timestamp != null) {
-                            toInsert.add(action to timestamp)
+                        parseTimestamp(timestampStr, contextYear, contextMonth)?.let {
+                            rawToImport.add(action to it)
                         }
                     }
                 }
                 
-                if (toInsert.isNotEmpty()) {
-                    databaseHelper.bulkInsert(toInsert)
-                    refreshEntries()
+                if (rawToImport.isNotEmpty()) {
+                    // Remove duplicates within the imported file itself
+                    val distinctToImport = rawToImport.distinct()
+
+                    // Find range to fetch only necessary existing entries
+                    val minTs = distinctToImport.minOf { it.second }
+                    val maxTs = distinctToImport.maxOf { it.second }
+                    val existingEntries = databaseHelper.getEntriesInRange(minTs, maxTs)
+                    val existingSet = existingEntries.mapTo(mutableSetOf()) { it.button_id to it.timestamp }
+
+                    val toInsert = distinctToImport.filter { it !in existingSet }
+
+                    if (toInsert.isNotEmpty()) {
+                        databaseHelper.bulkInsert(toInsert)
+                        refreshEntries()
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()

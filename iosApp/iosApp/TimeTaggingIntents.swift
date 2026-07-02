@@ -70,7 +70,8 @@ struct StampTimeIntent: AppIntent {
             let startDate = Platform_iosKt.formatDate(millis: start)
             let endDate = Platform_iosKt.formatDate(millis: end)
             let fileName = "timetagging_\(startDate)_\(endDate).json"
-            if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: json) {
+            let folderPath = settings.getString(key: "export_folder", defaultValue: "")
+            if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: json, folderPath: folderPath) {
                 return .result(value: String(format: String(localized: "result_exported"), path))
             } else {
                 return .result(value: String(localized: "result_export_failed"))

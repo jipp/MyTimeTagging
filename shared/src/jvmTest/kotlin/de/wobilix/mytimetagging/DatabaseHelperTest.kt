@@ -93,4 +93,29 @@ class DatabaseHelperTest {
         assertEquals(3, all.size)
         assertEquals(3000L, all[0].timestamp)
     }
+
+    @Test
+    fun uniqueConstraintAvoidsDuplicates() = runTest {
+        db.insertEntry(Action.CHECK_IN, 1000L)
+        // This should be ignored due to UNIQUE(button_id, timestamp) and INSERT OR IGNORE
+        db.insertEntry(Action.CHECK_IN, 1000L)
+        
+        val all = db.getAllEntries()
+        assertEquals(1, all.size)
+    }
+
+    @Test
+    fun bulkInsertIgnoresDuplicates() = runTest {
+        db.insertEntry(Action.CHECK_IN, 1000L)
+        
+        val toImport = listOf(
+            Action.CHECK_IN to 1000L,
+            Action.CHECK_OUT to 2000L,
+            Action.CHECK_OUT to 2000L
+        )
+        db.bulkInsert(toImport)
+        
+        val all = db.getAllEntries()
+        assertEquals(2, all.size) // 1000 (exists) and one 2000
+    }
 }

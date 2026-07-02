@@ -47,4 +47,20 @@ class SettingsViewModelTest {
         val vm = SettingsViewModel(settings)
         assertEquals(ThemeMode.System, vm.themeMode.value)
     }
+
+    @Test
+    fun exportFolderPersistence() {
+        val testPath = "/path/to/export"
+        viewModel.setExportFolder(testPath)
+        assertEquals(testPath, viewModel.exportFolder.value)
+        assertEquals(testPath, settings.getString("export_folder", ""))
+    }
+
+    @Test
+    fun loadsPersistedExportFolder() {
+        val testPath = "/persisted/path"
+        settings.putString("export_folder", testPath)
+        val vm = SettingsViewModel(settings)
+        assertEquals(testPath, vm.exportFolder.value)
+    }
 }

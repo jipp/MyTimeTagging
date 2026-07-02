@@ -1,9 +1,7 @@
 package de.wobilix.mytimetagging
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,14 +12,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.core.net.toUri
 
 var appContext: Context? = null
-
-class AndroidPlatform : Platform {
-    override val name: String = "Android ${Build.VERSION.SDK_INT}"
-}
-
-actual fun getPlatform(): Platform = AndroidPlatform()
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
@@ -94,9 +87,37 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
     return formatted.toLongOrNull()
 }
 
-actual fun saveFileToExportFolder(fileName: String, content: String): String? {
+actual fun saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String? {
     val context = appContext ?: return null
-    val exportDir = java.io.File(context.getExternalFilesDir(null), "MyTimeTagging")
+    
+    if (!folderPath.isNullOrBlank() && folderPath.startsWith("content://")) {
+        try {
+            val treeUri = folderPath.toUri()
+            val docFile = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+            if (docFile != null && docFile.canWrite()) {
+                val newFile = docFile.createFile("application/json", fileName)
+                if (newFile != null) {
+                    context.contentResolver.openOutputStream(newFile.uri)?.use { 
+                        it.write(content.toByteArray())
+                    }
+                    return newFile.uri.toString()
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    val exportDir = if (!folderPath.isNullOrBlank()) {
+        try {
+            val dir = java.io.File(folderPath)
+            if (!dir.exists()) dir.mkdirs()
+            dir
+        } catch (_: Exception) {
+            java.io.File(context.getExternalFilesDir(null), "MyTimeTagging")
+        }
+    } else {
+        java.io.File(context.getExternalFilesDir(null), "MyTimeTagging")
+    }
+
     if (!exportDir.exists()) exportDir.mkdirs()
     val file = java.io.File(exportDir, fileName)
     return try {
@@ -108,7 +129,9 @@ actual fun saveFileToExportFolder(fileName: String, content: String): String? {
 }
 
 private var filePickerLauncher: ActivityResultLauncher<String>? = null
+private var folderPickerLauncher: ActivityResultLauncher<Uri?>? = null
 private var filePickerResult: CompletableDeferred<FileData?>? = null
+private var folderPickerResult: CompletableDeferred<String?>? = null
 
 fun initFilePicker(activity: ComponentActivity) {
     filePickerLauncher = activity.registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -124,6 +147,16 @@ fun initFilePicker(activity: ComponentActivity) {
         filePickerResult?.complete(result)
         filePickerResult = null
     }
+
+    folderPickerLauncher = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        // On Android, we'll try to get a file path if possible, but SAF URIs are tricky for java.io.File
+        // For simplicity in this common code, we'll try to resolve it to a path if it's a file scheme,
+        // otherwise we might need a more complex SAF implementation.
+        // However, many users might just want a simple path.
+        // Let's try to get a real path if we can, or just the URI string.
+        folderPickerResult?.complete(uri?.toString())
+        folderPickerResult = null
+    }
 }
 
 actual suspend fun pickFileAndReadContent(): FileData? {
@@ -135,6 +168,18 @@ actual suspend fun pickFileAndReadContent(): FileData? {
         launcher.launch("*/*")
     }
     
+    return deferred.await()
+}
+
+actual suspend fun pickFolder(): String? {
+    val launcher = folderPickerLauncher ?: return null
+    val deferred = CompletableDeferred<String?>()
+    folderPickerResult = deferred
+
+    withContext(Dispatchers.Main) {
+        launcher.launch(null)
+    }
+
     return deferred.await()
 }
 

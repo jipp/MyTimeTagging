@@ -9,12 +9,6 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CompletableDeferred
 
-class IOSPlatform: Platform {
-    override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
-}
-
-actual fun getPlatform(): Platform = IOSPlatform()
-
 actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 
 actual fun startOfTodayMillis(): Long {
@@ -111,17 +105,21 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-actual fun saveFileToExportFolder(fileName: String, content: String): String? {
-    val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
-    val documentsDir = paths.firstOrNull() as? String ?: return null
-    val exportDir = "$documentsDir/MyTimeTagging"
+actual fun saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String? {
+    val exportDir = if (!folderPath.isNullOrBlank()) {
+        folderPath
+    } else {
+        val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
+        val documentsDir = paths.firstOrNull() as? String ?: return null
+        "$documentsDir/MyTimeTagging"
+    }
     
     val fileManager = NSFileManager.defaultManager
     if (!fileManager.fileExistsAtPath(exportDir)) {
         fileManager.createDirectoryAtPath(exportDir, withIntermediateDirectories = true, attributes = null, error = null)
     }
     
-    val filePath = "$exportDir/$fileName"
+    val filePath = if (exportDir.endsWith("/")) "$exportDir$fileName" else "$exportDir/$fileName"
     val nsContent = NSString.create(string = content)
     val success = nsContent.writeToFile(filePath, atomically = true, encoding = NSUTF8StringEncoding, error = null)
     
@@ -176,6 +174,39 @@ actual suspend fun pickFileAndReadContent(): FileData? {
         deferred.await()
     } finally {
         // This ensures the delegate is not collected until await finishes
+        delegate.description 
+    }
+    return result
+}
+
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+actual suspend fun pickFolder(): String? {
+    val window = UIApplication.sharedApplication.keyWindow 
+        ?: UIApplication.sharedApplication.windows.firstOrNull { (it as UIWindow).isKeyWindow() } as? UIWindow
+    val rootViewController = window?.rootViewController ?: return null
+    
+    val deferred = CompletableDeferred<String?>()
+
+    // UTTypeFolder is available in iOS 14+
+    val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(platform.UniformTypeIdentifiers.UTTypeFolder), asCopy = false)
+    
+    val delegate = object : NSObject(), UIDocumentPickerDelegateProtocol {
+        override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+            val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
+            deferred.complete(url?.path)
+        }
+
+        override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
+            deferred.complete(null)
+        }
+    }
+
+    picker.delegate = delegate
+    rootViewController.presentViewController(picker, animated = true, completion = null)
+    
+    val result = try {
+        deferred.await()
+    } finally {
         delegate.description 
     }
     return result

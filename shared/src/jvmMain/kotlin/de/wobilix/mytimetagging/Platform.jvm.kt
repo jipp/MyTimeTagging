@@ -1,20 +1,12 @@
 package de.wobilix.mytimetagging
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
-import javax.swing.SwingUtilities
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-
-class JVMPlatform: Platform {
-    override val name: String = "Java ${System.getProperty("java.version")}"
-}
-
-actual fun getPlatform(): Platform = JVMPlatform()
+import javax.swing.SwingUtilities
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
@@ -87,8 +79,12 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
     return formatted.toLongOrNull()
 }
 
-actual fun saveFileToExportFolder(fileName: String, content: String): String? {
-    val exportDir = File(System.getProperty("user.home"), "MyTimeTagging")
+actual fun saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String? {
+    val exportDir = if (!folderPath.isNullOrBlank()) {
+        File(folderPath)
+    } else {
+        File(System.getProperty("user.home"), "MyTimeTagging")
+    }
     if (!exportDir.exists()) exportDir.mkdirs()
     val file = File(exportDir, fileName)
     return try {
@@ -107,6 +103,22 @@ actual suspend fun pickFileAndReadContent(): FileData? {
         if (result == javax.swing.JFileChooser.APPROVE_OPTION) {
             val file = chooser.selectedFile
             deferred.complete(FileData(file.name, file.readText()))
+        } else {
+            deferred.complete(null)
+        }
+    }
+    return deferred.await()
+}
+
+actual suspend fun pickFolder(): String? {
+    val deferred = CompletableDeferred<String?>()
+    SwingUtilities.invokeLater {
+        val chooser = javax.swing.JFileChooser().apply {
+            fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
+        }
+        val result = chooser.showOpenDialog(null)
+        if (result == javax.swing.JFileChooser.APPROVE_OPTION) {
+            deferred.complete(chooser.selectedFile.absolutePath)
         } else {
             deferred.complete(null)
         }

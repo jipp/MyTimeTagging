@@ -1,6 +1,7 @@
 package de.wobilix.mytimetagging
 
 import android.content.Context
+import androidx.core.content.edit
 
 actual class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("mytimetagging_prefs", Context.MODE_PRIVATE)
@@ -10,7 +11,7 @@ actual class Settings(context: Context) {
     }
 
     actual fun putLong(key: String, value: Long) {
-        prefs.edit().putLong(key, value).apply()
+        prefs.edit {putLong(key, value)}
     }
 
     actual fun getString(key: String, defaultValue: String): String {
@@ -18,6 +19,6 @@ actual class Settings(context: Context) {
     }
 
     actual fun putString(key: String, value: String) {
-        prefs.edit().putString(key, value).apply()
+        prefs.edit { putString(key, value) }
     }
 }

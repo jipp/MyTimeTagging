@@ -75,7 +75,8 @@ fun main(args: Array<String>) {
         val startDate = formatDate(start)
         val endDate = formatDate(end)
         val fileName = "timetagging_${startDate}_${endDate}.json"
-        val path = saveFileToExportFolder(fileName, json)
+        val folderPath = settings.getString("export_folder", "")
+        val path = saveFileToExportFolder(fileName, json, folderPath)
         if (path != null) {
             println("Exported to: $path")
         } else {
@@ -93,11 +94,4 @@ fun main(args: Array<String>) {
             App(deps)
         }
     }
-}
-
-private fun buildJsonExport(entries: List<de.wobilix.mytimetagging.db.TimeEntry>): String {
-    val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
-        """{"action":"${entry.button_id}","timestamp":"${formatTimestamp(entry.timestamp)}"}"""
-    }
-    return "[\n    $items\n]"
 }

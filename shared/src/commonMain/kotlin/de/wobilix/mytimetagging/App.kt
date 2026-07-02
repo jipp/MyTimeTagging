@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,7 +93,7 @@ fun App(deps: AppDependencies) {
                         Spacer(Modifier.height(12.dp))
 
                         NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Input, contentDescription = null) },
+                            icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
                             label = { Text(stringResource(Res.string.nav_data_input)) },
                             selected = currentScreen == Screen.DataInput,
                             onClick = { currentScreen = Screen.DataInput; scope.launch { drawerState.close() } },
@@ -159,8 +160,8 @@ fun App(deps: AppDependencies) {
                                         val json = buildJsonExport(entries)
                                         val startDate = formatDate(viewModel.startDateMillis.value)
                                         val endDate = formatDate(viewModel.endDateMillis.value)
-                                        val fileName = "timetagging_${startDate}_${endDate}.json"
-                                        val path = saveFileToExportFolder(fileName, json)
+                                        val fileName = "timetagging_${startDate}_$endDate.json"
+                                        val path = saveFileToExportFolder(fileName, json, settingsViewModel.exportFolder.value)
                                         snackbarMessage = if (path != null) {
                                             getString(Res.string.export_success, path)
                                         } else {
@@ -217,11 +218,4 @@ internal fun formatDuration(millis: Long): String {
 
     fun pad(n: Long) = n.toString().padStart(2, '0')
     return "${pad(h)}:${pad(m)}:${pad(s)}"
-}
-
-private fun buildJsonExport(entries: List<de.wobilix.mytimetagging.db.TimeEntry>): String {
-    val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
-        """{"action":"${entry.button_id}","timestamp":"${formatTimestamp(entry.timestamp)}"}"""
-    }
-    return "[\n    $items\n]"
 }

@@ -1,11 +1,5 @@
 package de.wobilix.mytimetagging
 
-interface Platform {
-    val name: String
-}
-
-expect fun getPlatform(): Platform
-
 expect fun currentTimeMillis(): Long
 
 expect fun startOfTodayMillis(): Long
@@ -22,10 +16,12 @@ expect fun parseDateToMillis(formatted: String): Long?
 
 expect fun parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?
 
-expect fun saveFileToExportFolder(fileName: String, content: String): String?
+expect fun saveFileToExportFolder(fileName: String, content: String, folderPath: String? = null): String?
 
 data class FileData(val name: String, val content: String)
 expect suspend fun pickFileAndReadContent(): FileData?
+
+expect suspend fun pickFolder(): String?
 
 expect fun isWeekday(millis: Long): Boolean
 

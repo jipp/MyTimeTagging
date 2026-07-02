@@ -186,6 +186,27 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
+    fun importEntriesAvoidsDuplicates() {
+        // Pre-insert one entry
+        val timestamp = parseTimestamp("2026-07-01 10:00:00")!!
+        db.insertEntryBlocking(Action.CHECK_IN, timestamp)
+        
+        val json = """
+            [
+                {"action":"check-in","timestamp":"2026-07-01 10:00:00"},
+                {"action":"check-out","timestamp":"2026-07-01 12:00:00"},
+                {"action":"check-out","timestamp":"2026-07-01 12:00:00"}
+            ]
+        """.trimIndent()
+        
+        viewModel.importEntries(json, "test.json")
+        Thread.sleep(500)
+        
+        // Should have 1 (pre-inserted) + 1 (new unique from json) = 2 total
+        assertEquals(2, viewModel.entries.value.size)
+    }
+
+    @Test
     fun onclUsedTodayInitiallyFalse() {
         assertFalse(viewModel.onclUsedToday.value)
     }
