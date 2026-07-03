@@ -4,9 +4,7 @@ import platform.UIKit.*
 import platform.Foundation.*
 import platform.UniformTypeIdentifiers.UTTypeJSON
 import platform.darwin.NSObject
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.useContents
+import kotlinx.cinterop.*
 import kotlinx.coroutines.CompletableDeferred
 
 actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
@@ -26,6 +24,22 @@ actual fun formatTimestamp(millis: Long): String {
     return formatter.stringFromDate(date)
 }
 
+actual fun formatTimestampISO(millis: Long): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+    return formatter.stringFromDate(date)
+}
+
+actual fun formatTimestampExport(millis: Long): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "dd.MM.yyyy, HH:mm"
+    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+    return formatter.stringFromDate(date)
+}
+
 actual fun formatTime(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
@@ -41,6 +55,13 @@ actual fun formatDate(millis: Long): String {
     formatter.dateStyle = NSDateFormatterMediumStyle
     formatter.timeStyle = NSDateFormatterNoStyle
     formatter.locale = NSLocale.currentLocale
+    return formatter.stringFromDate(date)
+}
+
+actual fun formatDateYYYYMMDD(millis: Long): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val formatter = NSDateFormatter()
+    formatter.dateFormat = "yyyyMMdd"
     return formatter.stringFromDate(date)
 }
 
@@ -67,16 +88,29 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
         "yyyy-MM-dd HH:mm:ss",
         "yyyy-MM-dd'T'HH:mm:ss",
         "yyyy-MM-dd HH:mm",
-        "yyyy-MM-dd"
+        "yyyy-MM-dd",
+        "dd.MM.yyyy, HH:mm:ss",
+        "dd.MM.yyyy, HH:mm",
+        "dd.MM.yyyy HH:mm:ss",
+        "dd.MM.yyyy HH:mm",
+        "dd.MM.yyyy"
     )
     for (pattern in patterns) {
         formatter.dateFormat = pattern
         val date = formatter.dateFromString(formatted)
         if (date != null) return (date.timeIntervalSince1970 * 1000).toLong()
     }
+
+    // Try locale-aware medium/short format (matches current export format)
+    val localeFormatter = NSDateFormatter()
+    localeFormatter.dateStyle = NSDateFormatterMediumStyle
+    localeFormatter.timeStyle = NSDateFormatterShortStyle
+    localeFormatter.locale = NSLocale.currentLocale
+    val localeDate = localeFormatter.dateFromString(formatted)
+    if (localeDate != null) return (localeDate.timeIntervalSince1970 * 1000).toLong()
     
     // Flexible pattern fallback for iOS
-    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})""")
+    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?""")
     val match = flexibleRegex.find(formatted)
     if (match != null) {
         try {
@@ -84,6 +118,7 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
             val monthStr = match.groupValues[2]
             val hour = match.groupValues[3].toLong()
             val minute = match.groupValues[4].toLong()
+            val secondStr = match.groupValues[5]
 
             val calendar = NSCalendar.currentCalendar
             val components = calendar.components(
@@ -99,7 +134,7 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
             components.setDay(day)
             components.setHour(hour)
             components.setMinute(minute)
-            components.setSecond(0)
+            components.setSecond(if (secondStr.isNotEmpty()) secondStr.toLong() else 0L)
             
             val date = calendar.dateFromComponents(components)
             if (date != null) return (date.timeIntervalSince1970 * 1000).toLong()
@@ -111,7 +146,38 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 actual fun saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String? {
-    val exportDir = if (!folderPath.isNullOrBlank()) {
+    if (folderPath != null && folderPath.startsWith("ios-bookmark:")) {
+        val base64 = folderPath.removePrefix("ios-bookmark:")
+        val bookmarkData = NSData.create(base64EncodedString = base64, options = 0UL)
+        if (bookmarkData != null) {
+            val url = memScoped {
+                val isStale = alloc<BooleanVar>()
+                NSURL.URLByResolvingBookmarkData(
+                    bookmarkData = bookmarkData,
+                    options = NSURLBookmarkResolutionWithSecurityScope,
+                    relativeToURL = null,
+                    bookmarkDataIsStale = isStale.ptr,
+                    error = null
+                )
+            }
+            if (url != null) {
+                val isSecurityScoped = url.startAccessingSecurityScopedResource()
+                try {
+                    val fileUrl = url.URLByAppendingPathComponent(fileName)
+                    if (fileUrl != null) {
+                        val nsContent = NSString.create(string = content)
+                        val success = nsContent.writeToURL(fileUrl, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+                        if (success) return fileUrl.path
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    if (isSecurityScoped) url.stopAccessingSecurityScopedResource()
+                }
+            }
+        }
+    }
+
+    val exportDir = if (!folderPath.isNullOrBlank() && !folderPath.startsWith("ios-bookmark:")) {
         folderPath
     } else {
         val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
@@ -198,7 +264,29 @@ actual suspend fun pickFolder(): String? {
     val delegate = object : NSObject(), UIDocumentPickerDelegateProtocol {
         override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
             val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
-            deferred.complete(url?.path)
+            if (url != null) {
+                val isSecurityScoped = url.startAccessingSecurityScopedResource()
+                try {
+                    val bookmarkData = url.bookmarkDataWithOptions(
+                        options = NSURLBookmarkCreationWithSecurityScope,
+                        includingResourceValuesForKeys = null,
+                        relativeToURL = null,
+                        error = null
+                    )
+                    if (bookmarkData != null) {
+                        val base64 = bookmarkData.base64EncodedStringWithOptions(0UL)
+                        deferred.complete("ios-bookmark:$base64")
+                    } else {
+                        deferred.complete(url.path)
+                    }
+                } catch (_: Exception) {
+                    deferred.complete(url.path)
+                } finally {
+                    if (isSecurityScoped) url.stopAccessingSecurityScopedResource()
+                }
+            } else {
+                deferred.complete(null)
+            }
         }
 
         override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {

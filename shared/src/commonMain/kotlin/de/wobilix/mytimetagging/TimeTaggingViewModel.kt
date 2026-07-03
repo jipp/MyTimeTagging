@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.text.RegexOption
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimeTaggingViewModel(
@@ -63,6 +64,14 @@ class TimeTaggingViewModel(
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
+    fun requestAddDialog() {
+        _showAddDialogRequested.value = true
+    }
+
+    fun consumeAddDialogRequest() {
+        _showAddDialogRequested.value = false
+    }
+
     private val _showExpandedWeeks = MutableStateFlow(
         parseExpandedWeeks(settings.getString("show_expanded_weeks", ""))
     )
@@ -98,71 +107,62 @@ class TimeTaggingViewModel(
                     _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VACATION }
                 }
         }
-
-        // Periodic refresh to catch external changes (e.g. from CLI)
-        viewModelScope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(10000) // Every 10 seconds
-                refreshEntries()
-            }
-        }
     }
 
-    fun requestAddDialog() {
-        _showAddDialogRequested.value = true
-    }
+    suspend fun importEntries(json: String, fileName: String = ""): Int {
+        try {
+            // Try to extract year and month from filename
+            val fileNameRegex = Regex("""(\d{4})(\d{2})""")
+            val fileNameMatch = fileNameRegex.find(fileName)
+            val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
+            val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
 
-    fun consumeAddDialogRequest() {
-        _showAddDialogRequested.value = false
-    }
+            val objectRegex = Regex("""\{[\s\S]+?\}""")
+            val actionRegex = Regex(""""action"\s*:\s*"([^"]+)"""", RegexOption.IGNORE_CASE)
+            // Look for both "timestamp":123456 and "timestamp":"..."
+            val timestampRegex = Regex(""""timestamp"\s*:\s*(?:"([^"]*)"|([^",\s}]+))""", RegexOption.IGNORE_CASE)
 
-    fun importEntries(json: String, fileName: String = "") {
-        viewModelScope.launch {
-            try {
-                // Try to extract year and month from filename
-                val fileNameRegex = Regex("""(\d{4})(\d{2})""")
-                val fileNameMatch = fileNameRegex.find(fileName)
-                val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
-                val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
+            val rawToImport = mutableListOf<Pair<String, Long>>()
+            objectRegex.findAll(json).forEach { match ->
+                val objContent = match.value
+                val action = actionRegex.find(objContent)?.groupValues?.get(1)
+                val tsMatch = timestampRegex.find(objContent)
+                val timestampStr = tsMatch?.groupValues?.get(1)?.takeIf { it.isNotEmpty() } 
+                    ?: tsMatch?.groupValues?.get(2)
 
-                // Find all { ... } blocks
-                val objectRegex = Regex("""\{[^{}]+\}""")
-                val actionRegex = Regex(""""action"\s*:\s*"([^"]+)"""")
-                val timestampRegex = Regex(""""timestamp"\s*:\s*"([^"]+)"""")
-
-                val rawToImport = mutableListOf<Pair<String, Long>>()
-                objectRegex.findAll(json).forEach { match ->
-                    val objContent = match.value
-                    val action = actionRegex.find(objContent)?.groupValues?.get(1)
-                    val timestampStr = timestampRegex.find(objContent)?.groupValues?.get(1)
-
-                    if (action != null && timestampStr != null) {
-                        parseTimestamp(timestampStr, contextYear, contextMonth)?.let {
-                            rawToImport.add(action to it)
-                        }
+                if (action != null && timestampStr != null) {
+                    val ts = timestampStr.toLongOrNull() ?: parseTimestamp(timestampStr, contextYear, contextMonth)
+                    ts?.let {
+                        // Truncate to second for unified comparison
+                        val truncatedTs = (it / 1000) * 1000
+                        rawToImport.add(action.lowercase() to truncatedTs)
                     }
                 }
+            }
+            
+            if (rawToImport.isNotEmpty()) {
+                val distinctToImport = rawToImport.distinct()
+
+                val minTs = distinctToImport.minOf { it.second }
+                val maxTs = distinctToImport.maxOf { it.second }
                 
-                if (rawToImport.isNotEmpty()) {
-                    // Remove duplicates within the imported file itself
-                    val distinctToImport = rawToImport.distinct()
-
-                    // Find range to fetch only necessary existing entries
-                    val minTs = distinctToImport.minOf { it.second }
-                    val maxTs = distinctToImport.maxOf { it.second }
-                    val existingEntries = databaseHelper.getEntriesInRange(minTs, maxTs)
-                    val existingSet = existingEntries.mapTo(mutableSetOf()) { it.button_id to it.timestamp }
-
-                    val toInsert = distinctToImport.filter { it !in existingSet }
-
-                    if (toInsert.isNotEmpty()) {
-                        databaseHelper.bulkInsert(toInsert)
-                    }
+                // Fetch existing and normalize them for comparison
+                val existingEntries = databaseHelper.getEntriesInRange(minTs, maxTs)
+                val existingSet = existingEntries.mapTo(mutableSetOf()) { 
+                    it.button_id.lowercase() to (it.timestamp / 1000) * 1000 
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+
+                val toInsert = distinctToImport.filter { it !in existingSet }
+
+                if (toInsert.isNotEmpty()) {
+                    databaseHelper.bulkInsert(toInsert)
+                }
+                return toInsert.size
             }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
+        return 0
     }
 
     fun setStartDate(millis: Long) {
@@ -179,7 +179,9 @@ class TimeTaggingViewModel(
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
-            databaseHelper.insertEntry(action, timestamp)
+            // Truncate to second to maintain unified timestamp precision
+            val truncatedTs = (timestamp / 1000) * 1000
+            databaseHelper.insertEntry(action.lowercase(), truncatedTs)
         }
     }
 
@@ -191,7 +193,9 @@ class TimeTaggingViewModel(
 
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
-            databaseHelper.updateEntry(id, action, timestamp)
+            // Truncate to second
+            val truncatedTs = (timestamp / 1000) * 1000
+            databaseHelper.updateEntry(id, action.lowercase(), truncatedTs)
         }
     }
 

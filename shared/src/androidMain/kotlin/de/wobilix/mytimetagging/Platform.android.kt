@@ -1,6 +1,7 @@
 package de.wobilix.mytimetagging
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -31,11 +32,20 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
+actual fun formatTimestampISO(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(millis))
+
+actual fun formatTimestampExport(millis: Long): String =
+    SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.ROOT).format(Date(millis))
+
 actual fun formatTime(millis: Long): String =
     DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
 actual fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
+
+actual fun formatDateYYYYMMDD(millis: Long): String =
+    SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date(millis))
 
 actual fun formatDateWithWeekday(millis: Long): String {
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EdMMMMyyyy")
@@ -51,18 +61,30 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
         "yyyy-MM-dd HH:mm:ss",
         "yyyy-MM-dd'T'HH:mm:ss",
         "yyyy-MM-dd HH:mm",
-        "yyyy-MM-dd"
+        "yyyy-MM-dd",
+        "dd.MM.yyyy, HH:mm:ss",
+        "dd.MM.yyyy, HH:mm",
+        "dd.MM.yyyy HH:mm:ss",
+        "dd.MM.yyyy HH:mm",
+        "dd.MM.yyyy"
     )
     for (pattern in patterns) {
         try {
-            val date = SimpleDateFormat(pattern, Locale.ROOT).parse(formatted)
+            val sdf = SimpleDateFormat(pattern, Locale.ROOT)
+            val date = sdf.parse(formatted)
             if (date != null) return date.time
         } catch (_: Exception) { }
     }
 
-    // Try flexible pattern: [Weekday] Day. [Month.] Hour:Minute
-    // Example: "Mo. 02. 08:59" or "02.08. 08:59"
-    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})""")
+    // Try locale-aware medium/short format (matches current export format)
+    try {
+        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).parse(formatted)
+        if (date != null) return date.time
+    } catch (_: Exception) { }
+
+    // Try flexible pattern: [Weekday] Day. [Month.] Hour:Minute[:Second]
+    // Example: "Mo. 02. 08:59" or "02.08. 08:59:15"
+    val flexibleRegex = Regex("""(?i)(?:[a-z]{2,3}\.?\s*)?(\d{1,2})\.\s*(?:(\d{1,2})\.\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?""")
     val match = flexibleRegex.find(formatted)
     if (match != null) {
         try {
@@ -70,6 +92,7 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
             val monthStr = match.groupValues[2]
             val hour = match.groupValues[3].toInt()
             val minute = match.groupValues[4].toInt()
+            val secondStr = match.groupValues[5]
 
             val cal = Calendar.getInstance()
             if (contextYear != null) cal.set(Calendar.YEAR, contextYear)
@@ -81,7 +104,7 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
             cal.set(Calendar.DAY_OF_MONTH, day)
             cal.set(Calendar.HOUR_OF_DAY, hour)
             cal.set(Calendar.MINUTE, minute)
-            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.SECOND, if (secondStr.isNotEmpty()) secondStr.toInt() else 0)
             cal.set(Calendar.MILLISECOND, 0)
             return cal.timeInMillis
         } catch (_: Exception) {}
@@ -152,11 +175,12 @@ fun initFilePicker(activity: ComponentActivity) {
     }
 
     folderPickerLauncher = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        // On Android, we'll try to get a file path if possible, but SAF URIs are tricky for java.io.File
-        // For simplicity in this common code, we'll try to resolve it to a path if it's a file scheme,
-        // otherwise we might need a more complex SAF implementation.
-        // However, many users might just want a simple path.
-        // Let's try to get a real path if we can, or just the URI string.
+        if (uri != null) {
+            val contentResolver = activity.contentResolver
+            val takeFlags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            contentResolver.takePersistableUriPermission(uri, takeFlags)
+        }
         folderPickerResult?.complete(uri?.toString())
         folderPickerResult = null
     }

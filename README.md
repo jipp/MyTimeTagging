@@ -22,6 +22,24 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
   - Standard run: `./gradlew :desktopApp:run`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+### Versioning (Centralized)
+
+App name and versions are managed centrally in `gradle/libs.versions.toml`:
+- `app-name`
+- `app-versionName`
+- `app-versionCode`
+
+These values are automatically injected into the Android, iOS, and Desktop build processes.
+
+### Information Dialog
+
+The app includes an **Info** screen accessible from the navigation drawer. It displays:
+- App Name
+- Version Name and Code
+- A brief description of the application.
+
+This ensures version transparency across all platforms.
+
 ### CLI Automation (Desktop)
 
 The desktop app supports command-line actions:

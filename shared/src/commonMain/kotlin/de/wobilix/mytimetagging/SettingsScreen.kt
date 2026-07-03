@@ -3,6 +3,8 @@ package de.wobilix.mytimetagging
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +24,13 @@ fun SettingsDialog(
     val endMillis by viewModel.endDateMillis.collectAsState()
     val currentTheme by settingsViewModel.themeMode.collectAsState()
     val exportFolder by settingsViewModel.exportFolder.collectAsState()
+    val displayFolder = remember(exportFolder) {
+        when {
+            exportFolder.startsWith("ios-bookmark:") -> "iCloud / External Folder"
+            exportFolder.startsWith("content://") -> "Android Shared Folder"
+            else -> exportFolder
+        }
+    }
     val scope = rememberCoroutineScope()
 
     AlertDialog(
@@ -41,25 +50,36 @@ fun SettingsDialog(
                 HorizontalDivider()
 
                 // Export folder preference
-                OutlinedTextField(
-                    value = exportFolder,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(Res.string.settings_export_folder)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            scope.launch {
-                                val selected = pickFolder()
-                                if (selected != null) {
-                                    settingsViewModel.setExportFolder(selected)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedTextField(
+                        value = displayFolder,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(Res.string.settings_export_folder)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                scope.launch {
+                                    val selected = pickFolder()
+                                    if (selected != null) {
+                                        settingsViewModel.setExportFolder(selected)
+                                    }
                                 }
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.Folder,
+                                    contentDescription = stringResource(Res.string.settings_select_folder)
+                                )
                             }
-                        }) {
-                            Text("📁")
                         }
-                    }
-                )
+                    )
+                    Text(
+                        text = stringResource(Res.string.settings_export_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
 
                 HorizontalDivider()
 

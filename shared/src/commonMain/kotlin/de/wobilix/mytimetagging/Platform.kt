@@ -6,9 +6,15 @@ expect fun startOfTodayMillis(): Long
 
 expect fun formatTimestamp(millis: Long): String
 
+expect fun formatTimestampISO(millis: Long): String
+
+expect fun formatTimestampExport(millis: Long): String
+
 expect fun formatTime(millis: Long): String
 
 expect fun formatDate(millis: Long): String
+
+expect fun formatDateYYYYMMDD(millis: Long): String
 
 expect fun formatDateWithWeekday(millis: Long): String
 

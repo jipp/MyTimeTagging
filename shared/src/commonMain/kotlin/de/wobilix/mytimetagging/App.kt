@@ -1,6 +1,7 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +40,7 @@ fun App(deps: AppDependencies) {
 
     var currentScreen by remember { mutableStateOf(Screen.DataInput) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showInfoDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
@@ -77,6 +79,10 @@ fun App(deps: AppDependencies) {
                                         )
                                     )
                                 )
+                                .clickable {
+                                    currentScreen = Screen.DataInput
+                                    scope.launch { drawerState.close() }
+                                }
                                 .padding(24.dp),
                             contentAlignment = Alignment.BottomStart
                         ) {
@@ -130,6 +136,13 @@ fun App(deps: AppDependencies) {
                             onClick = { showSettingsDialog = true; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
+                        NavigationDrawerItem(
+                            icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                            label = { Text(stringResource(Res.string.nav_info)) },
+                            selected = false,
+                            onClick = { showInfoDialog = true; scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -153,7 +166,8 @@ fun App(deps: AppDependencies) {
                                     scope.launch {
                                         val fileData = pickFileAndReadContent()
                                         if (fileData != null) {
-                                            viewModel.importEntries(fileData.content, fileData.name)
+                                            val count = viewModel.importEntries(fileData.content, fileData.name)
+                                            snackbarMessage = getString(Res.string.import_success, count)
                                         }
                                     }
                                 }) {
@@ -165,8 +179,8 @@ fun App(deps: AppDependencies) {
                                     scope.launch {
                                         val entries = viewModel.getEntriesForExport()
                                         val json = buildJsonExport(entries)
-                                        val startDate = formatDate(viewModel.startDateMillis.value)
-                                        val endDate = formatDate(viewModel.endDateMillis.value)
+                                        val startDate = formatDateYYYYMMDD(viewModel.startDateMillis.value)
+                                        val endDate = formatDateYYYYMMDD(viewModel.endDateMillis.value)
                                         val fileName = "timetagging_${startDate}_$endDate.json"
                                         val path = saveFileToExportFolder(fileName, json, settingsViewModel.exportFolder.value)
                                         snackbarMessage = if (path != null) {
@@ -201,9 +215,41 @@ fun App(deps: AppDependencies) {
                         onDismiss = { showSettingsDialog = false }
                     )
                 }
+
+                if (showInfoDialog) {
+                    InfoDialog(
+                        onDismiss = { showInfoDialog = false }
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+fun InfoDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.info_title)) },
+        text = {
+            Column {
+                Text(BuildKonfig.APP_NAME, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${stringResource(Res.string.label_version)} ${BuildKonfig.VERSION_NAME} (${BuildKonfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(Res.string.about_app),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.button_ok)) }
+        }
+    )
 }
 
 @Composable

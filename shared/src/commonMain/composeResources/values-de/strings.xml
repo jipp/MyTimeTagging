@@ -6,6 +6,7 @@
     <string name="nav_settings">Einstellungen</string>
     <string name="nav_export">Exportieren</string>
     <string name="nav_import">Importieren</string>
+    <string name="import_success">%1$d neue Einträge importiert</string>
     <string name="export_success">Exportiert nach %1$s</string>
     <string name="export_cancelled">Export fehlgeschlagen</string>
     <string name="action_check_in">Check-In</string>
@@ -40,5 +41,10 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_export_folder">Export-Ordner</string>
     <string name="settings_select_folder">Ordner auswählen</string>
+    <string name="settings_export_hint">Tipp: Wählen Sie einen Ordner in iCloud Drive oder Google Drive, um Exporte automatisch zu synchronisieren.</string>
     <string name="label_special">Sonderstempel</string>
+    <string name="nav_info">Info</string>
+    <string name="info_title">Informationen</string>
+    <string name="label_version">Version</string>
+    <string name="about_app">Eine einfache Zeiterfassungs-App zum Verfolgen von Arbeitsstunden und besonderen Ereignissen wie ONCL, Krankheit oder Urlaub.</string>
 </resources>

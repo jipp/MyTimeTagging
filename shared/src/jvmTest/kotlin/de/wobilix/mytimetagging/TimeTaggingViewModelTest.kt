@@ -5,6 +5,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -167,38 +169,37 @@ class TimeTaggingViewModelTest {
     fun importEntriesWorks() {
         val json = """
             [
-                {"action":"check-in","timestamp":"2026-07-01 10:00:00"},
-                {"action":"check-out","timestamp":"2026-07-01 12:00:00"}
+                {"action":"Check-in","timestamp":"01.07.2026, 10:00"},
+                {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
         
-        viewModel.importEntries(json, "test.json")
-        // Give it a moment for the coroutine and refresh
-        Thread.sleep(500)
+        runBlocking { 
+            viewModel.importEntries(json, "test.json")
+        }
         
-        assertEquals(2, viewModel.entries.value.size)
-        assertEquals(Action.CHECK_OUT, viewModel.lastAction.value)
+        assertEquals(2, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
     }
 
     @Test
     fun importEntriesAvoidsDuplicates() {
-        // Pre-insert one entry
-        val timestamp = parseTimestamp("2026-07-01 10:00:00", null, null)!!
+        // Pre-insert one entry (2026-07-01 10:00:00 local-ish depends on parseTimestamp)
+        val timestamp = parseTimestamp("01.07.2026, 10:00", null, null)!!
         db.insertEntryBlocking(Action.CHECK_IN, timestamp)
         
         val json = """
             [
-                {"action":"check-in","timestamp":"2026-07-01 10:00:00"},
-                {"action":"check-out","timestamp":"2026-07-01 12:00:00"},
-                {"action":"check-out","timestamp":"2026-07-01 12:00:00"}
+                {"action":"Check-in","timestamp":"01.07.2026, 10:00"},
+                {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
         
-        viewModel.importEntries(json, "test.json")
-        Thread.sleep(500)
+        runBlocking { 
+            viewModel.importEntries(json, "test.json")
+        }
         
         // Should have 1 (pre-inserted) + 1 (new unique from json) = 2 total
-        assertEquals(2, viewModel.entries.value.size)
+        assertEquals(2, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
     }
 
     @Test

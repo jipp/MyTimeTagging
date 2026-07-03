@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.buildkonfig)
 }
 
 compose.resources {
@@ -13,6 +14,9 @@ compose.resources {
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -90,5 +94,16 @@ sqldelight {
         create("TimeTaggingDatabase") {
             packageName.set("de.wobilix.mytimetagging.db")
         }
+    }
+}
+
+buildkonfig {
+    packageName = "de.wobilix.mytimetagging"
+    objectName = "BuildKonfig"
+
+    defaultConfigs {
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "APP_NAME", libs.versions.app.name.get())
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "VERSION_NAME", libs.versions.app.versionName.get())
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT, "VERSION_CODE", libs.versions.app.versionCode.get())
     }
 }

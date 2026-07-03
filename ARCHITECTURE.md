@@ -13,6 +13,7 @@ shared/src/
 │   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (icons on the left)
 │   ├── SettingsScreen.kt         # SettingsDialog (theme picker + date pickers), DatePickerField
 │   ├── SettingsViewModel.kt      # ThemeMode enum + persistence via getString/putString
+│   ├── CommonComponents.kt       # Shared UI components like SectionCard
 │   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking variants)
 │   ├── Settings.kt               # expect class for persistent key-value storage
 │   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday, week)
@@ -71,7 +72,9 @@ iosApp/iosApp/
 ### Navigation
 - `enum Screen { DataInput, ShowData, EditData }`
 - `ModalNavigationDrawer` with gradient header, icons, grouped items
+- Header is clickable and navigates to `DataInput`.
 - Settings accessible via dialog (not a screen), triggered from drawer
+- Info Dialog accessible from drawer, showing version info from `BuildKonfig`.
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
@@ -81,6 +84,7 @@ iosApp/iosApp/
 - **Settings** — Modal dialog with theme picker (Light/Dark/System) and start/end DatePicker for configuring the global date range. Default range is current month. End date is inclusive of the full day (23:59:59).
 - **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
   - Filename: `timetagging_{startDate}_{endDate}.json`
+  - Format: `{"action":"Check-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
   - Default date range for CLI/shortcuts: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`
@@ -91,12 +95,13 @@ iosApp/iosApp/
 - `startOfTodayMillis(): Long`
 - `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000
 - `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
-- `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time
-- `formatDate(millis: Long): String` — localized Medium Date
-- `formatDateWithWeekday(millis: Long): String` — localized Full Date (with weekday)
-- `formatTime(millis: Long): String` — localized Short Time
+- `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time (System settings)
+- `formatDate(millis: Long): String` — localized Medium Date (System settings)
+- `formatDateWithWeekday(millis: Long): String` — localized Full Date (with weekday) (System settings)
+- `formatTime(millis: Long): String` — localized Short Time (System settings)
+- `formatTimestampExport(millis: Long): String` — fixed format `dd.MM.yyyy, HH:mm` for data files
 - `parseDateToMillis(formatted: String): Long?`
-- `parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?` — flexible parsing (ISO, Euro, raw millis). Uses context for partial inputs like "Mo. 02. 08:59".
+- `parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?` — flexible parsing (ISO, Euro, raw millis). Supports fixed export format and partial inputs like "Mo. 02. 08:59".
 - `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
 - `pickFileAndReadContent(): FileData?` — triggers platform file picker and returns name/content
 - `isWeekday(millis: Long): Boolean` — true for Mon-Fri
@@ -134,6 +139,7 @@ iosApp/iosApp/
 ## Tech Stack
 - Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 (1.11.0-alpha07)
 - SQLDelight 2.3.2, Gradle 9.6.1, AGP 9.2.1
+- BuildKonfig 0.21.2 for centralized versioning
 - SQLDelight Coroutines Extensions for reactive UI updates
 - Material Icons Extended 1.7.3 (pinned)
 - Lifecycle ViewModel Compose (2.11.0-beta02)
