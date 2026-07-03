@@ -67,8 +67,13 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
+                            val completedDays = group.sessions
+                                .filter { it.checkIn != null && it.checkOut != null }
+                                .map { formatDate(it.timestamp) }
+                                .toSet()
+                                .size
                             Text(
-                                formatDuration(group.sessions.sumOf { it.durationMillis }),
+                                stringResource(Res.string.label_days_count, completedDays),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )

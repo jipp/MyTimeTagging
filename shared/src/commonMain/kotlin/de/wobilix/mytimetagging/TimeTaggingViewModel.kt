@@ -63,12 +63,12 @@ class TimeTaggingViewModel(
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
-    private val _showExpandedWeeks = MutableStateFlow<Map<String, Boolean>>(
+    private val _showExpandedWeeks = MutableStateFlow(
         parseExpandedWeeks(settings.getString("show_expanded_weeks", ""))
     )
     val showExpandedWeeks: StateFlow<Map<String, Boolean>> = _showExpandedWeeks.asStateFlow()
 
-    private val _editExpandedWeeks = MutableStateFlow<Map<String, Boolean>>(
+    private val _editExpandedWeeks = MutableStateFlow(
         parseExpandedWeeks(settings.getString("edit_expanded_weeks", ""))
     )
     val editExpandedWeeks: StateFlow<Map<String, Boolean>> = _editExpandedWeeks.asStateFlow()

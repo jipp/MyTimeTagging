@@ -32,6 +32,7 @@
     <string name="label_end_date">Enddatum</string>
     <string name="label_total">Gesamt</string>
     <string name="label_week">Woche %1$d</string>
+    <string name="label_days_count">%1$d Tage</string>
     <string name="button_ok">OK</string>
     <string name="settings_theme">Design</string>
     <string name="settings_theme_light">Hell</string>

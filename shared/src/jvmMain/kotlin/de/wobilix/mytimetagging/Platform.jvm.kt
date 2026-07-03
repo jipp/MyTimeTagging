@@ -29,8 +29,12 @@ actual fun formatTime(millis: Long): String =
 actual fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
 
-actual fun formatDateWithWeekday(millis: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
+actual fun formatDateWithWeekday(millis: Long): String {
+    // We use a pattern that includes the abbreviated weekday (EEE)
+    // DateFormat.MEDIUM doesn't include it.
+    val pattern = if (Locale.getDefault().language == "de") "EEE, d. MMM yyyy" else "EEE, MMM d, yyyy"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+}
 
 actual fun parseDateToMillis(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time
