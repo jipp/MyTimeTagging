@@ -175,29 +175,33 @@ actual fun getMinuteOfHour(millis: Long): Int {
 actual fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long {
     val cal = Calendar.getInstance()
     cal.timeInMillis = dateMillis
-    cal.set(Calendar.HOUR_OF_DAY, hour)
-    cal.set(Calendar.MINUTE, minute)
-    cal.set(Calendar.SECOND, 0)
+    val y = cal.get(Calendar.YEAR)
+    val m = cal.get(Calendar.MONTH)
+    val d = cal.get(Calendar.DAY_OF_MONTH)
+    
+    cal.clear()
+    cal.set(y, m, d, hour, minute, 0)
     cal.set(Calendar.MILLISECOND, 0)
     return cal.timeInMillis
 }
 
 actual fun startOfMonthMillis(): Long {
     val cal = Calendar.getInstance()
-    cal.set(Calendar.DAY_OF_MONTH, 1)
-    cal.set(Calendar.HOUR_OF_DAY, 0)
-    cal.set(Calendar.MINUTE, 0)
-    cal.set(Calendar.SECOND, 0)
+    val y = cal.get(Calendar.YEAR)
+    val m = cal.get(Calendar.MONTH)
+    cal.clear()
+    cal.set(y, m, 1, 0, 0, 0)
     cal.set(Calendar.MILLISECOND, 0)
     return cal.timeInMillis
 }
 
 actual fun endOfMonthMillis(): Long {
     val cal = Calendar.getInstance()
-    cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH))
-    cal.set(Calendar.HOUR_OF_DAY, 23)
-    cal.set(Calendar.MINUTE, 59)
-    cal.set(Calendar.SECOND, 59)
+    val y = cal.get(Calendar.YEAR)
+    val m = cal.get(Calendar.MONTH)
+    val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    cal.clear()
+    cal.set(y, m, lastDay, 23, 59, 59)
     cal.set(Calendar.MILLISECOND, 999)
     return cal.timeInMillis
 }

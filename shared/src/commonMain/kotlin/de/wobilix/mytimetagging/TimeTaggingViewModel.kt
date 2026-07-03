@@ -244,12 +244,13 @@ class TimeTaggingViewModel(
         _vacationCount.value = result.count { it.button_id == Action.VACATION }
 
         // Group into weeks
-        _weekGroups.value = sessionList
+        _weekGroups.value = sessionList.asSequence()
             .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
             .map { (key, groupSessions) ->
                 WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
             }
             .sortedByDescending { it.year * 100 + it.week }
+            .toList()
     }
 
     fun refreshEntries() {
