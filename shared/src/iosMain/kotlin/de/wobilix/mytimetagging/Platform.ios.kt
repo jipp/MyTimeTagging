@@ -47,7 +47,7 @@ actual fun formatDate(millis: Long): String {
 actual fun formatDateWithWeekday(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val formatter = NSDateFormatter()
-    formatter.setLocalizedDateFormatFromTemplate("EEEEdMMMMyyyy")
+    formatter.setLocalizedDateFormatFromTemplate("EdMMMMyyyy")
     formatter.locale = NSLocale.currentLocale
     return formatter.stringFromDate(date)
 }

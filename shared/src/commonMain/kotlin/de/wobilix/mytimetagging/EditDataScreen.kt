@@ -52,7 +52,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { viewModel.toggleEditWeekExpansion(group.year, group.week) }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -79,7 +79,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                     // Entries within the week
                     if (isExpanded) {
                         item(key = "edit_columns_${group.year}_${group.week}") {
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                 Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
                                 Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
                                 Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
@@ -87,12 +87,22 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                         }
 
                         items(group.sessions, key = { "edit_${it.id}" }) { session ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                 // Date Column
-                                Column(modifier = Modifier.weight(1.8f)) {
-                                    Text(formatDateWithWeekday(session.timestamp), style = MaterialTheme.typography.bodySmall)
+                                Row(modifier = Modifier.weight(1.8f), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        formatDateWithWeekday(session.timestamp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1
+                                    )
                                     if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
-                                        Text(getActionLabel(session.singleEntry.button_id), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            "(${getActionLabel(session.singleEntry.button_id)})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            maxLines = 1
+                                        )
                                     }
                                 }
 

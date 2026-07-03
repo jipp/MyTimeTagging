@@ -30,7 +30,7 @@ actual fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
 
 actual fun formatDateWithWeekday(millis: Long): String =
-    DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault()).format(Date(millis))
+    DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
 
 actual fun parseDateToMillis(formatted: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(formatted)?.time
