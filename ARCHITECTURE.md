@@ -47,7 +47,9 @@ iosApp/iosApp/
 ## Key Patterns
 
 ### Architecture
-- `TimeTaggingViewModel` — holds all screen state as StateFlows, delegates to DatabaseHelper
+- `TimeTaggingViewModel` — holds all screen state as StateFlows, delegates to DatabaseHelper.
+  - Reactive Database Observation: Uses SQLDelight coroutine extensions to automatically update state when the database changes (e.g. from background automation or CLI).
+  - Background Sync: Implements a periodic background refresh (10s) and UI foreground observation (ON_RESUME) to stay in sync with external processes.
 - `AppDependencies` — simple DI container, created per platform entry point
 - Screens receive ViewModel, collect StateFlows, call ViewModel methods for actions
 - `Action` object — constants for button IDs, used everywhere instead of magic strings
@@ -55,6 +57,7 @@ iosApp/iosApp/
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
+- Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
 - Blocking variants (`insertEntryBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
 - Package: `de.wobilix.mytimetagging.db`, Database class: `TimeTaggingDatabase`
 
@@ -63,7 +66,7 @@ iosApp/iosApp/
 - Android: `SharedPreferences` ("mytimetagging_prefs"), constructor takes `Context`
 - JVM: `java.util.prefs.Preferences.userNodeForPackage`
 - iOS: `NSUserDefaults.standardUserDefaults`
-- Keys: `start_date_millis`, `end_date_millis`, `theme_mode`
+- Keys: `start_date_millis`, `end_date_millis`, `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`
 
 ### Navigation
 - `enum Screen { DataInput, ShowData, EditData }`
@@ -122,12 +125,16 @@ iosApp/iosApp/
 - ONCL/ILL/VACATION: once per day only (enforced in UI + all automation paths via DB check)
 - Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL/VACATION entries excluded.
 - Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
-- Week grouping: entries grouped by ISO 8601 week number, collapsible sections
+- Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
+  - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
+  - Persistence: The expansion state of each week is remembered and restored across app restarts.
+  - Independence: "Show Data" and "Edit Data" screens maintain separate expansion states.
 - Theme: Light/Dark/System, persisted as string in Settings, applied at MaterialTheme level
 
 ## Tech Stack
 - Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 (1.11.0-alpha07)
-- SQLDelight 2.0.2, Gradle 9.6.1, AGP 9.2.1
+- SQLDelight 2.3.2, Gradle 9.6.1, AGP 9.2.1
+- SQLDelight Coroutines Extensions for reactive UI updates
 - Material Icons Extended 1.7.3 (pinned)
 - Lifecycle ViewModel Compose (2.11.0-beta02)
 - Android: compileSdk 37, minSdk 24, targetSdk 37

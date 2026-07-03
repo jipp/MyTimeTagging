@@ -24,19 +24,9 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
     val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
-
-    // Track which weeks are expanded (all expanded by default)
-    val expandedWeeks = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
-
-    // Ensure new weeks are expanded by default without resetting existing ones
-    LaunchedEffect(weekGroups) {
-        weekGroups.forEach { group ->
-            val key = Pair(group.year, group.week)
-            if (!expandedWeeks.containsKey(key)) {
-                expandedWeeks[key] = true
-            }
-        }
-    }
+    
+    // Collect expandedWeeks for Show screen
+    val expandedWeeks by viewModel.showExpandedWeeks.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         // Summary Row
@@ -68,15 +58,14 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 weekGroups.forEach { group ->
-                    val weekKey = Pair(group.year, group.week)
-                    val isExpanded = expandedWeeks[weekKey] != false
+                    val isExpanded = expandedWeeks["${group.year}-${group.week}"] ?: (group == weekGroups.firstOrNull())
                     
                     // Week header
                     item(key = "header_${group.year}_${group.week}") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expandedWeeks[weekKey] = !isExpanded }
+                                .clickable { viewModel.toggleShowWeekExpansion(group.year, group.week) }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

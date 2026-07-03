@@ -22,6 +22,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     val weekGroups by viewModel.weekGroups.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val showAddDialogRequested by viewModel.showAddDialogRequested.collectAsState()
+    val expandedWeeks by viewModel.editExpandedWeeks.collectAsState()
 
     var editingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
     var isAddingEntry by remember { mutableStateOf(false) }
@@ -35,19 +36,6 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
         }
     }
 
-    // Track which weeks are expanded (all expanded by default)
-    val expandedWeeks = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
-    
-    // Ensure new weeks are expanded by default without resetting existing ones
-    LaunchedEffect(weekGroups) {
-        weekGroups.forEach { group ->
-            val key = Pair(group.year, group.week)
-            if (!expandedWeeks.containsKey(key)) {
-                expandedWeeks[key] = true
-            }
-        }
-    }
-
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         if (weekGroups.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -56,15 +44,14 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 weekGroups.forEach { group ->
-                    val weekKey = Pair(group.year, group.week)
-                    val isExpanded = expandedWeeks[weekKey] != false
+                    val isExpanded = expandedWeeks["${group.year}-${group.week}"] ?: (group == weekGroups.firstOrNull())
 
                     // Week header
                     item(key = "edit_header_${group.year}_${group.week}") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expandedWeeks[weekKey] = !isExpanded }
+                                .clickable { viewModel.toggleEditWeekExpansion(group.year, group.week) }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

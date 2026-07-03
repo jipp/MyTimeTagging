@@ -2,8 +2,11 @@ package de.wobilix.mytimetagging
 
 import de.wobilix.mytimetagging.db.TimeEntry
 import de.wobilix.mytimetagging.db.TimeTaggingDatabase
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 class DatabaseHelper private constructor(private val database: TimeTaggingDatabase) {
@@ -28,6 +31,12 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
 
     suspend fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> = withContext(Dispatchers.IO) {
         queries.selectByTimestampRange(start, end).executeAsList()
+    }
+
+    fun observeEntriesInRange(start: Long, end: Long): Flow<List<TimeEntry>> {
+        return queries.selectByTimestampRange(start, end)
+            .asFlow()
+            .mapToList(Dispatchers.IO)
     }
 
     suspend fun getLastEntry(): TimeEntry? = withContext(Dispatchers.IO) {

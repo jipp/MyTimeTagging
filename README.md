@@ -51,6 +51,20 @@ The iOS app supports App Intents for automation with Shortcuts and Siri.
 
 Static shortcuts for Check-In, Check-Out, and Export are available via long-press on the app icon.
 Intent-based automation supports all actions (`check-in`, `check-out`, `oncl`, `ill`, `vacation`, `export`) via the `action` extra.
+The UI automatically reloads when you open the app if shortcuts were used while it was in the background.
+
+### Real-time Automation Sync
+
+The app UI stays in sync with external automation (CLI, Intents, Shortcuts) through:
+- **Reactive Database Observation**: SQLDelight coroutines automatically update the screen when the database changes.
+- **Foreground Refresh**: The app re-fetches data whenever it is brought back to the foreground.
+- **Background Sync**: A 10-second polling interval ensures the UI reflects changes from CLI commands even while the app is open.
+
+### User Interface Features
+
+- **Smart Week Grouping**: Entries are grouped by week. By default, only the most recent week is expanded, while older weeks are collapsed to keep the view clean.
+- **Persistent Layout**: Manual changes to which weeks are expanded/collapsed are remembered and restored when the app restarts.
+- **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 
 ### Settings
 

@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import mytimetagging.shared.generated.resources.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -28,6 +30,11 @@ enum class Screen { DataInput, ShowData, EditData }
 fun App(deps: AppDependencies) {
     val viewModel = viewModel { TimeTaggingViewModel(deps.databaseHelper, deps.settings) }
     val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshEntries()
+    }
+
     val themeMode by settingsViewModel.themeMode.collectAsState()
 
     var currentScreen by remember { mutableStateOf(Screen.DataInput) }

@@ -6,8 +6,12 @@ import de.wobilix.mytimetagging.db.TimeEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TimeTaggingViewModel(
     private val databaseHelper: DatabaseHelper,
     private val settings: Settings,
@@ -59,9 +63,49 @@ class TimeTaggingViewModel(
     private val _showAddDialogRequested = MutableStateFlow(false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
+    private val _showExpandedWeeks = MutableStateFlow<Map<String, Boolean>>(
+        parseExpandedWeeks(settings.getString("show_expanded_weeks", ""))
+    )
+    val showExpandedWeeks: StateFlow<Map<String, Boolean>> = _showExpandedWeeks.asStateFlow()
+
+    private val _editExpandedWeeks = MutableStateFlow<Map<String, Boolean>>(
+        parseExpandedWeeks(settings.getString("edit_expanded_weeks", ""))
+    )
+    val editExpandedWeeks: StateFlow<Map<String, Boolean>> = _editExpandedWeeks.asStateFlow()
+
     init {
-        refreshEntries()
-        refreshOnclStatus()
+        observeDatabase()
+    }
+
+    private fun observeDatabase() {
+        viewModelScope.launch {
+            combine(startDateMillis, endDateMillis) { start, end -> start to end }
+                .flatMapLatest { (start, end) ->
+                    databaseHelper.observeEntriesInRange(start, end)
+                }.collect { result ->
+                    updateEntriesState(result)
+                }
+        }
+
+        viewModelScope.launch {
+            // Also observe today's entries for status flags
+            val todayStart = startOfTodayMillis()
+            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+            databaseHelper.observeEntriesInRange(todayStart, todayEnd)
+                .collect { todayEntries ->
+                    _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
+                    _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
+                    _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VACATION }
+                }
+        }
+
+        // Periodic refresh to catch external changes (e.g. from CLI)
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(10000) // Every 10 seconds
+                refreshEntries()
+            }
+        }
     }
 
     fun requestAddDialog() {
@@ -113,7 +157,6 @@ class TimeTaggingViewModel(
 
                     if (toInsert.isNotEmpty()) {
                         databaseHelper.bulkInsert(toInsert)
-                        refreshEntries()
                     }
                 }
             } catch (e: Exception) {
@@ -125,7 +168,6 @@ class TimeTaggingViewModel(
     fun setStartDate(millis: Long) {
         _startDateMillis.value = millis
         settings.putLong("start_date_millis", millis)
-        refreshEntries()
     }
 
     fun setEndDate(millis: Long) {
@@ -133,107 +175,120 @@ class TimeTaggingViewModel(
         val endOfDay = combineDateAndTime(millis, 23, 59) + 59999
         _endDateMillis.value = endOfDay
         settings.putLong("end_date_millis", endOfDay)
-        refreshEntries()
     }
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
             databaseHelper.insertEntry(action, timestamp)
-            refreshEntries()
-            if (action == Action.ONCL) {
-                _onclUsedToday.value = true
-            }
-            if (action == Action.ILL) {
-                _illUsedToday.value = true
-            }
-            if (action == Action.VACATION) {
-                _vacationUsedToday.value = true
-            }
         }
     }
 
     fun deleteEntry(id: Long) {
         viewModelScope.launch {
             databaseHelper.deleteEntry(id)
-            refreshEntries()
-            refreshOnclStatus()
         }
     }
 
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
             databaseHelper.updateEntry(id, action, timestamp)
-            refreshEntries()
-            refreshOnclStatus()
         }
     }
 
     fun getEntriesForExport(): List<TimeEntry> = _entries.value
 
+    private fun updateEntriesState(result: List<TimeEntry>) {
+        _entries.value = result
+        _lastAction.value = result.firstOrNull()?.button_id
+        _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
+
+        // Group into sessions
+        val sorted = result.sortedBy { it.timestamp }
+        val sessionList = mutableListOf<TimeSession>()
+        var lastCheckIn: TimeEntry? = null
+
+        for (entry in sorted) {
+            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VACATION) {
+                sessionList.add(TimeSession(singleEntry = entry))
+                continue
+            }
+            val action = entry.button_id.lowercase()
+            when {
+                action.contains("in") -> {
+                    if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+                    lastCheckIn = entry
+                }
+                action.contains("out") -> {
+                    sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
+                    lastCheckIn = null
+                }
+                else -> {
+                    if (lastCheckIn != null) {
+                        sessionList.add(TimeSession(checkIn = lastCheckIn))
+                        lastCheckIn = null
+                    }
+                    sessionList.add(TimeSession(singleEntry = entry))
+                }
+            }
+        }
+        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+        _sessions.value = sessionList
+
+        // Update counts for the range
+        _onclCount.value = result.count { it.button_id == Action.ONCL }
+        _illCount.value = result.count { it.button_id == Action.ILL }
+        _vacationCount.value = result.count { it.button_id == Action.VACATION }
+
+        // Group into weeks
+        _weekGroups.value = sessionList
+            .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+            .map { (key, groupSessions) ->
+                WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
+            }
+            .sortedByDescending { it.year * 100 + it.week }
+    }
+
     fun refreshEntries() {
+        // This can be used for manual refresh if needed (e.g. external changes)
         viewModelScope.launch {
             val start = _startDateMillis.value
             val end = _endDateMillis.value
-            val result = databaseHelper.getEntriesInRange(start, end)
-            _entries.value = result
-            _lastAction.value = result.firstOrNull()?.button_id
-            _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
-
-            // Group into sessions
-            val sorted = result.sortedBy { it.timestamp }
-            val sessionList = mutableListOf<TimeSession>()
-            var lastCheckIn: TimeEntry? = null
-
-            for (entry in sorted) {
-                if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VACATION) {
-                    sessionList.add(TimeSession(singleEntry = entry))
-                    continue
-                }
-                val action = entry.button_id.lowercase()
-                when {
-                    action.contains("in") -> {
-                        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
-                        lastCheckIn = entry
-                    }
-                    action.contains("out") -> {
-                        sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
-                        lastCheckIn = null
-                    }
-                    else -> {
-                        if (lastCheckIn != null) {
-                            sessionList.add(TimeSession(checkIn = lastCheckIn))
-                            lastCheckIn = null
-                        }
-                        sessionList.add(TimeSession(singleEntry = entry))
-                    }
-                }
-            }
-            if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
-            _sessions.value = sessionList
-
-            // Update counts for the range
-            _onclCount.value = result.count { it.button_id == Action.ONCL }
-            _illCount.value = result.count { it.button_id == Action.ILL }
-            _vacationCount.value = result.count { it.button_id == Action.VACATION }
-
-            // Group into weeks
-            _weekGroups.value = sessionList
-                .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
-                .map { (key, groupSessions) ->
-                    WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
-                }
-                .sortedByDescending { it.year * 100 + it.week }
+            updateEntriesState(databaseHelper.getEntriesInRange(start, end))
         }
     }
 
-    private fun refreshOnclStatus() {
-        viewModelScope.launch {
-            val todayStart = startOfTodayMillis()
-            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-            val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
-            _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
-            _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
-            _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VACATION }
+    private fun parseExpandedWeeks(saved: String): Map<String, Boolean> {
+        if (saved.isEmpty()) return emptyMap()
+        return try {
+            saved.split(",").associate {
+                val parts = it.split(":")
+                parts[0] to parts[1].toBoolean()
+            }
+        } catch (e: Exception) {
+            emptyMap()
         }
+    }
+
+    fun toggleShowWeekExpansion(year: Int, week: Int) {
+        val key = "$year-$week"
+        val isExpanded = _showExpandedWeeks.value[key] ?: (isFirstWeek(year, week))
+        val newMap = _showExpandedWeeks.value.toMutableMap()
+        newMap[key] = !isExpanded
+        _showExpandedWeeks.value = newMap
+        settings.putString("show_expanded_weeks", newMap.entries.joinToString(",") { "${it.key}:${it.value}" })
+    }
+
+    fun toggleEditWeekExpansion(year: Int, week: Int) {
+        val key = "$year-$week"
+        val isExpanded = _editExpandedWeeks.value[key] ?: (isFirstWeek(year, week))
+        val newMap = _editExpandedWeeks.value.toMutableMap()
+        newMap[key] = !isExpanded
+        _editExpandedWeeks.value = newMap
+        settings.putString("edit_expanded_weeks", newMap.entries.joinToString(",") { "${it.key}:${it.value}" })
+    }
+
+    private fun isFirstWeek(year: Int, week: Int): Boolean {
+        val lastWeek = _weekGroups.value.firstOrNull()
+        return lastWeek != null && lastWeek.year == year && lastWeek.week == week
     }
 }

@@ -86,9 +86,7 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CHECK_IN, 1000L)
         db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
 
-        // After refresh, getEntriesForExport should return current entries
-        viewModel.refreshEntries()
-        // Give it a moment for the coroutine to complete
+        // Give it a moment for the flow to emit
         Thread.sleep(200)
 
         val exported = viewModel.getEntriesForExport()
@@ -125,7 +123,6 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CHECK_IN, 100000L)
 
         // ViewModel has all 3 entries loaded
-        viewModel.refreshEntries()
         Thread.sleep(200)
         assertEquals(3, viewModel.getEntriesForExport().size)
 
@@ -139,7 +136,7 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CHECK_IN, 1000L)
         db.insertEntryBlocking("some-other", 2000L)
 
-        viewModel.refreshEntries()
+        // Give it a moment for the flow to emit
         Thread.sleep(200)
 
         assertEquals("some-other", viewModel.lastAction.value)
@@ -151,7 +148,6 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking("oncl", 2000L) // Old action or custom
         db.insertEntryBlocking("random", 3000L)
 
-        viewModel.refreshEntries()
         Thread.sleep(200)
 
         // lastCheckAction should skip 'random' and 'oncl' to find 'check-in'
@@ -162,7 +158,6 @@ class TimeTaggingViewModelTest {
     fun lastCheckActionIsNoneIfNoStandardActions() {
         db.insertEntryBlocking("oncl", 1000L)
         
-        viewModel.refreshEntries()
         Thread.sleep(200)
         
         assertNull(viewModel.lastCheckAction.value)
@@ -260,7 +255,6 @@ class TimeTaggingViewModelTest {
         val yesterday = startOfTodayMillis() - 1000L
         db.insertEntryBlocking(Action.ONCL, yesterday)
 
-        viewModel.refreshEntries()
         Thread.sleep(200)
 
         // Should not be flagged as used today
@@ -300,5 +294,27 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
 
         assertFalse(viewModel.onclUsedToday.value)
+    }
+
+    @Test
+    fun weekExpansionStatePersists() {
+        // Toggle expansion for a specific week in SHOW mode
+        viewModel.toggleShowWeekExpansion(2025, 1)
+        val showState1 = viewModel.showExpandedWeeks.value["2025-1"]
+        assertNotNull(showState1)
+
+        // Toggle expansion for a specific week in EDIT mode
+        viewModel.toggleEditWeekExpansion(2025, 2)
+        val editState1 = viewModel.editExpandedWeeks.value["2025-2"]
+        assertNotNull(editState1)
+
+        // Create a new ViewModel with the same settings
+        val newViewModel = TimeTaggingViewModel(db, settings)
+        assertEquals(showState1, newViewModel.showExpandedWeeks.value["2025-1"])
+        assertEquals(editState1, newViewModel.editExpandedWeeks.value["2025-2"])
+        
+        // Ensure they are independent
+        assertNull(newViewModel.showExpandedWeeks.value["2025-2"])
+        assertNull(newViewModel.editExpandedWeeks.value["2025-1"])
     }
 }
