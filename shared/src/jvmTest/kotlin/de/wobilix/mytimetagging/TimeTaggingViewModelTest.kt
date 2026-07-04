@@ -39,7 +39,7 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun initialState() {
-        assertEquals(0L, viewModel.startDateMillis.value)
+        assertEquals(defaultStartDateMillis(), viewModel.startDateMillis.value)
         // init{} calls refreshEntries which runs on viewModelScope
         assertTrue(viewModel.entries.value.isEmpty())
         assertNull(viewModel.lastAction.value)
@@ -49,8 +49,10 @@ class TimeTaggingViewModelTest {
     @Test
     fun insertAndQueryBlocking() {
         // Test the blocking path directly (simulates shortcut behavior)
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+        val ts1 = defaultStartDateMillis() + 1000L
+        val ts2 = defaultStartDateMillis() + 2000L
+        db.insertEntryBlocking(Action.CHECK_IN, ts1)
+        db.insertEntryBlocking(Action.CHECK_OUT, ts2)
 
         val entries = db.getEntriesInRangeBlocking(0L, Long.MAX_VALUE / 2)
         assertEquals(2, entries.size)
@@ -58,24 +60,27 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun setDateRangePersists() {
-        viewModel.setStartDate(5000L)
-        viewModel.setEndDate(8000L)
+        val start = defaultStartDateMillis() + 5000L
+        val end = defaultStartDateMillis() + 8000L
+        viewModel.setStartDate(start)
+        viewModel.setEndDate(end)
 
-        assertEquals(5000L, viewModel.startDateMillis.value)
+        assertEquals(start, viewModel.startDateMillis.value)
         // End date is adjusted to end of day
-        assertTrue(viewModel.endDateMillis.value >= 8000L)
-        assertEquals(5000L, settings.getLong("start_date_millis", 0L))
+        assertTrue(viewModel.endDateMillis.value >= end)
+        assertEquals(start, settings.getLong("start_date_millis", 0L))
         assertEquals(viewModel.endDateMillis.value, settings.getLong("end_date_millis", 0L))
     }
 
     @Test
     fun entriesFilteredByDateRange() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, 50000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
+        db.insertEntryBlocking(Action.CHECK_IN, base + 50000L)
 
-        // Only return entries in 0..3000
-        val inRange = db.getEntriesInRangeBlocking(0L, 3000L)
+        // Only return entries in base+0..base+3000
+        val inRange = db.getEntriesInRangeBlocking(base, base + 3000L)
         assertEquals(2, inRange.size)
 
         // All entries in wide range
@@ -85,8 +90,9 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun getEntriesForExport() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
 
         // Give it a moment for the flow to emit
         Thread.sleep(200)
@@ -97,68 +103,74 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun getEntriesForRangeReturnsCorrectSubset() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, 5000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 6000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
+        db.insertEntryBlocking(Action.CHECK_IN, base + 5000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 6000L)
 
-        // Only entries in 4000..7000
-        val rangeEntries = db.getEntriesInRangeBlocking(4000L, 7000L)
+        // Only entries in base+4000..base+7000
+        val rangeEntries = db.getEntriesInRangeBlocking(base + 4000L, base + 7000L)
         assertEquals(2, rangeEntries.size)
-        assertTrue(rangeEntries.all { it.timestamp in 4000L..7000L })
+        assertTrue(rangeEntries.all { it.timestamp in (base + 4000L)..(base + 7000L) })
     }
 
     @Test
     fun getEntriesForRangeEmptyWhenNoneMatch() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
 
-        val rangeEntries = db.getEntriesInRangeBlocking(5000L, 6000L)
+        val rangeEntries = db.getEntriesInRangeBlocking(base + 5000L, base + 6000L)
         assertTrue(rangeEntries.isEmpty())
     }
 
     @Test
     fun getEntriesForRangeIndependentOfViewModelDateRange() {
-        // ViewModel range is 0..MAX/2, but getEntriesForRange uses its own range
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, 100000L)
+        val base = defaultStartDateMillis()
+        // ViewModel range is 2026, but getEntriesForRange uses its own range
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
+        db.insertEntryBlocking(Action.CHECK_IN, base + 100000L)
 
         // ViewModel has all 3 entries loaded
         Thread.sleep(200)
         assertEquals(3, viewModel.getEntriesForExport().size)
 
         // But a narrower range query returns only matching entries
-        val narrow = db.getEntriesInRangeBlocking(500L, 2500L)
+        val narrow = db.getEntriesInRangeBlocking(base + 500L, base + 2500L)
         assertEquals(2, narrow.size)
     }
 
     @Test
     fun lastActionShowsActualLast() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking("some-other", 2000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.ILL, base + 2000L)
 
         // Give it a moment for the flow to emit
         Thread.sleep(200)
 
-        assertEquals("some-other", viewModel.lastAction.value)
+        assertEquals(Action.ILL, viewModel.lastAction.value)
     }
 
     @Test
     fun lastCheckActionFiltersNonStandardActions() {
-        db.insertEntryBlocking(Action.CHECK_IN, 1000L)
-        db.insertEntryBlocking("oncl", 2000L) // Old action or custom
-        db.insertEntryBlocking("random", 3000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
+        db.insertEntryBlocking(Action.ONCL, base + 2000L)
+        db.insertEntryBlocking("random", base + 3000L)
 
         Thread.sleep(200)
 
-        // lastCheckAction should skip 'random' and 'oncl' to find 'check-in'
+        // lastCheckAction should skip 'random' and 'ONCL' to find 'check-in'
         assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
     fun lastCheckActionIsNoneIfNoStandardActions() {
-        db.insertEntryBlocking("oncl", 1000L)
+        val base = defaultStartDateMillis()
+        db.insertEntryBlocking(Action.ONCL, base + 1000L)
         
         Thread.sleep(200)
         

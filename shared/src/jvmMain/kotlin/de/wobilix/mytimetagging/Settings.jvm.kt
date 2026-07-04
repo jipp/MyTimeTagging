@@ -2,24 +2,28 @@ package de.wobilix.mytimetagging
 
 import java.util.prefs.Preferences
 
-actual class Settings {
+actual open class Settings {
     private val prefs = Preferences.userNodeForPackage(Settings::class.java)
 
-    actual fun getLong(key: String, defaultValue: Long): Long {
+    actual open fun getLong(key: String, defaultValue: Long): Long {
         return prefs.getLong(key, defaultValue)
     }
 
-    actual fun putLong(key: String, value: Long) {
+    actual open fun putLong(key: String, value: Long) {
         prefs.putLong(key, value)
-        prefs.flush()
+        try {
+            prefs.flush()
+        } catch (_: Exception) {}
     }
 
-    actual fun getString(key: String, defaultValue: String): String {
+    actual open fun getString(key: String, defaultValue: String): String {
         return prefs.get(key, defaultValue)
     }
 
-    actual fun putString(key: String, value: String) {
+    actual open fun putString(key: String, value: String) {
         prefs.put(key, value)
-        prefs.flush()
+        try {
+            prefs.flush()
+        } catch (_: Exception) {}
     }
 }

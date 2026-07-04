@@ -84,7 +84,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 label = stringResource(Res.string.action_vacation),
                 icon = Icons.Default.BeachAccess,
                 enabled = !vacationUsedToday,
-                onClick = { viewModel.insertEntry(Action.VACATION) },
+                onClick = { viewModel.insertEntry(Action.VAC) },
                 modifier = Modifier.weight(1f)
             )
         }

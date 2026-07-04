@@ -19,12 +19,18 @@ class TimeTaggingViewModel(
 ) : ViewModel() {
 
     private val _startDateMillis = MutableStateFlow(
-        settings.getLong("start_date_millis", startOfMonthMillis())
+        settings.getLong("start_date_millis", defaultStartDateMillis()).let {
+            val minBound = parseDateToMillis("2000-01-01") ?: 0L
+            if (it < minBound) defaultStartDateMillis() else it
+        }
     )
     val startDateMillis: StateFlow<Long> = _startDateMillis.asStateFlow()
 
     private val _endDateMillis = MutableStateFlow(
-        settings.getLong("end_date_millis", endOfMonthMillis())
+        settings.getLong("end_date_millis", defaultEndDateMillis()).let {
+            val maxBound = parseDateToMillis("2100-01-01") ?: Long.MAX_VALUE
+            if (it > maxBound) defaultEndDateMillis() else it
+        }
     )
     val endDateMillis: StateFlow<Long> = _endDateMillis.asStateFlow()
 
@@ -104,7 +110,7 @@ class TimeTaggingViewModel(
                 .collect { todayEntries ->
                     _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
                     _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
-                    _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VACATION }
+                    _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
                 }
         }
     }
@@ -179,9 +185,17 @@ class TimeTaggingViewModel(
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
+            val normalizedAction = when (action.lowercase()) {
+                "oncl" -> Action.ONCL
+                "ill" -> Action.ILL
+                "vac", "vacation" -> Action.VAC
+                "check-in" -> Action.CHECK_IN
+                "check-out" -> Action.CHECK_OUT
+                else -> action
+            }
             // Truncate to second to maintain unified timestamp precision
             val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.insertEntry(action.lowercase(), truncatedTs)
+            databaseHelper.insertEntry(normalizedAction, truncatedTs)
         }
     }
 
@@ -193,9 +207,17 @@ class TimeTaggingViewModel(
 
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
+            val normalizedAction = when (action.lowercase()) {
+                "oncl" -> Action.ONCL
+                "ill" -> Action.ILL
+                "vac", "vacation" -> Action.VAC
+                "check-in" -> Action.CHECK_IN
+                "check-out" -> Action.CHECK_OUT
+                else -> action
+            }
             // Truncate to second
             val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.updateEntry(id, action.lowercase(), truncatedTs)
+            databaseHelper.updateEntry(id, normalizedAction, truncatedTs)
         }
     }
 
@@ -212,7 +234,7 @@ class TimeTaggingViewModel(
         var lastCheckIn: TimeEntry? = null
 
         for (entry in sorted) {
-            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VACATION) {
+            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VAC) {
                 sessionList.add(TimeSession(singleEntry = entry))
                 continue
             }
@@ -241,7 +263,7 @@ class TimeTaggingViewModel(
         // Update counts for the range
         _onclCount.value = result.count { it.button_id == Action.ONCL }
         _illCount.value = result.count { it.button_id == Action.ILL }
-        _vacationCount.value = result.count { it.button_id == Action.VACATION }
+        _vacationCount.value = result.count { it.button_id == Action.VAC }
 
         // Group into weeks
         _weekGroups.value = sessionList.asSequence()

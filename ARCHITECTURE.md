@@ -5,7 +5,7 @@
 shared/src/
 ├── commonMain/kotlin/de/wobilix/mytimetagging/
 │   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
-│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL, ILL, VACATION)
+│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL, ILL, VAC)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
 │   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, dates, actions, once-per-day guards
 │   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL/VACATION buttons with state logic
@@ -57,6 +57,7 @@ iosApp/iosApp/
 
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
+  - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `check-in`, `check-out`, `ILL`, `VAC`.
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
 - Blocking variants (`insertEntryBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
@@ -78,10 +79,10 @@ iosApp/iosApp/
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
-- **DataInput** — 5 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL, VACATION (once-per-day enable/disable)
-- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VACATION entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
+- **DataInput** — 5 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL, VAC (once-per-day enable/disable)
+- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
 - **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Duration column removed for space; edit/delete icons positioned left of the time values. Import button in top bar for JSON files.
-- **Settings** — Modal dialog with theme picker (Light/Dark/System) and start/end DatePicker for configuring the global date range. Default range is current month. End date is inclusive of the full day (23:59:59).
+- **Settings** — Modal dialog with theme picker (Light/Dark/System) and start/end DatePicker for configuring the global date range. Default range is the full year 2026 (Jan 1 to Dec 31). End date is inclusive of the full day (23:59:59).
 - **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
   - Filename: `timetagging_{startDate}_{endDate}.json`
   - Format: `{"action":"Check-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
@@ -112,23 +113,23 @@ iosApp/iosApp/
 - `getYear(millis: Long): Int`
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vacation/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vac/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
   - Static shortcuts: check-in, check-out, export
-  - ONCL/ILL/VACATION: once-per-day guard before insert
+  - ONCL/ILL/VAC: once-per-day guard before insert
 - **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
-  - Action types: checkIn, checkOut, oncl, ill, vacation, export
-  - ONCL/ILL/VACATION: once-per-day guard before insert
+  - Action types: checkIn, checkOut, oncl, ill, vac, export
+  - ONCL/ILL/VAC: once-per-day guard before insert
   - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
 - **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
-  - Examples: `./run check-in`, `./run oncl`, `./run vacation`, `./run export --from 2026-06-01 --to 2026-06-30`
-  - ONCL/ILL/VACATION: once-per-day guard before insert
+  - Examples: `./run check-in`, `./run oncl`, `./run vac`, `./run export --from 2026-06-01 --to 2026-06-30`
+  - ONCL/ILL/VAC: once-per-day guard before insert
 - Date params override the default month range for export; override persisted settings for other actions
 
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)
 - Check-out enabled: last was check-in
-- ONCL/ILL/VACATION: once per day only (enforced in UI + all automation paths via DB check)
-- Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL/VACATION entries excluded.
+- ONCL/ILL/VAC: once per day only (enforced in UI + all automation paths via DB check)
+- Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL/VAC entries excluded.
 - Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
@@ -149,7 +150,7 @@ iosApp/iosApp/
 ## Testing
 - **Framework**: `kotlin.test` + `kotlinx-coroutines-test` (UnconfinedTestDispatcher)
 - **Location**: `shared/src/jvmTest/kotlin/de/wobilix/mytimetagging/`
-- **Test helpers**: `createTestDatabaseHelper()` (in-memory SQLite), `createTestSettings()` (java.util.prefs)
+- **Test helpers**: `createTestDatabaseHelper()` (in-memory SQLite), `createTestSettings()` (MockSettings for isolation)
 - **Test classes**:
   - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis
   - `DatabaseHelperTest` — CRUD operations, range queries, blocking variants

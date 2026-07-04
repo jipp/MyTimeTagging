@@ -52,19 +52,31 @@ fun main(args: Array<String>) {
     if (fromMillis != null) settings.putLong("start_date_millis", fromMillis)
     if (toMillis != null) settings.putLong("end_date_millis", toMillis)
 
-    if (filteredArgs.isNotEmpty() && filteredArgs[0] in Action.all) {
-        if (filteredArgs[0] == Action.ONCL || filteredArgs[0] == Action.ILL) {
-            val todayStart = startOfTodayMillis()
-            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-            val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
-            if (todayEntries.any { it.button_id == filteredArgs[0] }) {
-                println("Error: ${filteredArgs[0]} already used today")
-                return
-            }
+    if (filteredArgs.isNotEmpty()) {
+        val actionInput = filteredArgs[0].lowercase()
+        val normalizedAction = when (actionInput) {
+            "oncl" -> Action.ONCL
+            "ill" -> Action.ILL
+            "vac", "vacation" -> Action.VAC
+            "check-in" -> Action.CHECK_IN
+            "check-out" -> Action.CHECK_OUT
+            else -> null
         }
-        dbHelper.insertEntryBlocking(filteredArgs[0], System.currentTimeMillis())
-        println("Inserted: ${filteredArgs[0]}")
-        return
+
+        if (normalizedAction != null) {
+            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
+                if (todayEntries.any { it.button_id == normalizedAction }) {
+                    println("Error: $normalizedAction already used today")
+                    return
+                }
+            }
+            dbHelper.insertEntryBlocking(normalizedAction, System.currentTimeMillis())
+            println("Inserted: $normalizedAction")
+            return
+        }
     }
 
     if (filteredArgs.isNotEmpty() && filteredArgs[0] == "export") {

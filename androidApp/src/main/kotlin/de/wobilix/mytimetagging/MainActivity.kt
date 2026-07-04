@@ -27,9 +27,18 @@ class MainActivity : ComponentActivity() {
             parseDateToMillis(toDate)?.let { settings.putLong("end_date_millis", it) }
         }
 
-        val action = intent.getStringExtra("action")
-        if (action in Action.all) {
-            if (action == Action.ONCL || action == Action.ILL || action == Action.VACATION) {
+        val rawAction = intent.getStringExtra("action")?.lowercase()
+        val action = when (rawAction) {
+            "oncl" -> Action.ONCL
+            "ill" -> Action.ILL
+            "vac", "vacation" -> Action.VAC
+            "check-in" -> Action.CHECK_IN
+            "check-out" -> Action.CHECK_OUT
+            else -> rawAction
+        }
+
+        if (action != null && action in Action.all) {
+            if (action == Action.ONCL || action == Action.ILL || action == Action.VAC) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
                 val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
@@ -39,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     return
                 }
             }
-            dbHelper.insertEntryBlocking(action!!, System.currentTimeMillis())
+            dbHelper.insertEntryBlocking(action, System.currentTimeMillis())
             Toast.makeText(this, "Erfolgreich gestempelt: $action", Toast.LENGTH_SHORT).show()
             finish()
             return

@@ -14,7 +14,7 @@
 "action_type_display" = "Aktion";
 "action_check_in" = "Check-In";
 "action_check_out" = "Check-Out";
-"action_oncl" = "ONCL";
+"action_oncl" = "Bereitschaft";
 "action_ill" = "Krank";
 "action_vacation" = "Urlaub";
 "action_export" = "Export";

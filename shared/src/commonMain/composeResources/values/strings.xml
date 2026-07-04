@@ -11,7 +11,7 @@
     <string name="export_cancelled">Export failed</string>
     <string name="action_check_in">check-in</string>
     <string name="action_check_out">check-out</string>
-    <string name="action_oncl">ONCL</string>
+    <string name="action_oncl">On-call</string>
     <string name="action_ill">Ill</string>
     <string name="action_vacation">Vacation</string>
     <string name="label_action">Action</string>

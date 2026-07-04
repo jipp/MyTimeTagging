@@ -259,7 +259,7 @@ fun getActionLabel(actionId: String): String {
         Action.CHECK_OUT -> stringResource(Res.string.action_check_out)
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
-        Action.VACATION -> stringResource(Res.string.action_vacation)
+        Action.VAC -> stringResource(Res.string.action_vacation)
         else -> actionId
     }
 }

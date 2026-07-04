@@ -6,9 +6,9 @@ import Foundation
 enum ActionType: String, AppEnum {
     case checkIn = "check-in"
     case checkOut = "check-out"
-    case oncl = "oncl"
-    case ill = "ill"
-    case vacation = "vacation"
+    case oncl = "ONCL"
+    case ill = "ILL"
+    case vac = "VAC"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
@@ -17,7 +17,7 @@ enum ActionType: String, AppEnum {
         .checkOut: DisplayRepresentation(title: "action_check_out"),
         .oncl: DisplayRepresentation(title: "action_oncl"),
         .ill: DisplayRepresentation(title: "action_ill"),
-        .vacation: DisplayRepresentation(title: "action_vacation"),
+        .vac: DisplayRepresentation(title: "action_vacation"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }
@@ -81,7 +81,7 @@ struct StampTimeIntent: AppIntent {
         }
 
         // ONCL/ILL/VACATION: enforce once per day
-        if action == .oncl || action == .ill || action == .vacation {
+        if action == .oncl || action == .ill || action == .vac {
             let todayStart = Platform_iosKt.startOfTodayMillis()
             let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
             let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
@@ -99,7 +99,7 @@ struct StampTimeIntent: AppIntent {
             case .checkOut: label = String(localized: "action_check_out")
             case .oncl: label = String(localized: "action_oncl")
             case .ill: label = String(localized: "action_ill")
-            case .vacation: label = String(localized: "action_vacation")
+            case .vac: label = String(localized: "action_vacation")
             case .export: label = String(localized: "action_export")
         }
 
