@@ -7,6 +7,6 @@ import de.wobilix.mytimetagging.db.TimeTaggingDatabase
 
 actual class DriverFactory(private val context: Context) {
     actual fun createDriver(): SqlDriver {
-        return AndroidSqliteDriver(TimeTaggingDatabase.Schema, context, "timetagging.db")
+        return AndroidSqliteDriver(TimeTaggingDatabase.Schema, context, "mytimetagging.db")
     }
 }

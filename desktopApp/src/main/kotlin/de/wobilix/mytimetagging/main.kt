@@ -84,9 +84,9 @@ fun main(args: Array<String>) {
         val end = toMillis ?: endOfMonthMillis()
         val entries = dbHelper.getEntriesInRangeBlocking(start, end)
         val json = buildJsonExport(entries)
-        val startDate = formatDate(start)
-        val endDate = formatDate(end)
-        val fileName = "timetagging_${startDate}_${endDate}.json"
+        val startDate = formatDateYYYYMMDD(start)
+        val endDate = formatDateYYYYMMDD(end)
+        val fileName = "mytimetagging_${startDate}_${endDate}.json"
         val folderPath = settings.getString("export_folder", "")
         val path = saveFileToExportFolder(fileName, json, folderPath)
         if (path != null) {

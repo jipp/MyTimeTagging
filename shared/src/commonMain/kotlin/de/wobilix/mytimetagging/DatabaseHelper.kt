@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlin.text.RegexOption
 
 class DatabaseHelper private constructor(private val database: TimeTaggingDatabase) {
     private val queries get() = database.timeEntryQueries
@@ -57,6 +58,30 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
                 queries.insert(action, timestamp)
             }
         }
+    }
+
+    suspend fun importJson(json: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
+        val entryRegex = Regex("""\{"action":"([^"]+)","timestamp":"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+        val toImport = entryRegex.findAll(json).mapNotNull { match ->
+            val action = match.groupValues[1].lowercase()
+            val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
+            ts?.let { action to (it / 1000) * 1000 }
+        }.distinct().toList()
+
+        if (toImport.isEmpty()) return 0
+
+        val minTs = toImport.minOf { it.second }
+        val maxTs = toImport.maxOf { it.second }
+
+        val existingSet = getEntriesInRange(minTs, maxTs).mapTo(mutableSetOf()) {
+            it.button_id.lowercase() to (it.timestamp / 1000) * 1000
+        }
+
+        val toInsert = toImport.filter { it !in existingSet }
+        if (toInsert.isNotEmpty()) {
+            bulkInsert(toInsert)
+        }
+        return toInsert.size
     }
 
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope

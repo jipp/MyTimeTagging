@@ -68,10 +68,10 @@ struct StampTimeIntent: AppIntent {
                 end = Platform_iosKt.endOfMonthMillis()
             }
             let entries = dbHelper.getEntriesInRangeBlocking(start: start, end: end)
-            let json = buildJsonExport(entries: entries)
-            let startDate = Platform_iosKt.formatDate(millis: start)
-            let endDate = Platform_iosKt.formatDate(millis: end)
-            let fileName = "timetagging_\(startDate)_\(endDate).json"
+            let json = ExportUtilsKt.buildJsonExport(entries: entries)
+            let startDate = Platform_iosKt.formatDateYYYYMMDD(millis: start)
+            let endDate = Platform_iosKt.formatDateYYYYMMDD(millis: end)
+            let fileName = "mytimetagging_\(startDate)_\(endDate).json"
             let folderPath = settings.getString(key: "export_folder", defaultValue: "")
             if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: json, folderPath: folderPath) {
                 return .result(value: String(format: String(localized: "result_exported"), path))
@@ -104,14 +104,6 @@ struct StampTimeIntent: AppIntent {
         }
 
         return .result(value: String(format: String(localized: "result_stamped"), label))
-    }
-
-    private func buildJsonExport(entries: [TimeEntry]) -> String {
-        let sorted = entries.sorted { $0.timestamp < $1.timestamp }
-        let items = sorted.map { entry in
-            "{\"action\":\"\(entry.button_id)\",\"timestamp\":\"\(Platform_iosKt.formatTimestamp(millis: entry.timestamp))\"}"
-        }.joined(separator: ",\n    ")
-        return "[\n    \(items)\n]"
     }
 }
 

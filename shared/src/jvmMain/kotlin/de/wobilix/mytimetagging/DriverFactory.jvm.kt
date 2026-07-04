@@ -9,7 +9,7 @@ actual class DriverFactory {
     actual fun createDriver(): SqlDriver {
         val appDir = File(System.getProperty("user.home"), ".mytimetagging")
         appDir.mkdirs()
-        val dbFile = File(appDir, "timetagging.db")
+        val dbFile = File(appDir, "mytimetagging.db")
         val dbExists = dbFile.exists()
         val driver = JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}")
         if (!dbExists) {

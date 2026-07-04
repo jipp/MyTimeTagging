@@ -181,7 +181,7 @@ fun App(deps: AppDependencies) {
                                         val json = buildJsonExport(entries)
                                         val startDate = formatDateYYYYMMDD(viewModel.startDateMillis.value)
                                         val endDate = formatDateYYYYMMDD(viewModel.endDateMillis.value)
-                                        val fileName = "timetagging_${startDate}_$endDate.json"
+                                        val fileName = "mytimetagging_${startDate}_$endDate.json"
                                         val path = saveFileToExportFolder(fileName, json, settingsViewModel.exportFolder.value)
                                         snackbarMessage = if (path != null) {
                                             getString(Res.string.export_success, path)
