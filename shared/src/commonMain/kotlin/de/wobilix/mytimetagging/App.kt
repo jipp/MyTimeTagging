@@ -158,6 +158,9 @@ fun App(deps: AppDependencies) {
                             }
                         },
                         actions = {
+                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData) {
+                                YearSelector(viewModel)
+                            }
                             if (currentScreen == Screen.EditData) {
                                 IconButton(onClick = { viewModel.requestAddDialog() }) {
                                     Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
@@ -177,10 +180,12 @@ fun App(deps: AppDependencies) {
                             if (currentScreen == Screen.ShowData) {
                                 IconButton(onClick = {
                                     scope.launch {
-                                        val entries = viewModel.getEntriesForExport()
+                                        val entries = viewModel.getAllEntriesForExport()
                                         val json = buildJsonExport(entries)
-                                        val startDate = formatDateYYYYMMDD(viewModel.startDateMillis.value)
-                                        val endDate = formatDateYYYYMMDD(viewModel.endDateMillis.value)
+                                        val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
+                                        val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
+                                        val startDate = formatDateYYYYMMDD(start)
+                                        val endDate = formatDateYYYYMMDD(end)
                                         val fileName = "mytimetagging_${startDate}_$endDate.json"
                                         val path = saveFileToExportFolder(fileName, json, settingsViewModel.exportFolder.value)
                                         snackbarMessage = if (path != null) {
@@ -210,7 +215,6 @@ fun App(deps: AppDependencies) {
 
                 if (showSettingsDialog) {
                     SettingsDialog(
-                        viewModel = viewModel,
                         settingsViewModel = settingsViewModel,
                         onDismiss = { showSettingsDialog = false }
                     )

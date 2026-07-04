@@ -17,16 +17,6 @@ class MainActivity : ComponentActivity() {
         val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
         val settings = Settings(applicationContext)
 
-        // Parse optional from/to date extras (format: yyyy-MM-dd)
-        val fromDate = intent.getStringExtra("from")
-        val toDate = intent.getStringExtra("to")
-        if (fromDate != null) {
-            parseDateToMillis(fromDate)?.let { settings.putLong("start_date_millis", it) }
-        }
-        if (toDate != null) {
-            parseDateToMillis(toDate)?.let { settings.putLong("end_date_millis", it) }
-        }
-
         val rawAction = intent.getStringExtra("action")?.lowercase()
         val action = when (rawAction) {
             "oncl" -> Action.ONCL
@@ -55,10 +45,8 @@ class MainActivity : ComponentActivity() {
         }
 
         if (action == "export") {
-            val fromParsed = fromDate?.let { parseDateToMillis(it) }
-            val toParsed = toDate?.let { parseDateToMillis(it) }
-            val start = fromParsed ?: startOfMonthMillis()
-            val end = toParsed ?: endOfMonthMillis()
+            val start = startOfMonthMillis()
+            val end = endOfMonthMillis()
             val entries = dbHelper.getEntriesInRangeBlocking(start, end)
             val json = buildJsonExport(entries)
             val startDate = formatDateYYYYMMDD(start)

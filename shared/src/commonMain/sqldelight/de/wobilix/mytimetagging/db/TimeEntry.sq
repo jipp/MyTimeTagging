@@ -23,3 +23,6 @@ UPDATE TimeEntry SET button_id = ?, timestamp = ? WHERE id = ?;
 
 selectByTimestampRange:
 SELECT * FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? ORDER BY timestamp DESC;
+
+selectDistinctYears:
+SELECT DISTINCT CAST(strftime('%Y', datetime(timestamp / 1000, 'unixepoch')) AS INTEGER) FROM TimeEntry ORDER BY 1 DESC;

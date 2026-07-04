@@ -50,7 +50,7 @@ The desktop app supports command-line actions:
 ./MyTimeTagging oncl
 ./MyTimeTagging ill
 ./MyTimeTagging vac
-./MyTimeTagging export --from 2026-06-01 --to 2026-06-30
+./MyTimeTagging export
 ```
 
 ONCL, ILL and VAC are limited to once per day — the CLI will print an error if already used today.
@@ -62,7 +62,7 @@ It also supports **JSON Import** via the GUI's "Edit Data" screen.
 The iOS app supports App Intents for automation with Shortcuts and Siri.
 - **Action Types**: Check In, Check Out, ONCL, Ill, Vac, Export.
 - **Once-per-day guard**: ONCL, ILL and VAC actions are rejected if already stamped today.
-- **Export**: Generates a JSON file of time entries for a given date range (defaults to current month).
+- **Export**: Generates a JSON file of time entries for the current month.
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
 
 ### Android Shortcuts
@@ -88,7 +88,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 
 The app includes a settings dialog (accessible from the navigation drawer) with:
 - **Theme**: Light, Dark, or System (follows device setting). Persisted across sessions.
-- **Date Range**: Start/end date pickers for filtering displayed entries and exports. Default range is the full year 2026.
+- **Export Folder**: Select a specific folder (like iCloud or Google Drive) to store and sync your JSON exports.
 
 ### Running tests
 

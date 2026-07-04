@@ -17,24 +17,14 @@ class TimeTaggingViewModel(
     private val settings: Settings,
 ) : ViewModel() {
 
-    private val _startDateMillis = MutableStateFlow(
-        settings.getLong("start_date_millis", defaultStartDateMillis()).let {
-            val minBound = parseDateToMillis("2000-01-01") ?: 0L
-            if (it < minBound) defaultStartDateMillis() else it
-        }
-    )
-    val startDateMillis: StateFlow<Long> = _startDateMillis.asStateFlow()
-
-    private val _endDateMillis = MutableStateFlow(
-        settings.getLong("end_date_millis", defaultEndDateMillis()).let {
-            val maxBound = parseDateToMillis("2100-01-01") ?: Long.MAX_VALUE
-            if (it > maxBound) defaultEndDateMillis() else it
-        }
-    )
-    val endDateMillis: StateFlow<Long> = _endDateMillis.asStateFlow()
-
     private val _entries = MutableStateFlow<List<TimeEntry>>(emptyList())
     val entries: StateFlow<List<TimeEntry>> = _entries.asStateFlow()
+
+    private val _availableYears = MutableStateFlow<List<Int>>(emptyList())
+    val availableYears: StateFlow<List<Int>> = _availableYears.asStateFlow()
+
+    private val _selectedYear = MutableStateFlow<Int?>(getYear(currentTimeMillis()))
+    val selectedYear: StateFlow<Int?> = _selectedYear.asStateFlow()
 
     private val _sessions = MutableStateFlow<List<TimeSession>>(emptyList())
     val sessions: StateFlow<List<TimeSession>> = _sessions.asStateFlow()
@@ -93,12 +83,33 @@ class TimeTaggingViewModel(
 
     private fun observeDatabase() {
         viewModelScope.launch {
-            combine(startDateMillis, endDateMillis) { start, end -> start to end }
-                .flatMapLatest { (start, end) ->
-                    databaseHelper.observeEntriesInRange(start, end)
-                }.collect { result ->
+            databaseHelper.observeDistinctYears().collect { years ->
+                val intYears = years.map { it.toInt() }
+                _availableYears.value = intYears
+                // If current selected year is not in available years and not null, 
+                // we might want to keep it or reset, but usually available years 
+                // will include the current year if there are entries.
+                // For now, just update the list.
+                if (_selectedYear.value == null && intYears.isNotEmpty()) {
+                    _selectedYear.value = intYears.first()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            selectedYear.collect { year ->
+                val start = if (year != null) {
+                    parseDateToMillis("$year-01-01") ?: 0L
+                } else 0L
+                
+                val end = if (year != null) {
+                    (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
+                } else Long.MAX_VALUE
+
+                databaseHelper.observeEntriesInRange(start, end).collect { result ->
                     updateEntriesState(result)
                 }
+            }
         }
 
         viewModelScope.launch {
@@ -124,16 +135,8 @@ class TimeTaggingViewModel(
         return databaseHelper.importJson(json, contextYear, contextMonth)
     }
 
-    fun setStartDate(millis: Long) {
-        _startDateMillis.value = millis
-        settings.putLong("start_date_millis", millis)
-    }
-
-    fun setEndDate(millis: Long) {
-        // Adjust to end of day (23:59:59) to ensure all entries of that day are included
-        val endOfDay = combineDateAndTime(millis, 23, 59) + 59999
-        _endDateMillis.value = endOfDay
-        settings.putLong("end_date_millis", endOfDay)
+    fun setSelectedYear(year: Int?) {
+        _selectedYear.value = year
     }
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
@@ -175,6 +178,8 @@ class TimeTaggingViewModel(
     }
 
     fun getEntriesForExport(): List<TimeEntry> = _entries.value
+
+    suspend fun getAllEntriesForExport(): List<TimeEntry> = databaseHelper.getAllEntries()
 
     private fun updateEntriesState(result: List<TimeEntry>) {
         _entries.value = result
@@ -231,8 +236,14 @@ class TimeTaggingViewModel(
     fun refreshEntries() {
         // This can be used for manual refresh if needed (e.g. external changes)
         viewModelScope.launch {
-            val start = _startDateMillis.value
-            val end = _endDateMillis.value
+            val year = _selectedYear.value
+            val start = if (year != null) {
+                parseDateToMillis("$year-01-01") ?: 0L
+            } else 0L
+
+            val end = if (year != null) {
+                (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
+            } else Long.MAX_VALUE
             updateEntriesState(databaseHelper.getEntriesInRange(start, end))
         }
     }

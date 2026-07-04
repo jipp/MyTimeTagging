@@ -30,12 +30,6 @@ struct StampTimeIntent: AppIntent {
     @Parameter(title: LocalizedStringResource("param_action"))
     var action: ActionType
 
-    @Parameter(title: LocalizedStringResource("param_from_date"), default: nil)
-    var fromDate: String?
-
-    @Parameter(title: LocalizedStringResource("param_to_date"), default: nil)
-    var toDate: String?
-
     static var parameterSummary: some ParameterSummary {
         Summary("Stemple \(\.$action)")
     }
@@ -45,28 +39,10 @@ struct StampTimeIntent: AppIntent {
         let settings = Settings()
         let now = Platform_iosKt.currentTimeMillis()
 
-        // Apply date overrides if provided
-        if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) {
-            settings.putLong(key: "start_date_millis", value: millis.int64Value)
-        }
-        if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) {
-            settings.putLong(key: "end_date_millis", value: millis.int64Value)
-        }
-
         if action == .export {
-            // Use provided dates, fall back to current month (1st to last day)
-            var start: Int64
-            var end: Int64
-            if let from = fromDate, let millis = Platform_iosKt.parseDateToMillis(formatted: from) {
-                start = millis.int64Value
-            } else {
-                start = Platform_iosKt.startOfMonthMillis()
-            }
-            if let to = toDate, let millis = Platform_iosKt.parseDateToMillis(formatted: to) {
-                end = millis.int64Value
-            } else {
-                end = Platform_iosKt.endOfMonthMillis()
-            }
+            // Fall back to current month (1st to last day)
+            let start = Platform_iosKt.startOfMonthMillis()
+            let end = Platform_iosKt.endOfMonthMillis()
             let entries = dbHelper.getEntriesInRangeBlocking(start: start, end: end)
             let json = ExportUtilsKt.buildJsonExport(entries: entries)
             let startDate = Platform_iosKt.formatDateYYYYMMDD(millis: start)

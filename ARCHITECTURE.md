@@ -11,7 +11,7 @@ shared/src/
 │   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL/VACATION buttons with state logic
 │   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
 │   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (icons on the left)
-│   ├── SettingsScreen.kt         # SettingsDialog (theme picker + date pickers), DatePickerField
+│   ├── SettingsScreen.kt         # SettingsDialog (theme picker), Export folder selection
 │   ├── SettingsViewModel.kt      # ThemeMode enum + persistence via getString/putString
 │   ├── CommonComponents.kt       # Shared UI components like SectionCard
 │   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking variants)
@@ -68,7 +68,7 @@ iosApp/iosApp/
 - Android: `SharedPreferences` ("mytimetagging_prefs"), constructor takes `Context`
 - JVM: `java.util.prefs.Preferences.userNodeForPackage`
 - iOS: `NSUserDefaults.standardUserDefaults`
-- Keys: `start_date_millis`, `end_date_millis`, `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`
+- Keys: `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`, `export_folder`
 
 ### Navigation
 - `enum Screen { DataInput, ShowData, EditData }`
@@ -82,11 +82,11 @@ iosApp/iosApp/
 - **DataInput** — 5 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL, VAC (once-per-day enable/disable)
 - **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
 - **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Duration column removed for space; edit/delete icons positioned left of the time values. Import button in top bar for JSON files.
-- **Settings** — Modal dialog with theme picker (Light/Dark/System) and start/end DatePicker for configuring the global date range. Default range is the full year 2026 (Jan 1 to Dec 31). End date is inclusive of the full day (23:59:59).
-- **Export** — Top bar action on ShowData screen, exports currently displayed entries as JSON to platform export folder
-  - Filename: `timetagging_{startDate}_{endDate}.json`
+- **Settings** — Modal dialog with theme picker (Light/Dark/System) and export folder selection.
+- **Export** — Top bar action on ShowData screen, exports the whole database as JSON to platform export folder
+  - Filename: `mytimetagging_{startDate}_{endDate}.json`
   - Format: `{"action":"Check-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
-  - Default date range for CLI/shortcuts: current month (1st 00:00:00 to last day 23:59:59) when no dates provided
+  - Automation (CLI/Shortcuts): Exports current month (1st 00:00:00 to last day 23:59:59)
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`
   - iOS: `Documents/MyTimeTagging/`
@@ -113,17 +113,17 @@ iosApp/iosApp/
 - `getYear(millis: Long): Int`
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vac/export), `from` (yyyy-MM-dd), `to` (yyyy-MM-dd)
+- **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vac/export)
   - Static shortcuts: check-in, check-out, export
   - ONCL/ILL/VAC: once-per-day guard before insert
-- **iOS**: `StampTimeIntent` (AppIntents) with action, fromDate, toDate parameters
+- **iOS**: `StampTimeIntent` (AppIntents) with action parameter
   - Action types: checkIn, checkOut, oncl, ill, vac, export
   - ONCL/ILL/VAC: once-per-day guard before insert
   - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
-- **Desktop**: CLI args: `[action] [--from yyyy-MM-dd] [--to yyyy-MM-dd]`
-  - Examples: `./run check-in`, `./run oncl`, `./run vac`, `./run export --from 2026-06-01 --to 2026-06-30`
+- **Desktop**: CLI args: `[action]`
+  - Examples: `./run check-in`, `./run oncl`, `./run vac`, `./run export`
   - ONCL/ILL/VAC: once-per-day guard before insert
-- Date params override the default month range for export; override persisted settings for other actions
+- Automation export always uses current month.
 
 ### Business Rules
 - Check-in enabled: no prior action OR last was check-out (in range)

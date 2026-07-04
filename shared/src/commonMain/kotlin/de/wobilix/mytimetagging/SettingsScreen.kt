@@ -16,12 +16,9 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDialog(
-    viewModel: TimeTaggingViewModel,
     settingsViewModel: SettingsViewModel,
     onDismiss: () -> Unit
 ) {
-    val startMillis by viewModel.startDateMillis.collectAsState()
-    val endMillis by viewModel.endDateMillis.collectAsState()
     val currentTheme by settingsViewModel.themeMode.collectAsState()
     val exportFolder by settingsViewModel.exportFolder.collectAsState()
     val displayFolder = remember(exportFolder) {
@@ -80,22 +77,6 @@ fun SettingsDialog(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-
-                HorizontalDivider()
-
-                // Date range settings
-                DatePickerField(
-                    label = stringResource(Res.string.label_start_date),
-                    initialMillis = startMillis,
-                    modifier = Modifier.fillMaxWidth(),
-                    onDateSelected = { viewModel.setStartDate(it) }
-                )
-                DatePickerField(
-                    label = stringResource(Res.string.label_end_date),
-                    initialMillis = endMillis,
-                    modifier = Modifier.fillMaxWidth(),
-                    onDateSelected = { viewModel.setEndDate(it) }
-                )
             }
         },
         confirmButton = {
@@ -142,48 +123,6 @@ private fun ThemeDropdown(
                     onClick = { onThemeChanged(mode); expanded = false }
                 )
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DatePickerField(
-    label: String,
-    initialMillis: Long,
-    modifier: Modifier = Modifier,
-    onDateSelected: (Long) -> Unit
-) {
-    var showDialog by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-
-    OutlinedTextField(
-        value = formatDate(initialMillis),
-        onValueChange = {},
-        label = { Text(label) },
-        readOnly = true,
-        modifier = modifier,
-        trailingIcon = {
-            IconButton(onClick = { showDialog = true }) {
-                Text("📅")
-            }
-        }
-    )
-
-    if (showDialog) {
-        DatePickerDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { onDateSelected(it) }
-                    showDialog = false
-                }) { Text(stringResource(Res.string.button_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(Res.string.button_cancel)) }
-            }
-        ) {
-            DatePicker(state = datePickerState)
         }
     }
 }

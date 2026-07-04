@@ -7,53 +7,8 @@ fun main(args: Array<String>) {
     val dbHelper = DatabaseHelper(DriverFactory())
     val settings = Settings()
 
-    // Parse --from and --to args (format: yyyy-MM-dd)
-    var fromMillis: Long? = null
-    var toMillis: Long? = null
-    val filteredArgs = mutableListOf<String>()
-
-    var i = 0
-    while (i < args.size) {
-        when (args[i]) {
-            "--from" -> {
-                if (i + 1 < args.size) {
-                    fromMillis = parseDateToMillis(args[i + 1])
-                    if (fromMillis == null) {
-                        println("Error: invalid date format for --from: ${args[i + 1]} (expected yyyy-MM-dd)")
-                        return
-                    }
-                    i += 2
-                } else {
-                    println("Error: --from requires a date value (yyyy-MM-dd)")
-                    return
-                }
-            }
-            "--to" -> {
-                if (i + 1 < args.size) {
-                    toMillis = parseDateToMillis(args[i + 1])
-                    if (toMillis == null) {
-                        println("Error: invalid date format for --to: ${args[i + 1]} (expected yyyy-MM-dd)")
-                        return
-                    }
-                    i += 2
-                } else {
-                    println("Error: --to requires a date value (yyyy-MM-dd)")
-                    return
-                }
-            }
-            else -> {
-                filteredArgs.add(args[i])
-                i++
-            }
-        }
-    }
-
-    // Apply date overrides to settings if provided
-    if (fromMillis != null) settings.putLong("start_date_millis", fromMillis)
-    if (toMillis != null) settings.putLong("end_date_millis", toMillis)
-
-    if (filteredArgs.isNotEmpty()) {
-        val actionInput = filteredArgs[0].lowercase()
+    if (args.isNotEmpty()) {
+        val actionInput = args[0].lowercase()
         val normalizedAction = when (actionInput) {
             "oncl" -> Action.ONCL
             "ill" -> Action.ILL
@@ -79,9 +34,9 @@ fun main(args: Array<String>) {
         }
     }
 
-    if (filteredArgs.isNotEmpty() && filteredArgs[0] == "export") {
-        val start = fromMillis ?: startOfMonthMillis()
-        val end = toMillis ?: endOfMonthMillis()
+    if (args.isNotEmpty() && args[0] == "export") {
+        val start = startOfMonthMillis()
+        val end = endOfMonthMillis()
         val entries = dbHelper.getEntriesInRangeBlocking(start, end)
         val json = buildJsonExport(entries)
         val startDate = formatDateYYYYMMDD(start)
