@@ -168,30 +168,35 @@ fun App(deps: AppDependencies) {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(Res.string.app_name)) },
+                        title = {
+                            Text(
+                                stringResource(Res.string.app_name),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Default.Menu, contentDescription = stringResource(Res.string.nav_data_input))
                             }
                         },
                         actions = {
-                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics) {
-                                YearSelector(viewModel)
-                            }
                             if (currentScreen == Screen.EditData) {
-                                IconButton(onClick = { viewModel.requestAddDialog() }) {
-                                    Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
-                                }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        val fileData = pickFileAndReadContent()
-                                        if (fileData != null) {
-                                            val count = viewModel.importEntries(fileData.content, fileData.name)
-                                            snackbarMessage = getString(Res.string.import_success, count)
-                                        }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { viewModel.requestAddDialog() }) {
+                                        Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
                                     }
-                                }) {
-                                    Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
+                                    IconButton(onClick = {
+                                        scope.launch {
+                                            val fileData = pickFileAndReadContent()
+                                            if (fileData != null) {
+                                                val count = viewModel.importEntries(fileData.content, fileData.name)
+                                                snackbarMessage = getString(Res.string.import_success, count)
+                                            }
+                                        }
+                                    }) {
+                                        Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
+                                    }
                                 }
                             }
                             if (currentScreen == Screen.ShowData) {
@@ -214,6 +219,9 @@ fun App(deps: AppDependencies) {
                                 }) {
                                     Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
                                 }
+                            }
+                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics) {
+                                YearSelector(viewModel)
                             }
                         }
                     )

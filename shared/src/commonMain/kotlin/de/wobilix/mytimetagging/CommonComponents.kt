@@ -1,10 +1,12 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
@@ -19,9 +21,22 @@ fun YearSelector(viewModel: TimeTaggingViewModel) {
     if (availableYears.isEmpty()) return
 
     Box {
-        TextButton(onClick = { expanded = true }) {
-            Text(selectedYear?.toString() ?: stringResource(Res.string.label_year_all))
-            Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.label_year_all))
+        Row(
+            modifier = Modifier
+                .clickable { expanded = true }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                selectedYear?.toString() ?: stringResource(Res.string.label_year_all),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Icon(
+                Icons.Default.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(

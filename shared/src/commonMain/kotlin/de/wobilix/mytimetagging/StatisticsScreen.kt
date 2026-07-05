@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -68,10 +69,10 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    StatChip(stringResource(Res.string.stats_work_days), totalWorkDays.toString())
-                    StatChip(stringResource(Res.string.action_oncl), totalOncl.toString())
-                    StatChip(stringResource(Res.string.action_ill), totalIll.toString())
-                    StatChip(stringResource(Res.string.action_vacation), totalVac.toString())
+                    StatChip("d", totalWorkDays.toString())
+                    StatChip(Action.ONCL, totalOncl.toString())
+                    StatChip(Action.ILL, totalIll.toString())
+                    StatChip(Action.VAC, totalVac.toString())
                 }
             }
         }
@@ -84,13 +85,14 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
         } else {
             // Column headers
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text(stringResource(Res.string.stats_month), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.5f))
-                Text(stringResource(Res.string.stats_hours), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(stringResource(Res.string.stats_avg), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(stringResource(Res.string.stats_days), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.7f))
-                Text(stringResource(Res.string.action_oncl), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.6f))
-                Text(stringResource(Res.string.action_ill), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.5f))
-                Text(stringResource(Res.string.action_vacation), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.6f))
+                val headerStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.stats_month), style = headerStyle, modifier = Modifier.weight(1.2f), maxLines = 1, softWrap = false)
+                Text("h", style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text("Ø", style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text("d", style = headerStyle, modifier = Modifier.weight(0.5f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(Action.ONCL, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(Action.ILL, style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(Action.VAC, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
             }
             HorizontalDivider()
 
@@ -103,37 +105,43 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                         Text(
                             formatMonthYear(stats.month, stats.year),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1.5f)
+                            modifier = Modifier.weight(1.2f)
                         )
                         Text(
                             formatDuration(stats.totalMillis),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.9f),
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay) else "-",
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(0.9f),
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             stats.workDays.toString(),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.7f)
+                            modifier = Modifier.weight(0.5f),
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             stats.onclCount.toString(),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.6f)
+                            modifier = Modifier.weight(0.8f),
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             stats.illCount.toString(),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.5f)
+                            modifier = Modifier.weight(0.7f),
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             stats.vacCount.toString(),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.6f)
+                            modifier = Modifier.weight(0.8f),
+                            textAlign = TextAlign.Center
                         )
                     }
                     HorizontalDivider()
