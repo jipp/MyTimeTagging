@@ -2,6 +2,9 @@ package de.wobilix.mytimetagging
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import mytimetagging.shared.generated.resources.Res
+import mytimetagging.shared.generated.resources.app_icon
+import org.jetbrains.compose.resources.painterResource
 
 fun main(args: Array<String>) {
     val dbHelper = DatabaseHelper(DriverFactory())
@@ -57,6 +60,7 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = ::exitApplication,
             title = "MyTimeTagging",
+            icon = painterResource(Res.drawable.app_icon)
         ) {
             App(deps)
         }

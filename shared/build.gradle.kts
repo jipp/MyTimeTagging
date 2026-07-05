@@ -19,10 +19,11 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
+    iosArm64()
+    iosSimulatorArm64()
+
+    val appleTargets = listOf(iosArm64(), iosSimulatorArm64())
+    appleTargets.forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = false
