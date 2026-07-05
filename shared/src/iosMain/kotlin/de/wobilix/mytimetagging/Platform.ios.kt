@@ -376,3 +376,9 @@ actual fun getYear(millis: Long): Int {
     val calendar = NSCalendar.currentCalendar
     return calendar.component(NSCalendarUnitYear, fromDate = date).toInt()
 }
+
+actual fun getMonth(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    return calendar.component(NSCalendarUnitMonth, fromDate = date).toInt()
+}

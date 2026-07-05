@@ -1,0 +1,192 @@
+package de.wobilix.mytimetagging
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import mytimetagging.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+data class MonthStats(
+    val year: Int,
+    val month: Int,
+    val totalMillis: Long,
+    val workDays: Int,
+    val onclCount: Int,
+    val illCount: Int,
+    val vacCount: Int
+) {
+    val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
+}
+
+@Composable
+fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
+    val entries by viewModel.entries.collectAsState()
+    val sessions by viewModel.sessions.collectAsState()
+
+    val monthStats = remember(entries, sessions) {
+        computeMonthlyStats(entries, sessions)
+    }
+
+    val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
+    val totalWorkDays = remember(monthStats) { monthStats.sumOf { it.workDays } }
+    val totalOncl = remember(entries) { entries.count { it.button_id == Action.ONCL } }
+    val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
+    val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
+
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        // Overall summary card
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    stringResource(Res.string.stats_overview),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(stringResource(Res.string.stats_total_hours), style = MaterialTheme.typography.labelSmall)
+                        Text(formatDuration(totalMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(stringResource(Res.string.stats_avg_per_day), style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays) else "-",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    StatChip(stringResource(Res.string.stats_work_days), totalWorkDays.toString())
+                    StatChip(stringResource(Res.string.action_oncl), totalOncl.toString())
+                    StatChip(stringResource(Res.string.action_ill), totalIll.toString())
+                    StatChip(stringResource(Res.string.action_vacation), totalVac.toString())
+                }
+            }
+        }
+
+        // Monthly breakdown
+        if (monthStats.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(stringResource(Res.string.stats_no_data), style = MaterialTheme.typography.bodyLarge)
+            }
+        } else {
+            // Column headers
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(stringResource(Res.string.stats_month), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.5f))
+                Text(stringResource(Res.string.stats_hours), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.stats_avg), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.stats_days), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.7f))
+                Text(stringResource(Res.string.action_oncl), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.6f))
+                Text(stringResource(Res.string.action_ill), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.5f))
+                Text(stringResource(Res.string.action_vacation), fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.6f))
+            }
+            HorizontalDivider()
+
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                items(monthStats, key = { "${it.year}-${it.month}" }) { stats ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            formatMonthYear(stats.month, stats.year),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1.5f)
+                        )
+                        Text(
+                            formatDuration(stats.totalMillis),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay) else "-",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            stats.workDays.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.7f)
+                        )
+                        Text(
+                            stats.onclCount.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.6f)
+                        )
+                        Text(
+                            stats.illCount.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.5f)
+                        )
+                        Text(
+                            stats.vacCount.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.6f)
+                        )
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatChip(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+private fun computeMonthlyStats(
+    entries: List<de.wobilix.mytimetagging.db.TimeEntry>,
+    sessions: List<TimeSession>
+): List<MonthStats> {
+    // Group sessions by year-month
+    val sessionsByMonth = sessions.groupBy { Pair(getYear(it.timestamp), getMonth(it.timestamp)) }
+    // Group entries by year-month for ONCL/ILL/VAC counts
+    val entriesByMonth = entries.groupBy { Pair(getYear(it.timestamp), getMonth(it.timestamp)) }
+
+    val allMonths = (sessionsByMonth.keys + entriesByMonth.keys).distinct().sortedByDescending { it.first * 100 + it.second }
+
+    return allMonths.map { (year, month) ->
+        val monthSessions = sessionsByMonth[Pair(year, month)] ?: emptyList()
+        val monthEntries = entriesByMonth[Pair(year, month)] ?: emptyList()
+
+        val totalMillis = monthSessions.sumOf { it.durationMillis }
+        val workDays = monthSessions
+            .filter { it.checkIn != null && it.checkOut != null }
+            .map { formatDate(it.timestamp) }
+            .toSet()
+            .size
+        val onclCount = monthEntries.count { it.button_id == Action.ONCL }
+        val illCount = monthEntries.count { it.button_id == Action.ILL }
+        val vacCount = monthEntries.count { it.button_id == Action.VAC }
+
+        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount)
+    }
+}
+
+private fun formatMonthYear(month: Int, year: Int): String {
+    val millis = parseDateToMillis("$year-${month.toString().padStart(2, '0')}-15")
+    return if (millis != null) {
+        // formatDate gives localized date, extract month abbreviation would be complex
+        // Use simple universal format: MM/YYYY
+        "${month.toString().padStart(2, '0')}/$year"
+    } else {
+        "$month/$year"
+    }
+}

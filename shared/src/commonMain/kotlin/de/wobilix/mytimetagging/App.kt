@@ -24,13 +24,16 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-enum class Screen { DataInput, ShowData, EditData }
+enum class Screen { DataInput, ShowData, EditData, Statistics }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(deps: AppDependencies) {
     val viewModel = viewModel { TimeTaggingViewModel(deps.databaseHelper, deps.settings) }
     val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
+    val feedbackViewModel = viewModel {
+        FeedbackViewModel(FeedbackRepository(FeedbackViewModel.createHttpClient()))
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshEntries()
@@ -126,6 +129,13 @@ fun App(deps: AppDependencies) {
                             onClick = { currentScreen = Screen.EditData; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
+                        NavigationDrawerItem(
+                            icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                            label = { Text(stringResource(Res.string.nav_statistics)) },
+                            selected = currentScreen == Screen.Statistics,
+                            onClick = { currentScreen = Screen.Statistics; scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -143,6 +153,13 @@ fun App(deps: AppDependencies) {
                             onClick = { showInfoDialog = true; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
+                        NavigationDrawerItem(
+                            icon = { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null) },
+                            label = { Text(stringResource(Res.string.nav_feedback)) },
+                            selected = false,
+                            onClick = { feedbackViewModel.open(); scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -154,11 +171,11 @@ fun App(deps: AppDependencies) {
                         title = { Text(stringResource(Res.string.app_name)) },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(Icons.Default.Menu, contentDescription = null)
+                                Icon(Icons.Default.Menu, contentDescription = stringResource(Res.string.nav_data_input))
                             }
                         },
                         actions = {
-                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData) {
+                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics) {
                                 YearSelector(viewModel)
                             }
                             if (currentScreen == Screen.EditData) {
@@ -180,7 +197,7 @@ fun App(deps: AppDependencies) {
                             if (currentScreen == Screen.ShowData) {
                                 IconButton(onClick = {
                                     scope.launch {
-                                        val entries = viewModel.getAllEntriesForExport()
+                                        val entries = viewModel.getEntriesForExport()
                                         val json = buildJsonExport(entries)
                                         val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
                                         val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
@@ -209,6 +226,7 @@ fun App(deps: AppDependencies) {
                             Screen.DataInput -> DataInputScreen(viewModel)
                             Screen.ShowData -> DataShowScreen(viewModel)
                             Screen.EditData -> EditDataScreen(viewModel)
+                            Screen.Statistics -> StatisticsScreen(viewModel)
                         }
                     }
                 }
@@ -223,6 +241,18 @@ fun App(deps: AppDependencies) {
                 if (showInfoDialog) {
                     InfoDialog(
                         onDismiss = { showInfoDialog = false }
+                    )
+                }
+
+                if (feedbackViewModel.showDialog) {
+                    FeedbackDialog(
+                        isLoading = feedbackViewModel.isLoading,
+                        isSuccess = feedbackViewModel.isSuccess,
+                        errorMessage = feedbackViewModel.error,
+                        onSubmit = { category, email, description, includeDeviceInfo ->
+                            feedbackViewModel.submit(category, email, description, includeDeviceInfo)
+                        },
+                        onDismiss = { feedbackViewModel.dismiss() }
                     )
                 }
             }

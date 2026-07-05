@@ -83,12 +83,31 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Smart Week Grouping**: Entries are grouped by week. By default, only the most recent week is expanded, while older weeks are collapsed to keep the view clean.
 - **Persistent Layout**: Manual changes to which weeks are expanded/collapsed are remembered and restored when the app restarts.
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
+- **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
+- **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month.
+- **Feedback**: Send feedback (bug reports, feature requests) directly from the app via the navigation drawer. Submissions are created as GitHub Issues.
+- **Accessibility**: All interactive icons have content descriptions for screen readers.
 
 ### Settings
 
 The app includes a settings dialog (accessible from the navigation drawer) with:
 - **Theme**: Light, Dark, or System (follows device setting). Persisted across sessions.
 - **Export Folder**: Select a specific folder (like iCloud or Google Drive) to store and sync your JSON exports.
+
+### Data Import
+
+The app supports JSON import via the "Edit Data" screen (upload icon in top bar). The import format matches the export format:
+```json
+[
+    {"action": "check-in", "timestamp": "14.07.2026, 09:00"},
+    {"action": "check-out", "timestamp": "14.07.2026, 17:30"}
+]
+```
+
+A Python conversion tool is available at `tools/convert_import.py` to merge legacy `YYYYMM.txt` files into a single importable JSON:
+```bash
+python tools/convert_import.py <folder_with_YYYYMM_files> [output_file]
+```
 
 ### Running tests
 

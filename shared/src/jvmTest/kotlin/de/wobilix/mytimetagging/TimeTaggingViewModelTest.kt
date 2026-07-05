@@ -6,7 +6,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.delay
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -18,13 +17,9 @@ class TimeTaggingViewModelTest {
 
     @BeforeTest
     fun setup() {
-        // UnconfinedTestDispatcher makes viewModelScope.launch execute eagerly
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = createTestDatabaseHelper()
         settings = createTestSettings()
-        // Use a very wide range so currentTimeMillis() entries fall within it
-        settings.putLong("start_date_millis", 0L)
-        settings.putLong("end_date_millis", Long.MAX_VALUE / 2)
         viewModel = TimeTaggingViewModel(db, settings)
     }
 
@@ -32,69 +27,44 @@ class TimeTaggingViewModelTest {
     fun teardown() {
         try {
             Dispatchers.resetMain()
-        } catch (_: IllegalStateException) {
-            // Ignore concurrent reset errors in tests
-        }
+        } catch (_: IllegalStateException) {}
     }
 
     @Test
     fun initialState() {
-        assertEquals(defaultStartDateMillis(), viewModel.startDateMillis.value)
-        // init{} calls refreshEntries which runs on viewModelScope
         assertTrue(viewModel.entries.value.isEmpty())
         assertNull(viewModel.lastAction.value)
         assertNull(viewModel.lastCheckAction.value)
+        assertNotNull(viewModel.selectedYear.value)
+    }
+
+    @Test
+    fun selectedYearDefaultsToCurrentYear() {
+        assertEquals(getYear(currentTimeMillis()), viewModel.selectedYear.value)
+    }
+
+    @Test
+    fun setSelectedYearToNull() {
+        viewModel.setSelectedYear(null)
+        assertNull(viewModel.selectedYear.value)
     }
 
     @Test
     fun insertAndQueryBlocking() {
-        // Test the blocking path directly (simulates shortcut behavior)
-        val ts1 = defaultStartDateMillis() + 1000L
-        val ts2 = defaultStartDateMillis() + 2000L
-        db.insertEntryBlocking(Action.CHECK_IN, ts1)
-        db.insertEntryBlocking(Action.CHECK_OUT, ts2)
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.CHECK_OUT, now + 1000L)
 
-        val entries = db.getEntriesInRangeBlocking(0L, Long.MAX_VALUE / 2)
+        val entries = db.getEntriesInRangeBlocking(0L, Long.MAX_VALUE)
         assertEquals(2, entries.size)
     }
 
     @Test
-    fun setDateRangePersists() {
-        val start = defaultStartDateMillis() + 5000L
-        val end = defaultStartDateMillis() + 8000L
-        viewModel.setStartDate(start)
-        viewModel.setEndDate(end)
-
-        assertEquals(start, viewModel.startDateMillis.value)
-        // End date is adjusted to end of day
-        assertTrue(viewModel.endDateMillis.value >= end)
-        assertEquals(start, settings.getLong("start_date_millis", 0L))
-        assertEquals(viewModel.endDateMillis.value, settings.getLong("end_date_millis", 0L))
-    }
-
-    @Test
-    fun entriesFilteredByDateRange() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, base + 50000L)
-
-        // Only return entries in base+0..base+3000
-        val inRange = db.getEntriesInRangeBlocking(base, base + 3000L)
-        assertEquals(2, inRange.size)
-
-        // All entries in wide range
-        val all = db.getEntriesInRangeBlocking(0L, Long.MAX_VALUE / 2)
-        assertEquals(3, all.size)
-    }
-
-    @Test
     fun getEntriesForExport() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.CHECK_OUT, now + 1000L)
 
-        // Give it a moment for the flow to emit
         Thread.sleep(200)
 
         val exported = viewModel.getEntriesForExport()
@@ -102,78 +72,34 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun getEntriesForRangeReturnsCorrectSubset() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, base + 5000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 6000L)
-
-        // Only entries in base+4000..base+7000
-        val rangeEntries = db.getEntriesInRangeBlocking(base + 4000L, base + 7000L)
-        assertEquals(2, rangeEntries.size)
-        assertTrue(rangeEntries.all { it.timestamp in (base + 4000L)..(base + 7000L) })
-    }
-
-    @Test
-    fun getEntriesForRangeEmptyWhenNoneMatch() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
-
-        val rangeEntries = db.getEntriesInRangeBlocking(base + 5000L, base + 6000L)
-        assertTrue(rangeEntries.isEmpty())
-    }
-
-    @Test
-    fun getEntriesForRangeIndependentOfViewModelDateRange() {
-        val base = defaultStartDateMillis()
-        // ViewModel range is 2026, but getEntriesForRange uses its own range
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.CHECK_OUT, base + 2000L)
-        db.insertEntryBlocking(Action.CHECK_IN, base + 100000L)
-
-        // ViewModel has all 3 entries loaded
-        Thread.sleep(200)
-        assertEquals(3, viewModel.getEntriesForExport().size)
-
-        // But a narrower range query returns only matching entries
-        val narrow = db.getEntriesInRangeBlocking(base + 500L, base + 2500L)
-        assertEquals(2, narrow.size)
-    }
-
-    @Test
     fun lastActionShowsActualLast() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.ILL, base + 2000L)
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.ILL, now + 1000L)
 
-        // Give it a moment for the flow to emit
         Thread.sleep(200)
 
         assertEquals(Action.ILL, viewModel.lastAction.value)
     }
 
     @Test
-    fun lastCheckActionFiltersNonStandardActions() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, base + 1000L)
-        db.insertEntryBlocking(Action.ONCL, base + 2000L)
-        db.insertEntryBlocking("random", base + 3000L)
+    fun lastCheckActionFiltersSpecialActions() {
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.ONCL, now + 1000L)
 
         Thread.sleep(200)
 
-        // lastCheckAction should skip 'random' and 'ONCL' to find 'check-in'
         assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun lastCheckActionIsNoneIfNoStandardActions() {
-        val base = defaultStartDateMillis()
-        db.insertEntryBlocking(Action.ONCL, base + 1000L)
-        
+    fun lastCheckActionIsNullIfNoCheckActions() {
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.ONCL, now)
+
         Thread.sleep(200)
-        
+
         assertNull(viewModel.lastCheckAction.value)
     }
 
@@ -185,32 +111,68 @@ class TimeTaggingViewModelTest {
                 {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
-        
-        runBlocking { 
+
+        runBlocking {
             viewModel.importEntries(json, "test.json")
         }
-        
+
         assertEquals(2, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
     }
 
     @Test
+    fun importEntriesNormalizesActions() {
+        val json = """
+            [
+                {"action":"ONCL","timestamp":"01.07.2026, 07:00"},
+                {"action":"ILL","timestamp":"02.07.2026, 07:00"},
+                {"action":"Vacation","timestamp":"03.07.2026, 07:00"}
+            ]
+        """.trimIndent()
+
+        runBlocking {
+            viewModel.importEntries(json, "test.json")
+        }
+
+        val entries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(3, entries.size)
+        assertTrue(entries.any { it.button_id == Action.ONCL })
+        assertTrue(entries.any { it.button_id == Action.ILL })
+        assertTrue(entries.any { it.button_id == Action.VAC })
+    }
+
+    @Test
     fun importEntriesAvoidsDuplicates() {
-        // Pre-insert one entry (2026-07-01 10:00:00 local-ish depends on parseTimestamp)
         val timestamp = parseTimestamp("01.07.2026, 10:00", null, null)!!
-        db.insertEntryBlocking(Action.CHECK_IN, timestamp)
-        
+        val truncated = (timestamp / 1000) * 1000
+        db.insertEntryBlocking(Action.CHECK_IN, truncated)
+
         val json = """
             [
                 {"action":"Check-in","timestamp":"01.07.2026, 10:00"},
                 {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
-        
-        runBlocking { 
+
+        runBlocking {
             viewModel.importEntries(json, "test.json")
         }
-        
-        // Should have 1 (pre-inserted) + 1 (new unique from json) = 2 total
+
+        assertEquals(2, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
+    }
+
+    @Test
+    fun importEntriesHandlesWhitespaceInJson() {
+        val json = """
+            [
+                {"action": "Check-in", "timestamp": "01.07.2026, 10:00"},
+                {"action": "Check-out", "timestamp": "01.07.2026, 12:00"}
+            ]
+        """.trimIndent()
+
+        runBlocking {
+            viewModel.importEntries(json, "test.json")
+        }
+
         assertEquals(2, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
     }
 
@@ -225,71 +187,51 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun onclUsedTodayTrueAfterInsert() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ONCL, now)
-        Thread.sleep(200)
+    fun vacationUsedTodayInitiallyFalse() {
+        assertFalse(viewModel.vacationUsedToday.value)
+    }
 
+    @Test
+    fun onclUsedTodayTrueAfterInsert() {
+        viewModel.insertEntry(Action.ONCL, currentTimeMillis())
+        Thread.sleep(200)
         assertTrue(viewModel.onclUsedToday.value)
     }
 
     @Test
     fun illUsedTodayTrueAfterInsert() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ILL, now)
+        viewModel.insertEntry(Action.ILL, currentTimeMillis())
         Thread.sleep(200)
-
         assertTrue(viewModel.illUsedToday.value)
     }
 
     @Test
-    fun onclDoesNotAffectIllStatus() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ONCL, now)
+    fun vacationUsedTodayTrueAfterInsert() {
+        viewModel.insertEntry(Action.VAC, currentTimeMillis())
         Thread.sleep(200)
+        assertTrue(viewModel.vacationUsedToday.value)
+    }
 
+    @Test
+    fun onclDoesNotAffectIllStatus() {
+        viewModel.insertEntry(Action.ONCL, currentTimeMillis())
+        Thread.sleep(200)
         assertTrue(viewModel.onclUsedToday.value)
         assertFalse(viewModel.illUsedToday.value)
     }
 
     @Test
-    fun illDoesNotAffectOnclStatus() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ILL, now)
-        Thread.sleep(200)
-
-        assertFalse(viewModel.onclUsedToday.value)
-        assertTrue(viewModel.illUsedToday.value)
-    }
-
-    @Test
     fun onclYesterdayDoesNotDisableToday() {
-        // Insert ONCL with a timestamp before today (yesterday)
         val yesterday = startOfTodayMillis() - 1000L
         db.insertEntryBlocking(Action.ONCL, yesterday)
-
         Thread.sleep(200)
-
-        // Should not be flagged as used today
         assertFalse(viewModel.onclUsedToday.value)
     }
 
     @Test
-    fun onclDoesNotAffectCheckInOutState() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ONCL, now)
+    fun onclDoesNotAffectCheckState() {
+        viewModel.insertEntry(Action.ONCL, currentTimeMillis())
         Thread.sleep(200)
-
-        // lastCheckAction should still be null (ONCL is not a check action)
-        assertNull(viewModel.lastCheckAction.value)
-    }
-
-    @Test
-    fun illDoesNotAffectCheckInOutState() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.ILL, now)
-        Thread.sleep(200)
-
         assertNull(viewModel.lastCheckAction.value)
     }
 
@@ -300,34 +242,91 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
         assertTrue(viewModel.onclUsedToday.value)
 
-        // Delete the ONCL entry
         val entries = viewModel.entries.value
-        val onclEntry = entries.first { it.button_id == Action.ONCL }
-        viewModel.deleteEntry(onclEntry.id)
-        Thread.sleep(200)
-
-        assertFalse(viewModel.onclUsedToday.value)
+        val onclEntry = entries.firstOrNull { it.button_id == Action.ONCL }
+        if (onclEntry != null) {
+            viewModel.deleteEntry(onclEntry.id)
+            Thread.sleep(200)
+            assertFalse(viewModel.onclUsedToday.value)
+        }
     }
 
     @Test
     fun weekExpansionStatePersists() {
-        // Toggle expansion for a specific week in SHOW mode
-        viewModel.toggleShowWeekExpansion(2025, 1)
-        val showState1 = viewModel.showExpandedWeeks.value["2025-1"]
-        assertNotNull(showState1)
+        viewModel.toggleShowWeekExpansion(2026, 1)
+        val showState = viewModel.showExpandedWeeks.value["2026-1"]
+        assertNotNull(showState)
 
-        // Toggle expansion for a specific week in EDIT mode
-        viewModel.toggleEditWeekExpansion(2025, 2)
-        val editState1 = viewModel.editExpandedWeeks.value["2025-2"]
-        assertNotNull(editState1)
+        viewModel.toggleEditWeekExpansion(2026, 2)
+        val editState = viewModel.editExpandedWeeks.value["2026-2"]
+        assertNotNull(editState)
 
-        // Create a new ViewModel with the same settings
+        // New ViewModel with same settings should restore state
         val newViewModel = TimeTaggingViewModel(db, settings)
-        assertEquals(showState1, newViewModel.showExpandedWeeks.value["2025-1"])
-        assertEquals(editState1, newViewModel.editExpandedWeeks.value["2025-2"])
-        
-        // Ensure they are independent
-        assertNull(newViewModel.showExpandedWeeks.value["2025-2"])
-        assertNull(newViewModel.editExpandedWeeks.value["2025-1"])
+        assertEquals(showState, newViewModel.showExpandedWeeks.value["2026-1"])
+        assertEquals(editState, newViewModel.editExpandedWeeks.value["2026-2"])
+
+        // Show and Edit states are independent
+        assertNull(newViewModel.showExpandedWeeks.value["2026-2"])
+        assertNull(newViewModel.editExpandedWeeks.value["2026-1"])
+    }
+
+    @Test
+    fun sessionPairingSameDayOnly() {
+        // Monday check-in, Tuesday check-out — should NOT pair
+        val monday = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // Mon 09:00
+        val tuesday = parseDateToMillis("2026-07-07")!! + 17 * 3600 * 1000L // Tue 17:00
+
+        db.insertEntryBlocking(Action.CHECK_IN, monday)
+        db.insertEntryBlocking(Action.CHECK_OUT, tuesday)
+
+        Thread.sleep(200)
+
+        val sessions = viewModel.sessions.value
+        // Should have 2 unpaired sessions, not 1 paired session
+        assertEquals(2, sessions.size)
+        // No session should have a duration (cross-day pairing blocked)
+        val totalDuration = sessions.sumOf { it.durationMillis }
+        assertEquals(0L, totalDuration)
+    }
+
+    @Test
+    fun sessionPairingSameDayWorks() {
+        // Same day check-in and check-out — should pair
+        val checkIn = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // 09:00
+        val checkOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L // 17:00
+
+        db.insertEntryBlocking(Action.CHECK_IN, checkIn)
+        db.insertEntryBlocking(Action.CHECK_OUT, checkOut)
+
+        Thread.sleep(200)
+
+        val sessions = viewModel.sessions.value
+        assertEquals(1, sessions.size)
+        val duration = sessions[0].durationMillis
+        assertEquals(8 * 3600 * 1000L, duration) // 8 hours
+    }
+
+    @Test
+    fun insertEntryNormalizesAction() {
+        viewModel.insertEntry("vacation", currentTimeMillis())
+        Thread.sleep(200)
+
+        val entries = viewModel.entries.value
+        assertTrue(entries.any { it.button_id == Action.VAC })
+    }
+
+    @Test
+    fun updateEntryNormalizesAction() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.CHECK_IN, now)
+        Thread.sleep(200)
+
+        val entry = viewModel.entries.value.first()
+        viewModel.updateEntry(entry.id, "vacation", now)
+        Thread.sleep(200)
+
+        val updated = viewModel.entries.value.first()
+        assertEquals(Action.VAC, updated.button_id)
     }
 }

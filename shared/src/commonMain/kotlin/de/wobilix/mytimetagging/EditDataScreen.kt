@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
@@ -23,6 +27,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     val sessions by viewModel.sessions.collectAsState()
     val showAddDialogRequested by viewModel.showAddDialogRequested.collectAsState()
     val expandedWeeks by viewModel.editExpandedWeeks.collectAsState()
+    val selectedYear by viewModel.selectedYear.collectAsState()
 
     var editingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
     var isAddingEntry by remember { mutableStateOf(false) }
@@ -39,7 +44,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         if (weekGroups.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("No entries found for this period.", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.label_no_entries), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
@@ -57,12 +62,13 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                         ) {
                             Icon(
                                 if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = null,
+                                contentDescription = if (isExpanded) stringResource(Res.string.label_collapse) else stringResource(Res.string.label_expand),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                stringResource(Res.string.label_week, group.week),
+                                if (selectedYear == null) stringResource(Res.string.label_week_year, group.week, group.year)
+                                else stringResource(Res.string.label_week, group.week),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
@@ -212,13 +218,21 @@ private fun EditEntryCell(
                 onClick = { onEdit(entry) },
                 modifier = Modifier.size(24.dp)
             ) {
-                Text("✎", style = MaterialTheme.typography.labelSmall)
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = stringResource(Res.string.edit_entry_title),
+                    modifier = Modifier.size(16.dp)
+                )
             }
             IconButton(
                 onClick = { onDelete(entry) },
                 modifier = Modifier.size(24.dp)
             ) {
-                Text("✕", style = MaterialTheme.typography.labelSmall)
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(Res.string.button_delete),
+                    modifier = Modifier.size(16.dp)
+                )
             }
             Spacer(Modifier.width(4.dp))
             Text(
@@ -297,7 +311,7 @@ private fun EntryDialog(
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
                         IconButton(onClick = { showDatePicker = true }) {
-                            Text("📅")
+                            Icon(Icons.Default.CalendarToday, contentDescription = stringResource(Res.string.label_date))
                         }
                     }
                 )
@@ -311,7 +325,7 @@ private fun EntryDialog(
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
                         IconButton(onClick = { showTimePicker = true }) {
-                            Text("🕐")
+                            Icon(Icons.Default.AccessTime, contentDescription = stringResource(Res.string.label_time))
                         }
                     }
                 )

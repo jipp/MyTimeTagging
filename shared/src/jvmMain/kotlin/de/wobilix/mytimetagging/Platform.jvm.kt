@@ -219,3 +219,9 @@ actual fun getYear(millis: Long): Int {
     cal.timeInMillis = millis
     return cal.get(Calendar.YEAR)
 }
+
+actual fun getMonth(millis: Long): Int {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    return cal.get(Calendar.MONTH) + 1
+}

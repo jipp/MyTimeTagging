@@ -208,4 +208,22 @@ class UtilsTest {
         val millis = parseDateToMillis("2026-06-15")!!
         assertEquals(2026, getYear(millis))
     }
+
+    @Test
+    fun getMonthReturnsCorrectMonth() {
+        val millis = parseDateToMillis("2026-06-15")!!
+        assertEquals(6, getMonth(millis))
+    }
+
+    @Test
+    fun getMonthJanuary() {
+        val millis = parseDateToMillis("2026-01-01")!!
+        assertEquals(1, getMonth(millis))
+    }
+
+    @Test
+    fun getMonthDecember() {
+        val millis = parseDateToMillis("2026-12-31")!!
+        assertEquals(12, getMonth(millis))
+    }
 }

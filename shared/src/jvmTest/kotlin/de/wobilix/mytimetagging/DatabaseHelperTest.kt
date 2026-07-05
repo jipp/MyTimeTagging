@@ -118,4 +118,73 @@ class DatabaseHelperTest {
         val all = db.getAllEntries()
         assertEquals(2, all.size) // 1000 (exists) and one 2000
     }
+
+    @Test
+    fun importJsonNormalizesActions() = runTest {
+        val json = """
+            [
+                {"action":"ONCL","timestamp":"01.07.2026, 07:00"},
+                {"action":"ILL","timestamp":"02.07.2026, 07:00"},
+                {"action":"Vacation","timestamp":"03.07.2026, 07:00"},
+                {"action":"Check-in","timestamp":"04.07.2026, 09:00"},
+                {"action":"Check-out","timestamp":"04.07.2026, 17:00"}
+            ]
+        """.trimIndent()
+
+        val count = db.importJson(json)
+        assertEquals(5, count)
+
+        val all = db.getAllEntries()
+        assertEquals(5, all.size)
+        assertTrue(all.any { it.button_id == Action.ONCL })
+        assertTrue(all.any { it.button_id == Action.ILL })
+        assertTrue(all.any { it.button_id == Action.VAC })
+        assertTrue(all.any { it.button_id == Action.CHECK_IN })
+        assertTrue(all.any { it.button_id == Action.CHECK_OUT })
+    }
+
+    @Test
+    fun importJsonHandlesSpacesInJson() = runTest {
+        val json = """
+            [
+                {"action": "Check-in", "timestamp": "01.07.2026, 09:00"},
+                {"action": "Check-out", "timestamp": "01.07.2026, 17:00"}
+            ]
+        """.trimIndent()
+
+        val count = db.importJson(json)
+        assertEquals(2, count)
+    }
+
+    @Test
+    fun importJsonSkipsDuplicates() = runTest {
+        val timestamp = parseTimestamp("01.07.2026, 09:00", null, null)!!
+        val truncated = (timestamp / 1000) * 1000
+        db.insertEntry(Action.CHECK_IN, truncated)
+
+        val json = """
+            [
+                {"action":"Check-in","timestamp":"01.07.2026, 09:00"},
+                {"action":"Check-out","timestamp":"01.07.2026, 17:00"}
+            ]
+        """.trimIndent()
+
+        val count = db.importJson(json)
+        assertEquals(1, count) // Only check-out is new
+
+        val all = db.getAllEntries()
+        assertEquals(2, all.size)
+    }
+
+    @Test
+    fun importJsonReturnsZeroForEmptyInput() = runTest {
+        val count = db.importJson("")
+        assertEquals(0, count)
+    }
+
+    @Test
+    fun importJsonReturnsZeroForInvalidFormat() = runTest {
+        val count = db.importJson("not json at all")
+        assertEquals(0, count)
+    }
 }

@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import mytimetagging.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun YearSelector(viewModel: TimeTaggingViewModel) {
@@ -18,12 +20,12 @@ fun YearSelector(viewModel: TimeTaggingViewModel) {
 
     Box {
         TextButton(onClick = { expanded = true }) {
-            Text(selectedYear?.toString() ?: "All")
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            Text(selectedYear?.toString() ?: stringResource(Res.string.label_year_all))
+            Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.label_year_all))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("All") },
+                text = { Text(stringResource(Res.string.label_year_all)) },
                 onClick = {
                     viewModel.setSelectedYear(null)
                     expanded = false

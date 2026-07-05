@@ -67,9 +67,10 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
     }
 
     suspend fun importJson(json: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
-        val entryRegex = Regex("""\{"action":"([^"]+)","timestamp":"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+        val entryRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
         val toImport = entryRegex.findAll(json).mapNotNull { match ->
-            val action = match.groupValues[1].lowercase()
+            val rawAction = match.groupValues[1]
+            val action = normalizeAction(rawAction)
             val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
             ts?.let { action to (it / 1000) * 1000 }
         }.distinct().toList()
@@ -80,7 +81,7 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
         val maxTs = toImport.maxOf { it.second }
 
         val existingSet = getEntriesInRange(minTs, maxTs).mapTo(mutableSetOf()) {
-            it.button_id.lowercase() to (it.timestamp / 1000) * 1000
+            it.button_id to (it.timestamp / 1000) * 1000
         }
 
         val toInsert = toImport.filter { it !in existingSet }
@@ -97,5 +98,16 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
 
     fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {
         return queries.selectByTimestampRange(start, end).executeAsList()
+    }
+
+    private fun normalizeAction(raw: String): String {
+        return when (raw.lowercase()) {
+            "check-in", "checkin" -> Action.CHECK_IN
+            "check-out", "checkout" -> Action.CHECK_OUT
+            "oncl", "on-call" -> Action.ONCL
+            "ill", "sick" -> Action.ILL
+            "vac", "vacation" -> Action.VAC
+            else -> raw
+        }
     }
 }

@@ -7,33 +7,38 @@ shared/src/
 │   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
 │   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, ONCL, ILL, VAC)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
-│   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, dates, actions, once-per-day guards
-│   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL/VACATION buttons with state logic
+│   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, year filter, actions, once-per-day guards
+│   ├── DataInputScreen.kt        # Check-in/out + ONCL/ILL/VAC buttons with state logic
 │   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
-│   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (icons on the left)
+│   ├── DataModels.kt             # TimeSession, WeekGroup data classes
+│   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (Material Icons)
+│   ├── StatisticsScreen.kt       # Monthly breakdown: hours, avg/day, work days, ONCL/ILL/VAC counts
+│   ├── FeedbackScreen.kt         # Feedback dialog UI (category, email, description, device info)
+│   ├── FeedbackRepository.kt     # GitHub Issues API submission + FeedbackViewModel
 │   ├── SettingsScreen.kt         # SettingsDialog (theme picker), Export folder selection
 │   ├── SettingsViewModel.kt      # ThemeMode enum + persistence via getString/putString
-│   ├── CommonComponents.kt       # Shared UI components like SectionCard
-│   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking variants)
+│   ├── CommonComponents.kt       # Shared UI components (YearSelector, SectionCard)
+│   ├── ExportUtils.kt            # buildJsonExport() for JSON generation
+│   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking + importJson)
 │   ├── Settings.kt               # expect class for persistent key-value storage
-│   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday, week)
+│   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday, week, month)
 │   └── DriverFactory.kt          # expect SqlDriver factory
 ├── commonMain/sqldelight/.../db/
-│   └── TimeEntry.sq              # Schema + queries
+│   └── TimeEntry.sq              # Schema + queries (CHECK constraint on button_id)
 ├── commonMain/composeResources/
 │   ├── values/strings.xml        # English strings
 │   └── values-de/strings.xml     # German strings
 ├── androidMain/                   # Platform.android.kt, DriverFactory.android.kt, Settings.android.kt
 ├── iosMain/                       # Platform.ios.kt, DriverFactory.ios.kt, Settings.ios.kt, MainViewController.kt
 ├── jvmMain/                       # Platform.jvm.kt, DriverFactory.jvm.kt, Settings.jvm.kt
-└── jvmTest/                       # Unit tests (UtilsTest, DatabaseHelperTest, TimeTaggingViewModelTest)
+└── jvmTest/                       # Unit tests (UtilsTest, DatabaseHelperTest, TimeTaggingViewModelTest, ExportTest, SettingsViewModelTest)
 
 androidApp/src/main/
 ├── kotlin/.../MainActivity.kt     # Entry point + shortcut intent handling
 ├── res/xml/shortcuts.xml          # Static shortcuts (check-in, check-out, export)
 ├── res/values/strings.xml         # English shortcut strings
 ├── res/values-de/strings.xml      # German shortcut strings
-└── AndroidManifest.xml
+└── AndroidManifest.xml            # Includes INTERNET permission
 
 desktopApp/src/main/
 └── kotlin/.../main.kt             # Window + CLI arg support
@@ -43,23 +48,32 @@ iosApp/iosApp/
 ├── en.lproj/Localizable.strings   # English intent strings
 ├── de.lproj/Localizable.strings   # German intent strings
 └── Info.plist                     # CFBundleLocalizations: [en, de]
+
+tools/
+└── convert_import.py              # Merge YYYYMM.txt legacy files into single import JSON
 ```
 
 ## Key Patterns
 
 ### Architecture
 - `TimeTaggingViewModel` — holds all screen state as StateFlows, delegates to DatabaseHelper.
-  - Reactive Database Observation: Uses SQLDelight coroutine extensions to automatically update state when the database changes (e.g. from background automation or CLI).
-  - Background Sync: Implements a periodic background refresh (10s) and UI foreground observation (ON_RESUME) to stay in sync with external processes.
+  - Reactive Database Observation: Uses `flatMapLatest` on `selectedYear` + SQLDelight coroutine extensions to automatically update state when the year filter or database changes.
+  - Year-based filtering: `selectedYear` StateFlow (null = all years) drives the date range query.
+  - Session pairing: Check-in/check-out pairing enforces same-day boundary (no cross-day inflation).
+  - Background Sync: UI foreground observation (ON_RESUME) to stay in sync with external processes.
 - `AppDependencies` — simple DI container, created per platform entry point
 - Screens receive ViewModel, collect StateFlows, call ViewModel methods for actions
 - `Action` object — constants for button IDs, used everywhere instead of magic strings
+- `FeedbackViewModel` — manages feedback dialog state, submits to GitHub Issues API
 
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
   - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `check-in`, `check-out`, `ILL`, `VAC`.
+  - `UNIQUE(button_id, timestamp)` prevents duplicate entries.
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
+- `observeDistinctYears` for year dropdown population
+- `importJson` — parses JSON, normalizes actions via `normalizeAction()`, deduplicates against existing entries
 - Blocking variants (`insertEntryBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
 - Package: `de.wobilix.mytimetagging.db`, Database class: `TimeTaggingDatabase`
 
@@ -71,19 +85,22 @@ iosApp/iosApp/
 - Keys: `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`, `export_folder`
 
 ### Navigation
-- `enum Screen { DataInput, ShowData, EditData }`
+- `enum Screen { DataInput, ShowData, EditData, Statistics }`
 - `ModalNavigationDrawer` with gradient header, icons, grouped items
 - Header is clickable and navigates to `DataInput`.
 - Settings accessible via dialog (not a screen), triggered from drawer
 - Info Dialog accessible from drawer, showing version info from `BuildKonfig`.
+- Feedback Dialog accessible from drawer, submits issues to GitHub.
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
 - **DataInput** — 5 buttons: Check-In, Check-Out (state-based enable/disable), ONCL, ILL, VAC (once-per-day enable/disable)
-- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar.
-- **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Duration column removed for space; edit/delete icons positioned left of the time values. Import button in top bar for JSON files.
+- **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar. Year in week header when "All" selected.
+- **EditData** — Entries grouped by week (collapsible). Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
+- **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens.
 - **Settings** — Modal dialog with theme picker (Light/Dark/System) and export folder selection.
-- **Export** — Top bar action on ShowData screen, exports the whole database as JSON to platform export folder
+- **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client.
+- **Export** — Top bar action on ShowData screen, exports currently filtered entries (respects year filter) as JSON
   - Filename: `mytimetagging_{startDate}_{endDate}.json`
   - Format: `{"action":"Check-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
   - Automation (CLI/Shortcuts): Exports current month (1st 00:00:00 to last day 23:59:59)
@@ -96,26 +113,31 @@ iosApp/iosApp/
 - `startOfTodayMillis(): Long`
 - `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000
 - `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
-- `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time (System settings)
-- `formatDate(millis: Long): String` — localized Medium Date (System settings)
-- `formatDateWithWeekday(millis: Long): String` — localized Full Date (with weekday) (System settings)
-- `formatTime(millis: Long): String` — localized Short Time (System settings)
+- `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time
+- `formatDate(millis: Long): String` — localized Medium Date
+- `formatDateYYYYMMDD(millis: Long): String` — fixed format `yyyyMMdd`
+- `formatDateWithWeekday(millis: Long): String` — localized with weekday abbreviation
+- `formatTime(millis: Long): String` — localized Short Time
 - `formatTimestampExport(millis: Long): String` — fixed format `dd.MM.yyyy, HH:mm` for data files
+- `formatTimestampISO(millis: Long): String` — ISO format `yyyy-MM-dd HH:mm:ss`
 - `parseDateToMillis(formatted: String): Long?`
-- `parseTimestamp(formatted: String, contextYear: Int? = null, contextMonth: Int? = null): Long?` — flexible parsing (ISO, Euro, raw millis). Supports fixed export format and partial inputs like "Mo. 02. 08:59".
-- `saveFileToExportFolder(fileName: String, content: String): String?` — saves to fixed export dir, returns path
-- `pickFileAndReadContent(): FileData?` — triggers platform file picker and returns name/content
+- `parseTimestamp(formatted: String, contextYear: Int?, contextMonth: Int?): Long?` — flexible parsing
+- `saveFileToExportFolder(fileName: String, content: String, folderPath: String?): String?`
+- `pickFileAndReadContent(): FileData?` — platform file picker
+- `pickFolder(): String?` — platform folder picker
 - `isWeekday(millis: Long): Boolean` — true for Mon-Fri
 - `getHourOfDay(millis: Long): Int`
 - `getMinuteOfHour(millis: Long): Int`
 - `combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long`
-- `getWeekOfYear(millis: Long): Int` — ISO 8601 week number (Monday first day, 4 minimal days)
+- `getWeekOfYear(millis: Long): Int` — ISO 8601 week number
 - `getYear(millis: Long): Int`
+- `getMonth(millis: Long): Int` — 1-12
 
 ### Platform Integrations
 - **Android**: Intent extras: `action` (check-in/check-out/oncl/ill/vac/export)
   - Static shortcuts: check-in, check-out, export
   - ONCL/ILL/VAC: once-per-day guard before insert
+  - INTERNET permission for feedback feature
 - **iOS**: `StampTimeIntent` (AppIntents) with action parameter
   - Action types: checkIn, checkOut, oncl, ill, vac, export
   - ONCL/ILL/VAC: once-per-day guard before insert
@@ -129,21 +151,32 @@ iosApp/iosApp/
 - Check-in enabled: no prior action OR last was check-out (in range)
 - Check-out enabled: last was check-in
 - ONCL/ILL/VAC: once per day only (enforced in UI + all automation paths via DB check)
-- Duration: chronological pairing (each check-in matched to next check-out, once). ONCL/ILL/VAC entries excluded.
+- Duration: chronological pairing (each check-in matched to next check-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
 - Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
   - Persistence: The expansion state of each week is remembered and restored across app restarts.
   - Independence: "Show Data" and "Edit Data" screens maintain separate expansion states.
+  - Year in header: When "All" is selected, week headers show "2025 / Week 27" format.
 - Theme: Light/Dark/System, persisted as string in Settings, applied at MaterialTheme level
+- Import: JSON format with `{"action":"...","timestamp":"dd.MM.yyyy, HH:mm"}`. Actions normalized to DB identifiers. Whitespace in JSON tolerated (RFC 8259 compliant).
+
+### Feedback (GitHub Issues)
+- `FeedbackRepository` — Posts to GitHub Issues API (`POST /repos/{owner}/{repo}/issues`)
+- `FeedbackViewModel` — Dialog state management (open/dismiss/submit/loading/success/error)
+- GitHub repo and token read from `local.properties` at build time via BuildKonfig
+- Issue format: title `[Feedback] Category: description...`, body with markdown, labels (bug/enhancement/feedback)
+- Ktor HTTP client with platform engines (OkHttp/Darwin/CIO) + Content Negotiation (kotlinx-json)
 
 ## Tech Stack
 - Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 (1.11.0-alpha07)
 - SQLDelight 2.3.2, Gradle 9.6.1, AGP 9.2.1
-- BuildKonfig 0.21.2 for centralized versioning
+- Ktor 3.5.0 (HTTP client for feedback)
+- BuildKonfig 0.21.2 for centralized versioning + secrets injection
 - SQLDelight Coroutines Extensions for reactive UI updates
 - Material Icons Extended 1.7.3 (pinned)
 - Lifecycle ViewModel Compose (2.11.0-beta02)
+- kotlinx-serialization for JSON content negotiation
 - Android: compileSdk 37, minSdk 24, targetSdk 37
 - Localization: EN (default) + DE (Compose Resources + platform-native for iOS intents)
 
@@ -152,19 +185,22 @@ iosApp/iosApp/
 - **Location**: `shared/src/jvmTest/kotlin/de/wobilix/mytimetagging/`
 - **Test helpers**: `createTestDatabaseHelper()` (in-memory SQLite), `createTestSettings()` (MockSettings for isolation)
 - **Test classes**:
-  - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis
-  - `DatabaseHelperTest` — CRUD operations, range queries, blocking variants
-  - `TimeTaggingViewModelTest` — initial state, date range persistence, entries filtering, lastAction logic, getEntriesForRange
+  - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis, getYear, getMonth
+  - `DatabaseHelperTest` — CRUD operations, range queries, blocking variants, importJson (normalization, deduplication, whitespace handling)
+  - `TimeTaggingViewModelTest` — year filtering, session pairing (same-day enforcement), import normalization, once-per-day guards, week expansion persistence
+  - `ExportTest` — JSON export format, sorting, action capitalization
+  - `SettingsViewModelTest` — theme persistence, export folder persistence
 
 ## Known Issues / Tech Debt
 1. No SQLDelight migrations defined — add when schema changes
+2. GitHub token embedded in app binary via BuildKonfig — consider backend proxy for production
+3. Expanded weeks settings string grows unboundedly — consider bounding to current year
 
 ## Build Commands
 ```
 ./gradlew :androidApp:assembleDebug
 ./gradlew :desktopApp:run
 ./gradlew :desktopApp:hotRun --auto
-./gradlew :shared:testAndroidHostTest
 ./gradlew :shared:jvmTest
 ./gradlew :shared:iosSimulatorArm64Test
 ```

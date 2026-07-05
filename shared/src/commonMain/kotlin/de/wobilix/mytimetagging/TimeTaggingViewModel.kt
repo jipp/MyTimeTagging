@@ -97,7 +97,7 @@ class TimeTaggingViewModel(
         }
 
         viewModelScope.launch {
-            selectedYear.collect { year ->
+            selectedYear.flatMapLatest { year ->
                 val start = if (year != null) {
                     parseDateToMillis("$year-01-01") ?: 0L
                 } else 0L
@@ -106,9 +106,9 @@ class TimeTaggingViewModel(
                     (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
                 } else Long.MAX_VALUE
 
-                databaseHelper.observeEntriesInRange(start, end).collect { result ->
-                    updateEntriesState(result)
-                }
+                databaseHelper.observeEntriesInRange(start, end)
+            }.collect { result ->
+                updateEntriesState(result)
             }
         }
 
@@ -203,7 +203,13 @@ class TimeTaggingViewModel(
                     lastCheckIn = entry
                 }
                 action.contains("out") -> {
-                    sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
+                    // Only pair if check-in and check-out are on the same calendar day
+                    if (lastCheckIn != null && isSameDay(lastCheckIn.timestamp, entry.timestamp)) {
+                        sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
+                    } else {
+                        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+                        sessionList.add(TimeSession(checkOut = entry))
+                    }
                     lastCheckIn = null
                 }
                 else -> {
@@ -281,5 +287,9 @@ class TimeTaggingViewModel(
     private fun isFirstWeek(year: Int, week: Int): Boolean {
         val lastWeek = _weekGroups.value.firstOrNull()
         return lastWeek != null && lastWeek.year == year && lastWeek.week == week
+    }
+
+    private fun isSameDay(millis1: Long, millis2: Long): Boolean {
+        return formatDateYYYYMMDD(millis1) == formatDateYYYYMMDD(millis2)
     }
 }

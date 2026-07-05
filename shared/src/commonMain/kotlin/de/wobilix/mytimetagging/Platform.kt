@@ -48,3 +48,5 @@ fun defaultEndDateMillis(): Long = parseDateToMillis("2026-12-31")?.let { combin
 expect fun getWeekOfYear(millis: Long): Int
 
 expect fun getYear(millis: Long): Int
+
+expect fun getMonth(millis: Long): Int

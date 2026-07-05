@@ -24,6 +24,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
     val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
+    val selectedYear by viewModel.selectedYear.collectAsState()
     
     // Collect expandedWeeks for Show screen
     val expandedWeeks by viewModel.showExpandedWeeks.collectAsState()
@@ -53,7 +54,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
 
         if (weekGroups.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("No entries found for this period.", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.label_no_entries), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
@@ -71,12 +72,13 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                         ) {
                             Icon(
                                 if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = null,
+                                contentDescription = if (isExpanded) stringResource(Res.string.label_collapse) else stringResource(Res.string.label_expand),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                stringResource(Res.string.label_week, group.week),
+                                if (selectedYear == null) stringResource(Res.string.label_week_year, group.week, group.year)
+                                else stringResource(Res.string.label_week, group.week),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
