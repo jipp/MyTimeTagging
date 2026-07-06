@@ -47,6 +47,9 @@
     <string name="settings_export_folder">Export-Ordner</string>
     <string name="settings_select_folder">Ordner auswählen</string>
     <string name="settings_export_hint">Tipp: Wählen Sie einen Ordner in iCloud Drive oder Google Drive, um Exporte automatisch zu synchronisieren.</string>
+    <string name="settings_export_format">Export-Format</string>
+    <string name="settings_format_json">JSON</string>
+    <string name="settings_format_csv">CSV (Excel)</string>
     <string name="label_special">Sonderstempel</string>
     <string name="nav_info">Info</string>
     <string name="info_title">Informationen</string>

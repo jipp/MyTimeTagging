@@ -67,13 +67,21 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
     }
 
     suspend fun importJson(json: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
-        val entryRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
-        val toImport = entryRegex.findAll(json).mapNotNull { match ->
+        // Support both field orders: timestamp-first (new) and action-first (legacy)
+        val tsFirstRegex = Regex("""\{"timestamp"\s*:\s*"([^"]+)"\s*,\s*"action"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+        val actionFirstRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+
+        val toImport = (tsFirstRegex.findAll(json).map { match ->
+            val rawAction = match.groupValues[2]
+            val action = normalizeAction(rawAction)
+            val ts = parseTimestamp(match.groupValues[1], contextYear, contextMonth)
+            ts?.let { action to (it / 1000) * 1000 }
+        } + actionFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[1]
             val action = normalizeAction(rawAction)
             val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
             ts?.let { action to (it / 1000) * 1000 }
-        }.distinct().toList()
+        }).filterNotNull().distinct().toList()
 
         if (toImport.isEmpty()) return 0
 
@@ -89,6 +97,70 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
             bulkInsert(toInsert)
         }
         return toInsert.size
+    }
+
+    suspend fun importCsv(csv: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
+        val lines = csv.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return 0
+
+        // Detect column order from header, default to timestamp;action (new format)
+        val hasHeader = lines.first().lowercase().contains("action") && lines.first().lowercase().contains("timestamp")
+        val headerLine = if (hasHeader) lines.first().lowercase() else ""
+        val dataLines = if (hasHeader) lines.drop(1) else lines
+
+        // Determine column indices from header
+        val headerParts = headerLine.split(";").map { it.trim() }
+        val timestampIdx: Int
+        val actionIdx: Int
+        if (headerParts.indexOf("action") >= 0 && headerParts.indexOf("timestamp") >= 0) {
+            actionIdx = headerParts.indexOf("action")
+            timestampIdx = headerParts.indexOf("timestamp")
+        } else {
+            // Default: timestamp first, action second
+            timestampIdx = 0
+            actionIdx = 1
+        }
+
+        val toImport = dataLines.mapNotNull { line ->
+            val parts = line.split(";")
+            if (parts.size >= 2) {
+                val rawAction = parts[actionIdx].trim()
+                val action = normalizeAction(rawAction)
+                val ts = parseTimestamp(parts[timestampIdx].trim(), contextYear, contextMonth)
+                ts?.let { action to (it / 1000) * 1000 }
+            } else {
+                null
+            }
+        }.distinct()
+
+        if (toImport.isEmpty()) return 0
+
+        val minTs = toImport.minOf { it.second }
+        val maxTs = toImport.maxOf { it.second }
+
+        val existingSet = getEntriesInRange(minTs, maxTs).mapTo(mutableSetOf()) {
+            it.button_id to (it.timestamp / 1000) * 1000
+        }
+
+        val toInsert = toImport.filter { it !in existingSet }
+        if (toInsert.isNotEmpty()) {
+            bulkInsert(toInsert)
+        }
+        return toInsert.size
+    }
+
+    suspend fun importData(content: String, fileName: String = "", contextYear: Int? = null, contextMonth: Int? = null): Int {
+        return if (fileName.endsWith(".csv", ignoreCase = true) || isCsvContent(content)) {
+            importCsv(content, contextYear, contextMonth)
+        } else {
+            importJson(content, contextYear, contextMonth)
+        }
+    }
+
+    private fun isCsvContent(content: String): Boolean {
+        val firstLine = content.lines().firstOrNull { it.isNotBlank() } ?: return false
+        // CSV starts with header "action;timestamp" or a data line with semicolons
+        return firstLine.contains(";") && !firstLine.trimStart().startsWith("[") && !firstLine.trimStart().startsWith("{")
     }
 
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope

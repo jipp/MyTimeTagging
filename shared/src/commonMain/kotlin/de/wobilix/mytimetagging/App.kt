@@ -203,13 +203,14 @@ fun App(deps: AppDependencies) {
                                 IconButton(onClick = {
                                     scope.launch {
                                         val entries = viewModel.getEntriesForExport()
-                                        val json = buildJsonExport(entries)
+                                        val format = settingsViewModel.exportFormat.value
+                                        val content = buildExport(entries, format)
                                         val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
                                         val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
                                         val startDate = formatDateYYYYMMDD(start)
                                         val endDate = formatDateYYYYMMDD(end)
-                                        val fileName = "mytimetagging_${startDate}_$endDate.json"
-                                        val path = saveFileToExportFolder(fileName, json, settingsViewModel.exportFolder.value)
+                                        val fileName = "mytimetagging_${startDate}_$endDate.${exportFileExtension(format)}"
+                                        val path = saveFileToExportFolder(fileName, content, settingsViewModel.exportFolder.value)
                                         snackbarMessage = if (path != null) {
                                             getString(Res.string.export_success, path)
                                         } else {

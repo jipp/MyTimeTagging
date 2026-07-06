@@ -41,12 +41,14 @@ fun main(args: Array<String>) {
         val start = startOfMonthMillis()
         val end = endOfMonthMillis()
         val entries = dbHelper.getEntriesInRangeBlocking(start, end)
-        val json = buildJsonExport(entries)
+        val formatStr = settings.getString("export_format", ExportFormat.JSON.name)
+        val format = try { ExportFormat.valueOf(formatStr) } catch (_: IllegalArgumentException) { ExportFormat.JSON }
+        val content = buildExport(entries, format)
         val startDate = formatDateYYYYMMDD(start)
         val endDate = formatDateYYYYMMDD(end)
-        val fileName = "mytimetagging_${startDate}_${endDate}.json"
+        val fileName = "mytimetagging_${startDate}_${endDate}.${exportFileExtension(format)}"
         val folderPath = settings.getString("export_folder", "")
-        val path = saveFileToExportFolder(fileName, json, folderPath)
+        val path = saveFileToExportFolder(fileName, content, folderPath)
         if (path != null) {
             println("Exported to: $path")
         } else {

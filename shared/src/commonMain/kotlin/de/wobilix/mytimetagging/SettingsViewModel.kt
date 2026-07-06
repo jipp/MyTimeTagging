@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { Light, Dark, System }
 
+enum class ExportFormat { JSON, CSV }
+
 class SettingsViewModel(private val settings: Settings) : ViewModel() {
 
     private val _themeMode = MutableStateFlow(loadThemeMode())
@@ -14,6 +16,9 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 
     private val _exportFolder = MutableStateFlow(settings.getString(KEY_EXPORT_FOLDER, ""))
     val exportFolder: StateFlow<String> = _exportFolder.asStateFlow()
+
+    private val _exportFormat = MutableStateFlow(loadExportFormat())
+    val exportFormat: StateFlow<ExportFormat> = _exportFormat.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) {
         settings.putString(KEY_THEME_MODE, mode.name)
@@ -25,6 +30,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         _exportFolder.value = path
     }
 
+    fun setExportFormat(format: ExportFormat) {
+        settings.putString(KEY_EXPORT_FORMAT, format.name)
+        _exportFormat.value = format
+    }
+
     private fun loadThemeMode(): ThemeMode {
         val stored = settings.getString(KEY_THEME_MODE, ThemeMode.System.name)
         return try {
@@ -34,8 +44,18 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         }
     }
 
+    private fun loadExportFormat(): ExportFormat {
+        val stored = settings.getString(KEY_EXPORT_FORMAT, ExportFormat.JSON.name)
+        return try {
+            ExportFormat.valueOf(stored)
+        } catch (_: IllegalArgumentException) {
+            ExportFormat.JSON
+        }
+    }
+
     companion object {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_EXPORT_FOLDER = "export_folder"
+        private const val KEY_EXPORT_FORMAT = "export_format"
     }
 }

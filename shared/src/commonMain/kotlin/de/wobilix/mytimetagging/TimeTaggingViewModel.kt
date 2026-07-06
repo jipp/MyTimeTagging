@@ -125,14 +125,14 @@ class TimeTaggingViewModel(
         }
     }
 
-    suspend fun importEntries(json: String, fileName: String = ""): Int {
+    suspend fun importEntries(content: String, fileName: String = ""): Int {
         // Try to extract year and month from filename for context if needed
         val fileNameRegex = Regex("""(\d{4})(\d{2})""")
         val fileNameMatch = fileNameRegex.find(fileName)
         val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
         val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
 
-        return databaseHelper.importJson(json, contextYear, contextMonth)
+        return databaseHelper.importData(content, fileName, contextYear, contextMonth)
     }
 
     fun setSelectedYear(year: Int?) {

@@ -21,6 +21,7 @@ fun SettingsDialog(
 ) {
     val currentTheme by settingsViewModel.themeMode.collectAsState()
     val exportFolder by settingsViewModel.exportFolder.collectAsState()
+    val exportFormat by settingsViewModel.exportFormat.collectAsState()
     val displayFolder = remember(exportFolder) {
         when {
             exportFolder.startsWith("ios-bookmark:") -> "iCloud / External Folder"
@@ -42,6 +43,14 @@ fun SettingsDialog(
                 ThemeDropdown(
                     currentTheme = currentTheme,
                     onThemeChanged = { settingsViewModel.setThemeMode(it) }
+                )
+
+                HorizontalDivider()
+
+                // Export format picker
+                ExportFormatDropdown(
+                    currentFormat = exportFormat,
+                    onFormatChanged = { settingsViewModel.setExportFormat(it) }
                 )
 
                 HorizontalDivider()
@@ -121,6 +130,44 @@ private fun ThemeDropdown(
                         )
                     },
                     onClick = { onThemeChanged(mode); expanded = false }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExportFormatDropdown(
+    currentFormat: ExportFormat,
+    onFormatChanged: (ExportFormat) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = when (currentFormat) {
+                ExportFormat.JSON -> stringResource(Res.string.settings_format_json)
+                ExportFormat.CSV -> stringResource(Res.string.settings_format_csv)
+            },
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(Res.string.settings_export_format)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            ExportFormat.entries.forEach { format ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            when (format) {
+                                ExportFormat.JSON -> stringResource(Res.string.settings_format_json)
+                                ExportFormat.CSV -> stringResource(Res.string.settings_format_csv)
+                            }
+                        )
+                    },
+                    onClick = { onFormatChanged(format); expanded = false }
                 )
             }
         }

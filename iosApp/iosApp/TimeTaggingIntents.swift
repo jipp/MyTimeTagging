@@ -44,12 +44,15 @@ struct StampTimeIntent: AppIntent {
             let start = Platform_iosKt.startOfMonthMillis()
             let end = Platform_iosKt.endOfMonthMillis()
             let entries = dbHelper.getEntriesInRangeBlocking(start: start, end: end)
-            let json = ExportUtilsKt.buildJsonExport(entries: entries)
+            let formatStr = settings.getString(key: "export_format", defaultValue: "JSON")
+            let format: ExportFormat = formatStr == "CSV" ? .csv : .json
+            let content = ExportUtilsKt.buildExport(entries: entries, format: format)
             let startDate = Platform_iosKt.formatDateYYYYMMDD(millis: start)
             let endDate = Platform_iosKt.formatDateYYYYMMDD(millis: end)
-            let fileName = "mytimetagging_\(startDate)_\(endDate).json"
+            let ext = ExportUtilsKt.exportFileExtension(format: format)
+            let fileName = "mytimetagging_\(startDate)_\(endDate).\(ext)"
             let folderPath = settings.getString(key: "export_folder", defaultValue: "")
-            if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: json, folderPath: folderPath) {
+            if let path = Platform_iosKt.saveFileToExportFolder(fileName: fileName, content: content, folderPath: folderPath) {
                 return .result(value: String(format: String(localized: "result_exported"), path))
             } else {
                 return .result(value: String(localized: "result_export_failed"))

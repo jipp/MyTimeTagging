@@ -17,7 +17,15 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+@Serializable
+data class GitHubIssue(
+    val title: String,
+    val body: String,
+    val labels: List<String>
+)
 
 class FeedbackRepository(private val client: HttpClient) {
 
@@ -60,10 +68,10 @@ class FeedbackRepository(private val client: HttpClient) {
         }
 
         return try {
-            val requestBody = mapOf(
-                "title" to title,
-                "body" to body,
-                "labels" to labels
+            val requestBody = GitHubIssue(
+                title = title,
+                body = body,
+                labels = labels
             )
             val response = client.post(url) {
                 contentType(ContentType.Application.Json)
