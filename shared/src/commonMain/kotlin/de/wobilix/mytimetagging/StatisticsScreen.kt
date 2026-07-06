@@ -21,7 +21,7 @@ data class MonthStats(
     val onclCount: Int,
     val illCount: Int,
     val vacCount: Int,
-    val travCount: Int
+    val travMillis: Long
 ) {
     val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
 }
@@ -40,7 +40,9 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
     val totalOncl = remember(entries) { entries.count { it.button_id == Action.ONCL } }
     val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
     val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
-    val totalTrav = remember(entries) { entries.count { it.button_id == Action.TRAV_IN } }
+    val totalTrav = remember(sessions) {
+        sessions.filter { it.checkIn?.button_id == Action.TRAV_IN }.sumOf { it.durationMillis }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         // Overall summary card
@@ -75,7 +77,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                     StatChip(Action.ONCL, totalOncl.toString())
                     StatChip(Action.ILL, totalIll.toString())
                     StatChip(Action.VAC, totalVac.toString())
-                    StatChip("TRAV", totalTrav.toString())
+                    StatChip("TRAV", formatDuration(totalTrav))
                 }
             }
         }
@@ -148,7 +150,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            stats.travCount.toString(),
+                            formatDuration(stats.travMillis),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(0.8f),
                             textAlign = TextAlign.Center
@@ -193,9 +195,11 @@ private fun computeMonthlyStats(
         val onclCount = monthEntries.count { it.button_id == Action.ONCL }
         val illCount = monthEntries.count { it.button_id == Action.ILL }
         val vacCount = monthEntries.count { it.button_id == Action.VAC }
-        val travCount = monthEntries.count { it.button_id == Action.TRAV_IN }
+        val travMillis = monthSessions
+            .filter { it.checkIn?.button_id == Action.TRAV_IN }
+            .sumOf { it.durationMillis }
 
-        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travCount)
+        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travMillis)
     }
 }
 
