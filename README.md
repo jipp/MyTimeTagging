@@ -20,6 +20,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Desktop app:
   - Hot reload: `./gradlew :desktopApp:hotRun --auto`
   - Standard run: `./gradlew :desktopApp:run`
+  - CLI usage: `./run [action]` (e.g., `./run check-in`)
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
 ### Versioning (Centralized)
@@ -47,6 +48,8 @@ The desktop app supports command-line actions:
 ```
 ./MyTimeTagging check-in
 ./MyTimeTagging check-out
+./MyTimeTagging trav-in
+./MyTimeTagging trav-out
 ./MyTimeTagging oncl
 ./MyTimeTagging ill
 ./MyTimeTagging vac
@@ -54,13 +57,12 @@ The desktop app supports command-line actions:
 ```
 
 ONCL, ILL and VAC are limited to once per day — the CLI will print an error if already used today.
-
-It also supports **JSON Import** via the GUI's "Edit Data" screen.
+Travel actions (`trav-in`/`trav-out`) are paired into sessions and included in total duration.
 
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.
-- **Action Types**: Check In, Check Out, ONCL, Ill, Vac, Export.
+- **Action Types**: Check In, Check Out, Travel Start, Travel End, ONCL, Ill, Vac, Export.
 - **Once-per-day guard**: ONCL, ILL and VAC actions are rejected if already stamped today.
 - **Export**: Generates a JSON file of time entries for the current month.
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
@@ -68,7 +70,7 @@ The iOS app supports App Intents for automation with Shortcuts and Siri.
 ### Android Shortcuts
 
 Static shortcuts for Check-In, Check-Out, and Export are available via long-press on the app icon.
-Intent-based automation supports all actions (`check-in`, `check-out`, `oncl`, `ill`, `vac`, `export`) via the `action` extra.
+Intent-based automation supports all actions (`check-in`, `check-out`, `trav-in`, `trav-out`, `oncl`, `ill`, `vac`, `export`) via the `action` extra.
 The UI automatically reloads when you open the app if shortcuts were used while it was in the background.
 
 ### Real-time Automation Sync
@@ -84,6 +86,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Persistent Layout**: Manual changes to which weeks are expanded/collapsed are remembered and restored when the app restarts.
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
+- **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
 - **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month.
 - **Feedback**: Send feedback (bug reports, feature requests) directly from the app via the navigation drawer. Submissions are created as GitHub Issues.
 - **Accessibility**: All interactive icons have content descriptions for screen readers.

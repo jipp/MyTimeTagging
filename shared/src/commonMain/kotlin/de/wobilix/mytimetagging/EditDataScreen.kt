@@ -106,10 +106,19 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                         style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1
                                     )
-                                    if (session.singleEntry != null && !session.singleEntry.button_id.lowercase().let { it.contains("in") || it.contains("out") }) {
+                                    val labelAction = when {
+                                        session.singleEntry != null -> {
+                                            val id = session.singleEntry.button_id
+                                            if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
+                                        }
+                                        session.checkIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
+                                        session.checkOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
+                                        else -> null
+                                    }
+                                    if (labelAction != null) {
                                         Spacer(Modifier.width(4.dp))
                                         Text(
-                                            "(${getActionLabel(session.singleEntry.button_id)})",
+                                            "(${getActionLabel(labelAction)})",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.secondary,
                                             maxLines = 1

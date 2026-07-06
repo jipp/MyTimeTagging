@@ -19,12 +19,16 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
+    val lastTravelAction by viewModel.lastTravelAction.collectAsState()
     val onclUsedToday by viewModel.onclUsedToday.collectAsState()
     val illUsedToday by viewModel.illUsedToday.collectAsState()
     val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
 
     val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CHECK_OUT
     val checkOutEnabled = lastCheckAction == Action.CHECK_IN
+
+    val travInEnabled = lastTravelAction == null || lastTravelAction == Action.TRAV_OUT
+    val travOutEnabled = lastTravelAction == Action.TRAV_IN
 
     Column(
         modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
@@ -50,6 +54,28 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
             ) {
                 Text(stringResource(Res.string.action_check_out), fontSize = 18.sp)
+            }
+        }
+
+        // Travel Actions
+        Row(
+            modifier = Modifier.fillMaxWidth(0.7f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Button(
+                onClick = { viewModel.insertEntry(Action.TRAV_IN) },
+                enabled = travInEnabled,
+                modifier = Modifier.weight(1f).height(56.dp)
+            ) {
+                Text(stringResource(Res.string.action_trav_in), fontSize = 14.sp, textAlign = TextAlign.Center)
+            }
+
+            Button(
+                onClick = { viewModel.insertEntry(Action.TRAV_OUT) },
+                enabled = travOutEnabled,
+                modifier = Modifier.weight(1f).height(56.dp)
+            ) {
+                Text(stringResource(Res.string.action_trav_out), fontSize = 14.sp, textAlign = TextAlign.Center)
             }
         }
 

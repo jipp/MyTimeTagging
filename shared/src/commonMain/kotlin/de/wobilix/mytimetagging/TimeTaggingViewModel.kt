@@ -38,6 +38,9 @@ class TimeTaggingViewModel(
     private val _lastCheckAction = MutableStateFlow<String?>(null)
     val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
 
+    private val _lastTravelAction = MutableStateFlow<String?>(null)
+    val lastTravelAction: StateFlow<String?> = _lastTravelAction.asStateFlow()
+
     private val _onclUsedToday = MutableStateFlow(value = false)
     val onclUsedToday: StateFlow<Boolean> = _onclUsedToday.asStateFlow()
 
@@ -147,6 +150,8 @@ class TimeTaggingViewModel(
                 "vac", "vacation" -> Action.VAC
                 "check-in" -> Action.CHECK_IN
                 "check-out" -> Action.CHECK_OUT
+                "trav-in" -> Action.TRAV_IN
+                "trav-out" -> Action.TRAV_OUT
                 else -> action
             }
             // Truncate to second to maintain unified timestamp precision
@@ -169,6 +174,8 @@ class TimeTaggingViewModel(
                 "vac", "vacation" -> Action.VAC
                 "check-in" -> Action.CHECK_IN
                 "check-out" -> Action.CHECK_OUT
+                "trav-in" -> Action.TRAV_IN
+                "trav-out" -> Action.TRAV_OUT
                 else -> action
             }
             // Truncate to second
@@ -185,6 +192,7 @@ class TimeTaggingViewModel(
         _entries.value = result
         _lastAction.value = result.firstOrNull()?.button_id
         _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
+        _lastTravelAction.value = result.firstOrNull { it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT }?.button_id
 
         // Group into sessions
         val sorted = result.sortedBy { it.timestamp }

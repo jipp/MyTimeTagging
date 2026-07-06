@@ -15,6 +15,8 @@
     <string name="action_ill">Ill</string>
     <string name="action_vacation">Vacation</string>
     <string name="action_trav">Travel</string>
+    <string name="action_trav_in">Travel Start</string>
+    <string name="action_trav_out">Travel End</string>
     <string name="label_action">Action</string>
     <string name="label_timestamp">Timestamp</string>
     <string name="label_check_in">In</string>

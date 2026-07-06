@@ -104,6 +104,29 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
+    fun lastTravelActionTracksTravel() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.TRAV_IN, now)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
+
+        viewModel.insertEntry(Action.TRAV_OUT, now + 1000L)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_OUT, viewModel.lastTravelAction.value)
+    }
+
+    @Test
+    fun lastTravelActionIndependentOfCheckAction() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.CHECK_IN, now)
+        viewModel.insertEntry(Action.TRAV_IN, now + 1000L)
+        Thread.sleep(200)
+
+        assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
+        assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
+    }
+
+    @Test
     fun importEntriesWorks() {
         val json = """
             [
@@ -328,5 +351,18 @@ class TimeTaggingViewModelTest {
 
         val updated = viewModel.entries.value.first()
         assertEquals(Action.VAC, updated.button_id)
+    }
+
+    @Test
+    fun travelNormalization() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry("trav-in", now)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_IN, viewModel.entries.value.first().button_id)
+
+        val entryId = viewModel.entries.value.first().id
+        viewModel.updateEntry(entryId, "trav-out", now + 1000L)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_OUT, viewModel.entries.value.first().button_id)
     }
 }

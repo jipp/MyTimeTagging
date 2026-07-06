@@ -147,17 +147,17 @@ fun App(deps: AppDependencies) {
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
                         NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_info)) },
-                            selected = false,
-                            onClick = { showInfoDialog = true; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
                             icon = { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null) },
                             label = { Text(stringResource(Res.string.nav_feedback)) },
                             selected = false,
                             onClick = { feedbackViewModel.open(); scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+                        NavigationDrawerItem(
+                            icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                            label = { Text(stringResource(Res.string.nav_info)) },
+                            selected = false,
+                            onClick = { showInfoDialog = true; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
                         Spacer(Modifier.height(12.dp))

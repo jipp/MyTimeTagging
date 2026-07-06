@@ -144,6 +144,25 @@ class DatabaseHelperTest {
     }
 
     @Test
+    fun importJsonNormalizesTravelActions() = runTest {
+        val json = """
+            [
+                {"action":"travel","timestamp":"01.07.2026, 07:00"},
+                {"action":"trav-in","timestamp":"02.07.2026, 07:00"},
+                {"action":"trav-out","timestamp":"03.07.2026, 07:00"}
+            ]
+        """.trimIndent()
+
+        val count = db.importJson(json)
+        assertEquals(3, count)
+
+        val all = db.getAllEntries()
+        // "travel" maps to TRAV_IN in DatabaseHelper.normalizeAction
+        assertEquals(2, all.count { it.button_id == Action.TRAV_IN })
+        assertEquals(1, all.count { it.button_id == Action.TRAV_OUT })
+    }
+
+    @Test
     fun importJsonHandlesSpacesInJson() = runTest {
         val json = """
             [

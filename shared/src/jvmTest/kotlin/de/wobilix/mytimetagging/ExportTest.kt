@@ -53,7 +53,9 @@ class ExportTest {
         val entries = listOf(
             TimeEntry(1, "check-in", timestamp),
             TimeEntry(2, "ONCL", timestamp),
-            TimeEntry(3, "ill", timestamp)
+            TimeEntry(3, "ill", timestamp),
+            TimeEntry(4, Action.TRAV_IN, timestamp),
+            TimeEntry(5, Action.TRAV_OUT, timestamp)
         )
         
         val json = buildJsonExport(entries)
@@ -61,6 +63,8 @@ class ExportTest {
         assertTrue(json.contains("\"action\":\"Check-in\""))
         assertTrue(json.contains("\"action\":\"ONCL\""))
         assertTrue(json.contains("\"action\":\"Ill\""))
+        assertTrue(json.contains("\"action\":\"TRAV-in\""))
+        assertTrue(json.contains("\"action\":\"TRAV-out\""))
     }
 
     @Test
@@ -99,7 +103,9 @@ class ExportTest {
         val entries = listOf(
             TimeEntry(1, "check-in", timestamp),
             TimeEntry(2, "ONCL", timestamp),
-            TimeEntry(3, "ill", timestamp)
+            TimeEntry(3, "ill", timestamp),
+            TimeEntry(4, Action.TRAV_IN, timestamp),
+            TimeEntry(5, Action.TRAV_OUT, timestamp)
         )
 
         val csv = buildCsvExport(entries)
@@ -107,6 +113,8 @@ class ExportTest {
         assertTrue(csv.contains(";Check-in"))
         assertTrue(csv.contains(";ONCL"))
         assertTrue(csv.contains(";Ill"))
+        assertTrue(csv.contains(";TRAV-in"))
+        assertTrue(csv.contains(";TRAV-out"))
     }
 
     @Test
