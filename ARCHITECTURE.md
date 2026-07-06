@@ -35,7 +35,7 @@ shared/src/
 
 androidApp/src/main/
 ├── kotlin/.../MainActivity.kt     # Entry point + shortcut intent handling
-├── res/xml/shortcuts.xml          # Static shortcuts (check-in, check-out, export)
+├── res/xml/shortcuts.xml          # Static shortcuts (clock-in, clock-out, export)
 ├── res/values/strings.xml         # English shortcut strings
 ├── res/values-de/strings.xml      # German shortcut strings
 └── AndroidManifest.xml            # Includes INTERNET permission
@@ -60,7 +60,7 @@ tools/
   - Reactive Database Observation: Uses `flatMapLatest` on `selectedYear` + SQLDelight coroutine extensions to automatically update state when the year filter or database changes.
   - Year-based filtering: `selectedYear` StateFlow (null = all years) drives the date range query.
   - Action tracking: `lastCheckAction` and `lastTravelAction` StateFlows drive button enablement in DataInput.
-  - Session pairing: Check-in/check-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
+  - Session pairing: Clock-in/clock-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
   - Background Sync: UI foreground observation (ON_RESUME) to stay in sync with external processes.
 - `AppDependencies` — simple DI container, created per platform entry point
 - Screens receive ViewModel, collect StateFlows, call ViewModel methods for actions
@@ -103,7 +103,7 @@ tools/
 - **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client.
 - **Export** — Top bar action on ShowData screen, exports currently filtered entries (respects year filter) as JSON
   - Filename: `mytimetagging_{startDate}_{endDate}.json`
-  - Format: `{"action":"Check-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
+  - Format: `{"action":"Clock-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
   - Automation (CLI/Shortcuts): Exports current month (1st 00:00:00 to last day 23:59:59)
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`

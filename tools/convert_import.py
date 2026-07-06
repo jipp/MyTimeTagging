@@ -3,14 +3,14 @@
 Convert and merge legacy time tagging files (YYYYMM.txt) into a single MyTimeTagging import file.
 
 Source format (per line or JSON array):
-    {"action":"Check-in","timestamp":"Mo. 14. 09:00"}
-    {"action":"Check-out","timestamp":"Mo. 14. 17:30"}
+    {"action":"Clock-in","timestamp":"Mo. 14. 09:00"}
+    {"action":"Clock-out","timestamp":"Mo. 14. 17:30"}
     {"action":"Oncl","timestamp":"Di. 15. 08:00"}
 
 Target format (single merged JSON array compatible with MyTimeTagging import):
     [
-        {"action":"check-in","timestamp":"14.07.2026, 09:00"},
-        {"action":"check-out","timestamp":"14.07.2026, 17:30"},
+        {"action":"clock-in","timestamp":"14.07.2026, 09:00"},
+        {"action":"clock-out","timestamp":"14.07.2026, 17:30"},
         {"action":"ONCL","timestamp":"15.07.2026, 08:00"}
     ]
 
@@ -28,12 +28,18 @@ from pathlib import Path
 
 # Map display action names to DB-compatible identifiers
 ACTION_MAP = {
-    "check-in": "check-in",
-    "checkin": "check-in",
-    "check in": "check-in",
-    "check-out": "check-out",
-    "checkout": "check-out",
-    "check out": "check-out",
+    "clock-in": "clock-in",
+    "clockin": "clock-in",
+    "clock in": "clock-in",
+    "check-in": "clock-in",
+    "checkin": "clock-in",
+    "check in": "clock-in",
+    "clock-out": "clock-out",
+    "clockout": "clock-out",
+    "clock out": "clock-out",
+    "check-out": "clock-out",
+    "checkout": "clock-out",
+    "check out": "clock-out",
     "oncl": "ONCL",
     "on-call": "ONCL",
     "bereitschaft": "ONCL",
