@@ -3,7 +3,7 @@
 Convert an Excel timesheet export into MyTimeTagging import format (JSON or CSV).
 
 Reads columns: Workdate, Clock in, Clock out, Att/Abs Type & Text
-Maps entries to MyTimeTagging actions: check-in, check-out, ONCL, ILL, VAC
+Maps entries to MyTimeTagging actions: clock-in, clock-out, ONCL, ILL, VAC
 
 Usage:
     python convert_excel_import.py <input.xlsx> [--format json|csv] [--output <output_file>]
@@ -25,7 +25,7 @@ except ImportError:
 
 # Mapping from Excel Att/Abs types to MyTimeTagging actions
 TYPE_MAPPING = {
-    # Working time types -> generate check-in/check-out pairs
+    # Working time types -> generate clock-in/clock-out pairs
     "Working Time-1000": "work",
     "Management-ZMGT": "work",
     "Called on site-ONSI": "work",
@@ -102,7 +102,7 @@ def parse_excel(filepath: str):
                 continue
 
         if mapped == "work" or mapped == "TRAV":
-            # Generate check-in and check-out from clock in/out times
+            # Generate clock-in and clock-out from clock in/out times
             if clock_in is not None and clock_out is not None:
                 # Parse clock_in time
                 in_dt = _combine_date_time(date, clock_in)
@@ -113,8 +113,8 @@ def parse_excel(filepath: str):
                         entries.append((in_dt, "TRAV-in"))
                         entries.append((out_dt, "TRAV-out"))
                     else:
-                        entries.append((in_dt, "Check-in"))
-                        entries.append((out_dt, "Check-out"))
+                        entries.append((in_dt, "Clock-in"))
+                        entries.append((out_dt, "Clock-out"))
         else:
             # Special types: ONCL, ILL, VAC - one entry per day
             day_key = (date, mapped)
@@ -208,8 +208,8 @@ def main():
     unique_entries.sort(key=lambda x: x[0])
     print(f"After deduplication: {len(unique_entries)} entries")
 
-    # Merge consecutive sessions: remove check-out/check-in pairs at the same timestamp
-    # and remove check-in/check-out pairs at the same timestamp (zero-duration sessions)
+    # Merge consecutive sessions: remove clock-out/clock-in pairs at the same timestamp
+    # and remove clock-in/clock-out pairs at the same timestamp (zero-duration sessions)
     merged_entries = []
     skip_next = False
     for i in range(len(unique_entries)):
@@ -219,9 +219,9 @@ def main():
         if i < len(unique_entries) - 1 and unique_entries[i][0] == unique_entries[i + 1][0]:
             a = unique_entries[i][1]
             b = unique_entries[i + 1][1]
-            # Check-out then Check-in at same time = merge sessions
-            # Check-in then Check-out at same time = zero-duration, remove both
-            if (a == "Check-out" and b == "Check-in") or (a == "Check-in" and b == "Check-out"):
+            # Clock-out then Clock-in at same time = merge sessions
+            # Clock-in then Clock-out at same time = zero-duration, remove both
+            if (a == "Clock-out" and b == "Clock-in") or (a == "Clock-in" and b == "Clock-out"):
                 skip_next = True
                 continue
         merged_entries.append(unique_entries[i])

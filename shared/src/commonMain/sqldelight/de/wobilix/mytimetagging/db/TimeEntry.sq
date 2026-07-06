@@ -2,7 +2,7 @@ CREATE TABLE TimeEntry (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     button_id TEXT NOT NULL,
     timestamp INTEGER NOT NULL,
-    CHECK(button_id IN ('ONCL', 'check-in', 'check-out', 'ILL', 'VAC', 'TRAV-in', 'TRAV-out')),
+    CHECK(button_id IN ('ONCL', 'clock-in', 'clock-out', 'ILL', 'VAC', 'TRAV-in', 'TRAV-out')),
     UNIQUE(button_id, timestamp)
 );
 

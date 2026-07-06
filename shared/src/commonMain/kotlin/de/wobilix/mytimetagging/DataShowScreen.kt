@@ -97,8 +97,8 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                         item(key = "cols_${group.year}_${group.week}") {
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                 Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
-                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
-                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_clock_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_clock_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
                                 Text(stringResource(Res.string.label_duration), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
                             }
                         }
@@ -117,8 +117,8 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                                             val id = session.singleEntry.button_id
                                             if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
                                         }
-                                        session.checkIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
-                                        session.checkOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
+                                        session.clockIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
+                                        session.clockOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
                                         else -> null
                                     }
                                     if (labelAction != null) {
@@ -135,7 +135,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                                 // In Column
                                 Text(
                                     text = when {
-                                        session.checkIn != null -> formatTime(session.checkIn.timestamp)
+                                        session.clockIn != null -> formatTime(session.clockIn.timestamp)
                                         session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
                                         else -> "-"
                                     },
@@ -145,7 +145,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
 
                                 // Out Column
                                 Text(
-                                    text = if (session.checkOut != null) formatTime(session.checkOut.timestamp) else "-",
+                                    text = if (session.clockOut != null) formatTime(session.clockOut.timestamp) else "-",
                                     modifier = Modifier.weight(1.2f),
                                     style = MaterialTheme.typography.bodySmall
                                 )

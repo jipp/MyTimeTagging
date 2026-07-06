@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">MyTimeTagging</string>
-    <string name="shortcut_check_in_short">Einstempeln</string>
-    <string name="shortcut_check_in_long">Jetzt einstempeln</string>
-    <string name="shortcut_check_out_short">Ausstempeln</string>
-    <string name="shortcut_check_out_long">Jetzt ausstempeln</string>
+    <string name="shortcut_clock_in_short">Einstempeln</string>
+    <string name="shortcut_clock_in_long">Jetzt einstempeln</string>
+    <string name="shortcut_clock_out_short">Ausstempeln</string>
+    <string name="shortcut_clock_out_long">Jetzt ausstempeln</string>
     <string name="shortcut_export_short">Export</string>
     <string name="shortcut_export_long">Aktuellen Monat exportieren</string>
 </resources>

@@ -41,7 +41,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
     val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
     val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
     val totalTrav = remember(sessions) {
-        sessions.filter { it.checkIn?.button_id == Action.TRAV_IN }.sumOf { it.durationMillis }
+        sessions.filter { it.clockIn?.button_id == Action.TRAV_IN }.sumOf { it.durationMillis }
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
@@ -188,7 +188,7 @@ private fun computeMonthlyStats(
 
         val totalMillis = monthSessions.sumOf { it.durationMillis }
         val workDays = monthSessions
-            .filter { it.checkIn != null && it.checkOut != null }
+            .filter { it.clockIn != null && it.clockOut != null }
             .map { formatDate(it.timestamp) }
             .toSet()
             .size
@@ -196,7 +196,7 @@ private fun computeMonthlyStats(
         val illCount = monthEntries.count { it.button_id == Action.ILL }
         val vacCount = monthEntries.count { it.button_id == Action.VAC }
         val travMillis = monthSessions
-            .filter { it.checkIn?.button_id == Action.TRAV_IN }
+            .filter { it.clockIn?.button_id == Action.TRAV_IN }
             .sumOf { it.durationMillis }
 
         MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travMillis)

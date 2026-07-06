@@ -5,10 +5,10 @@
 shared/src/
 ├── commonMain/kotlin/de/wobilix/mytimetagging/
 │   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
-│   ├── Action.kt                 # Action constants (CHECK_IN, CHECK_OUT, TRAV_IN, TRAV_OUT, ONCL, ILL, VAC)
+│   ├── Action.kt                 # Action constants (CLOCK_IN, CLOCK_OUT, TRAV_IN, TRAV_OUT, ONCL, ILL, VAC)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
 │   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, year filter, actions, once-per-day guards
-│   ├── DataInputScreen.kt        # Check-in/out, Travel, and ONCL/ILL/VAC buttons with state logic
+│   ├── DataInputScreen.kt        # Clock-in/out, Travel, and ONCL/ILL/VAC buttons with state logic
 │   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
 │   ├── DataModels.kt             # TimeSession, WeekGroup data classes
 │   ├── EditDataScreen.kt         # Edit/delete entries grouped by week (Material Icons)
@@ -69,7 +69,7 @@ tools/
 
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
-  - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `check-in`, `check-out`, `ILL`, `VAC`, `TRAV-in`, `TRAV-out`.
+  - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `clock-in`, `clock-out`, `ILL`, `VAC`, `TRAV-in`, `TRAV-out`.
   - `UNIQUE(button_id, timestamp)` prevents duplicate entries.
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
@@ -95,7 +95,7 @@ tools/
 - No navigation library — manual `currentScreen` state swap
 
 ### Screens
-- **DataInput** — Check-In, Check-Out, Travel Start, Travel End, ONCL, ILL, VAC buttons with state-based enablement.
+- **DataInput** — Clock-In, Clock-Out, Travel Start, Travel End, ONCL, ILL, VAC buttons with state-based enablement.
 - **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). Travel entries visually marked as "(Travel)". ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar. Year in week header when "All" selected.
 - **EditData** — Entries grouped by week (collapsible). Travel entries visually marked. Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
 - **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens.
@@ -135,26 +135,26 @@ tools/
 - `getMonth(millis: Long): Int` — 1-12
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (check-in/check-out/trav-in/trav-out/oncl/ill/vac/export)
-  - Static shortcuts: check-in, check-out, export
+- **Android**: Intent extras: `action` (clock-in/clock-out/trav-in/trav-out/oncl/ill/vac/export)
+  - Static shortcuts: clock-in, clock-out, export
   - ONCL/ILL/VAC: once-per-day guard before insert
   - INTERNET permission for feedback feature
 - **iOS**: `StampTimeIntent` (AppIntents) with action parameter
-  - Action types: checkIn, checkOut, travelStart, travelEnd, oncl, ill, vac, export
+  - Action types: clockIn, clockOut, travelStart, travelEnd, oncl, ill, vac, export
   - ONCL/ILL/VAC: once-per-day guard before insert
   - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
 - **Desktop**: CLI args: `[action]`
-  - Examples: `./run check-in`, `./run trav-in`, `./run oncl`, `./run vac`, `./run export`
+  - Examples: `./run clock-in`, `./run trav-in`, `./run oncl`, `./run vac`, `./run export`
   - ONCL/ILL/VAC: once-per-day guard before insert
 - Automation export always uses current month.
 
 ### Business Rules
-- Check-in enabled: no prior action OR last was check-out (in range)
-- Check-out enabled: last was check-in
+- Clock-in enabled: no prior action OR last was clock-out (in range)
+- Clock-out enabled: last was clock-in
 - Travel Start enabled: no prior travel action OR last was travel-end (in range)
 - Travel End enabled: last was travel-start
 - ONCL/ILL/VAC: once per day only (enforced in UI + all automation paths via DB check)
-- Duration: chronological pairing (each check-in matched to next check-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
+- Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
 - Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.

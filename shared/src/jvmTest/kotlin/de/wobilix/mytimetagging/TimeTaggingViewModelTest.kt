@@ -52,8 +52,8 @@ class TimeTaggingViewModelTest {
     @Test
     fun insertAndQueryBlocking() {
         val now = currentTimeMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, now)
-        db.insertEntryBlocking(Action.CHECK_OUT, now + 1000L)
+        db.insertEntryBlocking(Action.CLOCK_IN, now)
+        db.insertEntryBlocking(Action.CLOCK_OUT, now + 1000L)
 
         val entries = db.getEntriesInRangeBlocking(0L, Long.MAX_VALUE)
         assertEquals(2, entries.size)
@@ -62,8 +62,8 @@ class TimeTaggingViewModelTest {
     @Test
     fun getEntriesForExport() {
         val now = currentTimeMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, now)
-        db.insertEntryBlocking(Action.CHECK_OUT, now + 1000L)
+        db.insertEntryBlocking(Action.CLOCK_IN, now)
+        db.insertEntryBlocking(Action.CLOCK_OUT, now + 1000L)
 
         Thread.sleep(200)
 
@@ -74,7 +74,7 @@ class TimeTaggingViewModelTest {
     @Test
     fun lastActionShowsActualLast() {
         val now = currentTimeMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.CLOCK_IN, now)
         db.insertEntryBlocking(Action.ILL, now + 1000L)
 
         Thread.sleep(200)
@@ -85,12 +85,12 @@ class TimeTaggingViewModelTest {
     @Test
     fun lastCheckActionFiltersSpecialActions() {
         val now = currentTimeMillis()
-        db.insertEntryBlocking(Action.CHECK_IN, now)
+        db.insertEntryBlocking(Action.CLOCK_IN, now)
         db.insertEntryBlocking(Action.ONCL, now + 1000L)
 
         Thread.sleep(200)
 
-        assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
+        assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
@@ -118,11 +118,11 @@ class TimeTaggingViewModelTest {
     @Test
     fun lastTravelActionIndependentOfCheckAction() {
         val now = currentTimeMillis()
-        viewModel.insertEntry(Action.CHECK_IN, now)
+        viewModel.insertEntry(Action.CLOCK_IN, now)
         viewModel.insertEntry(Action.TRAV_IN, now + 1000L)
         Thread.sleep(200)
 
-        assertEquals(Action.CHECK_IN, viewModel.lastCheckAction.value)
+        assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
         assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
     }
 
@@ -130,8 +130,8 @@ class TimeTaggingViewModelTest {
     fun importEntriesWorks() {
         val json = """
             [
-                {"action":"Check-in","timestamp":"01.07.2026, 10:00"},
-                {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
+                {"action":"Clock-in","timestamp":"01.07.2026, 10:00"},
+                {"action":"Clock-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
 
@@ -167,12 +167,12 @@ class TimeTaggingViewModelTest {
     fun importEntriesAvoidsDuplicates() {
         val timestamp = parseTimestamp("01.07.2026, 10:00", null, null)!!
         val truncated = (timestamp / 1000) * 1000
-        db.insertEntryBlocking(Action.CHECK_IN, truncated)
+        db.insertEntryBlocking(Action.CLOCK_IN, truncated)
 
         val json = """
             [
-                {"action":"Check-in","timestamp":"01.07.2026, 10:00"},
-                {"action":"Check-out","timestamp":"01.07.2026, 12:00"}
+                {"action":"Clock-in","timestamp":"01.07.2026, 10:00"},
+                {"action":"Clock-out","timestamp":"01.07.2026, 12:00"}
             ]
         """.trimIndent()
 
@@ -187,8 +187,8 @@ class TimeTaggingViewModelTest {
     fun importEntriesHandlesWhitespaceInJson() {
         val json = """
             [
-                {"action": "Check-in", "timestamp": "01.07.2026, 10:00"},
-                {"action": "Check-out", "timestamp": "01.07.2026, 12:00"}
+                {"action": "Clock-in", "timestamp": "01.07.2026, 10:00"},
+                {"action": "Clock-out", "timestamp": "01.07.2026, 12:00"}
             ]
         """.trimIndent()
 
@@ -296,12 +296,12 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun sessionPairingSameDayOnly() {
-        // Monday check-in, Tuesday check-out — should NOT pair
+        // Monday clock-in, Tuesday clock-out — should NOT pair
         val monday = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // Mon 09:00
         val tuesday = parseDateToMillis("2026-07-07")!! + 17 * 3600 * 1000L // Tue 17:00
 
-        db.insertEntryBlocking(Action.CHECK_IN, monday)
-        db.insertEntryBlocking(Action.CHECK_OUT, tuesday)
+        db.insertEntryBlocking(Action.CLOCK_IN, monday)
+        db.insertEntryBlocking(Action.CLOCK_OUT, tuesday)
 
         Thread.sleep(200)
 
@@ -315,12 +315,12 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun sessionPairingSameDayWorks() {
-        // Same day check-in and check-out — should pair
-        val checkIn = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // 09:00
-        val checkOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L // 17:00
+        // Same day clock-in and clock-out — should pair
+        val clockIn = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // 09:00
+        val clockOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L // 17:00
 
-        db.insertEntryBlocking(Action.CHECK_IN, checkIn)
-        db.insertEntryBlocking(Action.CHECK_OUT, checkOut)
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
 
         Thread.sleep(200)
 
@@ -342,7 +342,7 @@ class TimeTaggingViewModelTest {
     @Test
     fun updateEntryNormalizesAction() {
         val now = currentTimeMillis()
-        viewModel.insertEntry(Action.CHECK_IN, now)
+        viewModel.insertEntry(Action.CLOCK_IN, now)
         Thread.sleep(200)
 
         val entry = viewModel.entries.value.first()

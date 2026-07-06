@@ -4,20 +4,24 @@ import Foundation
 
 @available(iOS 16.0, *)
 enum ActionType: String, AppEnum {
-    case checkIn = "check-in"
-    case checkOut = "check-out"
+    case clockIn = "clock-in"
+    case clockOut = "clock-out"
     case oncl = "ONCL"
     case ill = "ILL"
     case vac = "VAC"
+    case travelStart = "TRAV-in"
+    case travelEnd = "TRAV-out"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
     static var caseDisplayRepresentations: [ActionType: DisplayRepresentation] = [
-        .checkIn: DisplayRepresentation(title: "action_check_in"),
-        .checkOut: DisplayRepresentation(title: "action_check_out"),
+        .clockIn: DisplayRepresentation(title: "action_clock_in"),
+        .clockOut: DisplayRepresentation(title: "action_clock_out"),
         .oncl: DisplayRepresentation(title: "action_oncl"),
         .ill: DisplayRepresentation(title: "action_ill"),
         .vac: DisplayRepresentation(title: "action_vacation"),
+        .travelStart: DisplayRepresentation(title: "action_travel_start"),
+        .travelEnd: DisplayRepresentation(title: "action_travel_end"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }
@@ -74,11 +78,13 @@ struct StampTimeIntent: AppIntent {
         
         let label: String
         switch action {
-            case .checkIn: label = String(localized: "action_check_in")
-            case .checkOut: label = String(localized: "action_check_out")
+            case .clockIn: label = String(localized: "action_clock_in")
+            case .clockOut: label = String(localized: "action_clock_out")
             case .oncl: label = String(localized: "action_oncl")
             case .ill: label = String(localized: "action_ill")
             case .vac: label = String(localized: "action_vacation")
+            case .travelStart: label = String(localized: "action_travel_start")
+            case .travelEnd: label = String(localized: "action_travel_end")
             case .export: label = String(localized: "action_export")
         }
 

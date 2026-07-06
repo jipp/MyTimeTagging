@@ -11,16 +11,16 @@ class ExportTest {
     fun buildJsonExportFormat() {
         val timestamp = parseTimestamp("15.06.2026, 08:30", null, null)!!
         val entries = listOf(
-            TimeEntry(1, Action.CHECK_IN, timestamp)
+            TimeEntry(1, Action.CLOCK_IN, timestamp)
         )
         
         val json = buildJsonExport(entries)
         
         // Expected format:
         // [
-        //     {"timestamp":"15.06.2026, 08:30","action":"Check-in"}
+        //     {"timestamp":"15.06.2026, 08:30","action":"Clock-in"}
         // ]
-        assertTrue(json.contains("\"action\":\"Check-in\""))
+        assertTrue(json.contains("\"action\":\"Clock-in\""))
         assertTrue(json.contains("\"timestamp\":\"15.06.2026, 08:30\""))
         assertTrue(json.startsWith("[\n    {"))
         assertTrue(json.endsWith("}\n]"))
@@ -35,23 +35,23 @@ class ExportTest {
         val ts1 = parseTimestamp("15.06.2026, 08:00", null, null)!!
         val ts2 = parseTimestamp("15.06.2026, 17:00", null, null)!!
         val entries = listOf(
-            TimeEntry(2, Action.CHECK_OUT, ts2),
-            TimeEntry(1, Action.CHECK_IN, ts1)
+            TimeEntry(2, Action.CLOCK_OUT, ts2),
+            TimeEntry(1, Action.CLOCK_IN, ts1)
         )
         
         val json = buildJsonExport(entries)
         
-        val checkInIndex = json.indexOf("Check-in")
-        val checkOutIndex = json.indexOf("Check-out")
+        val clockInIndex = json.indexOf("Clock-in")
+        val clockOutIndex = json.indexOf("Clock-out")
         
-        assertTrue(checkInIndex < checkOutIndex, "Check-in should come before Check-out when sorted by timestamp")
+        assertTrue(clockInIndex < clockOutIndex, "Clock-in should come before Clock-out when sorted by timestamp")
     }
 
     @Test
     fun buildJsonExportActionCapitalization() {
         val timestamp = 0L
         val entries = listOf(
-            TimeEntry(1, "check-in", timestamp),
+            TimeEntry(1, "clock-in", timestamp),
             TimeEntry(2, "ONCL", timestamp),
             TimeEntry(3, "ill", timestamp),
             TimeEntry(4, Action.TRAV_IN, timestamp),
@@ -60,7 +60,7 @@ class ExportTest {
         
         val json = buildJsonExport(entries)
         
-        assertTrue(json.contains("\"action\":\"Check-in\""))
+        assertTrue(json.contains("\"action\":\"Clock-in\""))
         assertTrue(json.contains("\"action\":\"ONCL\""))
         assertTrue(json.contains("\"action\":\"Ill\""))
         assertTrue(json.contains("\"action\":\"TRAV-in\""))
@@ -71,14 +71,14 @@ class ExportTest {
     fun buildCsvExportFormat() {
         val timestamp = parseTimestamp("15.06.2026, 08:30", null, null)!!
         val entries = listOf(
-            TimeEntry(1, Action.CHECK_IN, timestamp)
+            TimeEntry(1, Action.CLOCK_IN, timestamp)
         )
 
         val csv = buildCsvExport(entries)
 
         val lines = csv.lines()
         assertEquals("timestamp;action", lines[0])
-        assertEquals("15.06.2026, 08:30;Check-in", lines[1])
+        assertEquals("15.06.2026, 08:30;Clock-in", lines[1])
     }
 
     @Test
@@ -86,22 +86,22 @@ class ExportTest {
         val ts1 = parseTimestamp("15.06.2026, 08:00", null, null)!!
         val ts2 = parseTimestamp("15.06.2026, 17:00", null, null)!!
         val entries = listOf(
-            TimeEntry(2, Action.CHECK_OUT, ts2),
-            TimeEntry(1, Action.CHECK_IN, ts1)
+            TimeEntry(2, Action.CLOCK_OUT, ts2),
+            TimeEntry(1, Action.CLOCK_IN, ts1)
         )
 
         val csv = buildCsvExport(entries)
         val lines = csv.lines()
 
-        assertTrue(lines[1].endsWith(";Check-in"), "First data row should be Check-in")
-        assertTrue(lines[2].endsWith(";Check-out"), "Second data row should be Check-out")
+        assertTrue(lines[1].endsWith(";Clock-in"), "First data row should be Clock-in")
+        assertTrue(lines[2].endsWith(";Clock-out"), "Second data row should be Clock-out")
     }
 
     @Test
     fun buildCsvExportActionCapitalization() {
         val timestamp = 0L
         val entries = listOf(
-            TimeEntry(1, "check-in", timestamp),
+            TimeEntry(1, "clock-in", timestamp),
             TimeEntry(2, "ONCL", timestamp),
             TimeEntry(3, "ill", timestamp),
             TimeEntry(4, Action.TRAV_IN, timestamp),
@@ -110,7 +110,7 @@ class ExportTest {
 
         val csv = buildCsvExport(entries)
 
-        assertTrue(csv.contains(";Check-in"))
+        assertTrue(csv.contains(";Clock-in"))
         assertTrue(csv.contains(";ONCL"))
         assertTrue(csv.contains(";Ill"))
         assertTrue(csv.contains(";TRAV-in"))
@@ -121,7 +121,7 @@ class ExportTest {
     fun buildExportDispatchesCorrectly() {
         val timestamp = parseTimestamp("15.06.2026, 08:30", null, null)!!
         val entries = listOf(
-            TimeEntry(1, Action.CHECK_IN, timestamp)
+            TimeEntry(1, Action.CLOCK_IN, timestamp)
         )
 
         val json = buildExport(entries, ExportFormat.JSON)

@@ -9,8 +9,8 @@
     <string name="import_success">Imported %1$d new entries</string>
     <string name="export_success">Exported to %1$s</string>
     <string name="export_cancelled">Export failed</string>
-    <string name="action_check_in">Clock in</string>
-    <string name="action_check_out">Clock out</string>
+    <string name="action_clock_in">Clock in</string>
+    <string name="action_clock_out">Clock out</string>
     <string name="action_oncl">On-call</string>
     <string name="action_ill">Ill</string>
     <string name="action_vacation">Vacation</string>
@@ -19,8 +19,8 @@
     <string name="action_trav_out">Travel End</string>
     <string name="label_action">Action</string>
     <string name="label_timestamp">Timestamp</string>
-    <string name="label_check_in">In</string>
-    <string name="label_check_out">Out</string>
+    <string name="label_clock_in">In</string>
+    <string name="label_clock_out">Out</string>
     <string name="label_date">Date</string>
     <string name="label_time">Time</string>
     <string name="label_duration">Duration</string>

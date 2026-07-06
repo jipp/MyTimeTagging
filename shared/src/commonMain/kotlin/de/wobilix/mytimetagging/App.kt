@@ -298,8 +298,8 @@ fun InfoDialog(onDismiss: () -> Unit) {
 @Composable
 fun getActionLabel(actionId: String): String {
     return when (actionId) {
-        Action.CHECK_IN -> stringResource(Res.string.action_check_in)
-        Action.CHECK_OUT -> stringResource(Res.string.action_check_out)
+        Action.CLOCK_IN -> stringResource(Res.string.action_clock_in)
+        Action.CLOCK_OUT -> stringResource(Res.string.action_clock_out)
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
         Action.VAC -> stringResource(Res.string.action_vacation)

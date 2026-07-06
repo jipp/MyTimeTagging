@@ -1,42 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="check_in"
+        android:shortcutId="clock_in"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_check_in_short"
-        android:shortcutLongLabel="@string/shortcut_check_in_long">
+        android:shortcutShortLabel="@string/shortcut_clock_in_short"
+        android:shortcutLongLabel="@string/shortcut_clock_in_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
             android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="check-in" />
+            <extra android:name="action" android:value="clock-in" />
         </intent>
+        <categories android:name="android.shortcut.conversation" />
     </shortcut>
     <shortcut
-        android:shortcutId="check_out"
+        android:shortcutId="clock_out"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_check_out_short"
-        android:shortcutLongLabel="@string/shortcut_check_out_long">
+        android:shortcutShortLabel="@string/shortcut_clock_out_short"
+        android:shortcutLongLabel="@string/shortcut_clock_out_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
             android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="check-out" />
+            <extra android:name="action" android:value="clock-out" />
         </intent>
-    </shortcut>
-    <shortcut
-        android:shortcutId="export"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_export_short"
-        android:shortcutLongLabel="@string/shortcut_export_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="de.wobilix.mytimetagging"
-            android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="export" />
-        </intent>
+        <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>

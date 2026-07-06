@@ -74,7 +74,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                 modifier = Modifier.weight(1f)
                             )
                             val completedDays = group.sessions
-                                .filter { it.checkIn != null && it.checkOut != null }
+                                .filter { it.clockIn != null && it.clockOut != null }
                                 .map { formatDate(it.timestamp) }
                                 .toSet()
                                 .size
@@ -92,8 +92,8 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                         item(key = "edit_columns_${group.year}_${group.week}") {
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                 Text(stringResource(Res.string.label_date), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.8f))
-                                Text(stringResource(Res.string.label_check_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
-                                Text(stringResource(Res.string.label_check_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_clock_in), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
+                                Text(stringResource(Res.string.label_clock_out), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.2f))
                             }
                         }
 
@@ -111,8 +111,8 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                             val id = session.singleEntry.button_id
                                             if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
                                         }
-                                        session.checkIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
-                                        session.checkOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
+                                        session.clockIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
+                                        session.clockOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
                                         else -> null
                                     }
                                     if (labelAction != null) {
@@ -128,7 +128,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
 
                                 // In Column
                                 EditEntryCell(
-                                    entry = session.checkIn ?: session.singleEntry,
+                                    entry = session.clockIn ?: session.singleEntry,
                                     modifier = Modifier.weight(1.2f),
                                     onEdit = { entry ->
                                         editingEntry = entry
@@ -139,7 +139,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
 
                                 // Out Column
                                 EditEntryCell(
-                                    entry = session.checkOut,
+                                    entry = session.clockOut,
                                     modifier = Modifier.weight(1.2f),
                                     onEdit = { entry ->
                                         editingEntry = entry
@@ -191,7 +191,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
             val allEntries by viewModel.entries.collectAsState()
             EntryDialog(
                 title = stringResource(if (isAddingEntry) Res.string.add_entry_title else Res.string.edit_entry_title),
-                initialAction = if (isAddingEntry) (allEntries.firstOrNull()?.button_id ?: Action.CHECK_IN) else editAction,
+                initialAction = if (isAddingEntry) (allEntries.firstOrNull()?.button_id ?: Action.CLOCK_IN) else editAction,
                 initialTimestamp = if (isAddingEntry) currentTimeMillis() else editingEntry!!.timestamp,
                 onDismiss = {
                     editingEntry = null

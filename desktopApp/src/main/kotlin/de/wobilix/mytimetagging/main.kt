@@ -16,8 +16,8 @@ fun main(args: Array<String>) {
             "oncl" -> Action.ONCL
             "ill" -> Action.ILL
             "vac", "vacation" -> Action.VAC
-            "check-in" -> Action.CHECK_IN
-            "check-out" -> Action.CHECK_OUT
+            "clock-in", "check-in" -> Action.CLOCK_IN
+            "clock-out", "check-out" -> Action.CLOCK_OUT
             else -> null
         }
 

@@ -24,8 +24,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val illUsedToday by viewModel.illUsedToday.collectAsState()
     val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
 
-    val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CHECK_OUT
-    val checkOutEnabled = lastCheckAction == Action.CHECK_IN
+    val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CLOCK_OUT
+    val checkOutEnabled = lastCheckAction == Action.CLOCK_IN
 
     val travInEnabled = lastTravelAction == null || lastTravelAction == Action.TRAV_OUT
     val travOutEnabled = lastTravelAction == Action.TRAV_IN
@@ -41,19 +41,19 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Button(
-                onClick = { viewModel.insertEntry(Action.CHECK_IN) },
+                onClick = { viewModel.insertEntry(Action.CLOCK_IN) },
                 enabled = checkInEnabled,
                 modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
             ) {
-                Text(stringResource(Res.string.action_check_in), fontSize = 18.sp)
+                Text(stringResource(Res.string.action_clock_in), fontSize = 18.sp)
             }
 
             Button(
-                onClick = { viewModel.insertEntry(Action.CHECK_OUT) },
+                onClick = { viewModel.insertEntry(Action.CLOCK_OUT) },
                 enabled = checkOutEnabled,
                 modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
             ) {
-                Text(stringResource(Res.string.action_check_out), fontSize = 18.sp)
+                Text(stringResource(Res.string.action_clock_out), fontSize = 18.sp)
             }
         }
 

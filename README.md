@@ -20,7 +20,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Desktop app:
   - Hot reload: `./gradlew :desktopApp:hotRun --auto`
   - Standard run: `./gradlew :desktopApp:run`
-  - CLI usage: `./run [action]` (e.g., `./run check-in`)
+  - CLI usage: `./run [action]` (e.g., `./run clock-in`)
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
 ### Versioning (Centralized)
@@ -46,8 +46,8 @@ This ensures version transparency across all platforms.
 The desktop app supports command-line actions:
 
 ```
-./MyTimeTagging check-in
-./MyTimeTagging check-out
+./MyTimeTagging clock-in
+./MyTimeTagging clock-out
 ./MyTimeTagging trav-in
 ./MyTimeTagging trav-out
 ./MyTimeTagging oncl
@@ -62,15 +62,15 @@ Travel actions (`trav-in`/`trav-out`) are paired into sessions and included in t
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.
-- **Action Types**: Check In, Check Out, Travel Start, Travel End, ONCL, Ill, Vac, Export.
+- **Action Types**: Clock In, Clock Out, Travel Start, Travel End, ONCL, Ill, Vac, Export.
 - **Once-per-day guard**: ONCL, ILL and VAC actions are rejected if already stamped today.
 - **Export**: Generates a JSON file of time entries for the current month.
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
 
 ### Android Shortcuts
 
-Static shortcuts for Check-In, Check-Out, and Export are available via long-press on the app icon.
-Intent-based automation supports all actions (`check-in`, `check-out`, `trav-in`, `trav-out`, `oncl`, `ill`, `vac`, `export`) via the `action` extra.
+Static shortcuts for Clock-In, Clock-Out, and Export are available via long-press on the app icon.
+Intent-based automation supports all actions (`clock-in`, `clock-out`, `trav-in`, `trav-out`, `oncl`, `ill`, `vac`, `export`) via the `action` extra.
 The UI automatically reloads when you open the app if shortcuts were used while it was in the background.
 
 ### Real-time Automation Sync
@@ -102,8 +102,8 @@ The app includes a settings dialog (accessible from the navigation drawer) with:
 The app supports JSON import via the "Edit Data" screen (upload icon in top bar). The import format matches the export format:
 ```json
 [
-    {"action": "check-in", "timestamp": "14.07.2026, 09:00"},
-    {"action": "check-out", "timestamp": "14.07.2026, 17:30"}
+    {"action": "clock-in", "timestamp": "14.07.2026, 09:00"},
+    {"action": "clock-out", "timestamp": "14.07.2026, 17:30"}
 ]
 ```
 

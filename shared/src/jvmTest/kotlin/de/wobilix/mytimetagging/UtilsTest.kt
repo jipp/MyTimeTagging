@@ -33,8 +33,8 @@ class UtilsTest {
 
     @Test
     fun actionConstants() {
-        assertEquals("check-in", Action.CHECK_IN)
-        assertEquals("check-out", Action.CHECK_OUT)
+        assertEquals("clock-in", Action.CLOCK_IN)
+        assertEquals("clock-out", Action.CLOCK_OUT)
         assertEquals("ONCL", Action.ONCL)
         assertEquals("ILL", Action.ILL)
         assertEquals("VAC", Action.VAC)
@@ -42,9 +42,9 @@ class UtilsTest {
 
     @Test
     fun actionAll() {
-        assertEquals(setOf("check-in", "check-out", "ONCL", "ILL", "VAC", "TRAV-in", "TRAV-out"), Action.all)
-        assertTrue(Action.CHECK_IN in Action.all)
-        assertTrue(Action.CHECK_OUT in Action.all)
+        assertEquals(setOf("clock-in", "clock-out", "ONCL", "ILL", "VAC", "TRAV-in", "TRAV-out"), Action.all)
+        assertTrue(Action.CLOCK_IN in Action.all)
+        assertTrue(Action.CLOCK_OUT in Action.all)
         assertTrue(Action.ONCL in Action.all)
         assertTrue(Action.ILL in Action.all)
         assertTrue(Action.VAC in Action.all)

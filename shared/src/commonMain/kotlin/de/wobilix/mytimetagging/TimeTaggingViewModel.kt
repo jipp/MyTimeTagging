@@ -148,8 +148,8 @@ class TimeTaggingViewModel(
                 "oncl" -> Action.ONCL
                 "ill" -> Action.ILL
                 "vac", "vacation" -> Action.VAC
-                "check-in" -> Action.CHECK_IN
-                "check-out" -> Action.CHECK_OUT
+                "clock-in", "check-in" -> Action.CLOCK_IN
+                "clock-out", "check-out" -> Action.CLOCK_OUT
                 "trav-in" -> Action.TRAV_IN
                 "trav-out" -> Action.TRAV_OUT
                 else -> action
@@ -172,8 +172,8 @@ class TimeTaggingViewModel(
                 "oncl" -> Action.ONCL
                 "ill" -> Action.ILL
                 "vac", "vacation" -> Action.VAC
-                "check-in" -> Action.CHECK_IN
-                "check-out" -> Action.CHECK_OUT
+                "clock-in", "check-in" -> Action.CLOCK_IN
+                "clock-out", "check-out" -> Action.CLOCK_OUT
                 "trav-in" -> Action.TRAV_IN
                 "trav-out" -> Action.TRAV_OUT
                 else -> action
@@ -191,13 +191,13 @@ class TimeTaggingViewModel(
     private fun updateEntriesState(result: List<TimeEntry>) {
         _entries.value = result
         _lastAction.value = result.firstOrNull()?.button_id
-        _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CHECK_IN || it.button_id == Action.CHECK_OUT }?.button_id
+        _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT }?.button_id
         _lastTravelAction.value = result.firstOrNull { it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT }?.button_id
 
         // Group into sessions
         val sorted = result.sortedBy { it.timestamp }
         val sessionList = mutableListOf<TimeSession>()
-        var lastCheckIn: TimeEntry? = null
+        var lastClockIn: TimeEntry? = null
 
         for (entry in sorted) {
             if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VAC) {
@@ -207,29 +207,29 @@ class TimeTaggingViewModel(
             val action = entry.button_id.lowercase()
             when {
                 action.contains("in") -> {
-                    if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
-                    lastCheckIn = entry
+                    if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
+                    lastClockIn = entry
                 }
                 action.contains("out") -> {
-                    // Only pair if check-in and check-out are on the same calendar day
-                    if (lastCheckIn != null && isSameDay(lastCheckIn.timestamp, entry.timestamp)) {
-                        sessionList.add(TimeSession(checkIn = lastCheckIn, checkOut = entry))
+                    // Only pair if clock-in and clock-out are on the same calendar day
+                    if (lastClockIn != null && isSameDay(lastClockIn.timestamp, entry.timestamp)) {
+                        sessionList.add(TimeSession(clockIn = lastClockIn, clockOut = entry))
                     } else {
-                        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
-                        sessionList.add(TimeSession(checkOut = entry))
+                        if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
+                        sessionList.add(TimeSession(clockOut = entry))
                     }
-                    lastCheckIn = null
+                    lastClockIn = null
                 }
                 else -> {
-                    if (lastCheckIn != null) {
-                        sessionList.add(TimeSession(checkIn = lastCheckIn))
-                        lastCheckIn = null
+                    if (lastClockIn != null) {
+                        sessionList.add(TimeSession(clockIn = lastClockIn))
+                        lastClockIn = null
                     }
                     sessionList.add(TimeSession(singleEntry = entry))
                 }
             }
         }
-        if (lastCheckIn != null) sessionList.add(TimeSession(checkIn = lastCheckIn))
+        if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
         _sessions.value = sessionList
 
         // Update counts for the range

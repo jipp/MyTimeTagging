@@ -174,8 +174,8 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
 
     private fun normalizeAction(raw: String): String {
         return when (raw.lowercase()) {
-            "check-in", "checkin" -> Action.CHECK_IN
-            "check-out", "checkout" -> Action.CHECK_OUT
+            "clock-in", "clockin", "check-in", "checkin" -> Action.CLOCK_IN
+            "clock-out", "checkout", "check-out", "checkout" -> Action.CLOCK_OUT
             "oncl", "on-call" -> Action.ONCL
             "ill", "sick" -> Action.ILL
             "vac", "vacation" -> Action.VAC

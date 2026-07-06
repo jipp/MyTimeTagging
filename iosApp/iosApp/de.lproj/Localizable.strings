@@ -12,11 +12,13 @@
 
 /* Action type display */
 "action_type_display" = "Aktion";
-"action_check_in" = "Einstempeln";
-"action_check_out" = "Ausstempeln";
+"action_clock_in" = "Einstempeln";
+"action_clock_out" = "Ausstempeln";
 "action_oncl" = "Bereitschaft";
 "action_ill" = "Krank";
 "action_vacation" = "Urlaub";
+"action_travel_start" = "Reisebeginn";
+"action_travel_end" = "Reiseende";
 "action_export" = "Export";
 
 /* Result messages */

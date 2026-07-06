@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">MyTimeTagging</string>
-    <string name="shortcut_check_in_short">Clock in</string>
-    <string name="shortcut_check_in_long">Clock in now</string>
-    <string name="shortcut_check_out_short">Clock out</string>
-    <string name="shortcut_check_out_long">Clock out now</string>
+    <string name="shortcut_clock_in_short">Clock in</string>
+    <string name="shortcut_clock_in_long">Clock in now</string>
+    <string name="shortcut_clock_out_short">Clock out</string>
+    <string name="shortcut_clock_out_long">Clock out now</string>
     <string name="shortcut_export_short">Export</string>
     <string name="shortcut_export_long">Export current month</string>
 </resources>
