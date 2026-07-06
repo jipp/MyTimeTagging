@@ -209,19 +209,21 @@ def main():
     print(f"After deduplication: {len(unique_entries)} entries")
 
     # Merge consecutive sessions: remove check-out/check-in pairs at the same timestamp
+    # and remove check-in/check-out pairs at the same timestamp (zero-duration sessions)
     merged_entries = []
     skip_next = False
     for i in range(len(unique_entries)):
         if skip_next:
             skip_next = False
             continue
-        if (i < len(unique_entries) - 1
-                and unique_entries[i][1] == "Check-out"
-                and unique_entries[i + 1][1] == "Check-in"
-                and unique_entries[i][0] == unique_entries[i + 1][0]):
-            # Skip both the check-out and the following check-in
-            skip_next = True
-            continue
+        if i < len(unique_entries) - 1 and unique_entries[i][0] == unique_entries[i + 1][0]:
+            a = unique_entries[i][1]
+            b = unique_entries[i + 1][1]
+            # Check-out then Check-in at same time = merge sessions
+            # Check-in then Check-out at same time = zero-duration, remove both
+            if (a == "Check-out" and b == "Check-in") or (a == "Check-in" and b == "Check-out"):
+                skip_next = True
+                continue
         merged_entries.append(unique_entries[i])
 
     merged_count = len(unique_entries) - len(merged_entries)
