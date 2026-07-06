@@ -303,6 +303,8 @@ fun getActionLabel(actionId: String): String {
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
         Action.VAC -> stringResource(Res.string.action_vacation)
+        Action.TRAV_IN -> stringResource(Res.string.action_trav)
+        Action.TRAV_OUT -> stringResource(Res.string.action_trav)
         else -> actionId
     }
 }

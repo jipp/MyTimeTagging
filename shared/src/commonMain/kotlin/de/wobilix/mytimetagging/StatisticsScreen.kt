@@ -20,7 +20,8 @@ data class MonthStats(
     val workDays: Int,
     val onclCount: Int,
     val illCount: Int,
-    val vacCount: Int
+    val vacCount: Int,
+    val travCount: Int
 ) {
     val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
 }
@@ -39,6 +40,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
     val totalOncl = remember(entries) { entries.count { it.button_id == Action.ONCL } }
     val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
     val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
+    val totalTrav = remember(entries) { entries.count { it.button_id == Action.TRAV_IN } }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         // Overall summary card
@@ -73,6 +75,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                     StatChip(Action.ONCL, totalOncl.toString())
                     StatChip(Action.ILL, totalIll.toString())
                     StatChip(Action.VAC, totalVac.toString())
+                    StatChip("TRAV", totalTrav.toString())
                 }
             }
         }
@@ -93,6 +96,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                 Text(Action.ONCL, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(Action.ILL, style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(Action.VAC, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text("TRAV", style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
             }
             HorizontalDivider()
 
@@ -143,6 +147,12 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
                             modifier = Modifier.weight(0.8f),
                             textAlign = TextAlign.Center
                         )
+                        Text(
+                            stats.travCount.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.8f),
+                            textAlign = TextAlign.Center
+                        )
                     }
                     HorizontalDivider()
                 }
@@ -183,8 +193,9 @@ private fun computeMonthlyStats(
         val onclCount = monthEntries.count { it.button_id == Action.ONCL }
         val illCount = monthEntries.count { it.button_id == Action.ILL }
         val vacCount = monthEntries.count { it.button_id == Action.VAC }
+        val travCount = monthEntries.count { it.button_id == Action.TRAV_IN }
 
-        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount)
+        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travCount)
     }
 }
 

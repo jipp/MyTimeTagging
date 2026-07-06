@@ -179,6 +179,9 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
             "oncl", "on-call" -> Action.ONCL
             "ill", "sick" -> Action.ILL
             "vac", "vacation" -> Action.VAC
+            "trav", "travel" -> Action.TRAV_IN
+            "trav-in" -> Action.TRAV_IN
+            "trav-out" -> Action.TRAV_OUT
             else -> raw
         }
     }
