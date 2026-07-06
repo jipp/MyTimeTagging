@@ -21,7 +21,7 @@ compose.desktop {
         mainClass = "de.wobilix.mytimetagging.MainKt"
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = libs.versions.app.name.get()
             packageVersion = libs.versions.app.versionName.get()
             

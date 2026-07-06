@@ -12,8 +12,8 @@
 
 /* Action type display */
 "action_type_display" = "Action";
-"action_check_in" = "Check-In";
-"action_check_out" = "Check-Out";
+"action_check_in" = "Clock in";
+"action_check_out" = "Clock out";
 "action_oncl" = "On-call";
 "action_ill" = "Ill";
 "action_vacation" = "Vacation";

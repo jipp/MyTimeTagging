@@ -12,8 +12,8 @@
 
 /* Action type display */
 "action_type_display" = "Aktion";
-"action_check_in" = "Check-In";
-"action_check_out" = "Check-Out";
+"action_check_in" = "Einstempeln";
+"action_check_out" = "Ausstempeln";
 "action_oncl" = "Bereitschaft";
 "action_ill" = "Krank";
 "action_vacation" = "Urlaub";
