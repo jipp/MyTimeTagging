@@ -43,6 +43,10 @@ ACTION_MAP = {
     "vacation": "VAC",
     "vac": "VAC",
     "urlaub": "VAC",
+    "trav": "TRAV-in",
+    "trav-in": "TRAV-in",
+    "travel": "TRAV-in",
+    "trav-out": "TRAV-out",
 }
 
 
