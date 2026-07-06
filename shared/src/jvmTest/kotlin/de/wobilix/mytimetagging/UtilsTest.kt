@@ -42,7 +42,7 @@ class UtilsTest {
 
     @Test
     fun actionAll() {
-        assertEquals(setOf("check-in", "check-out", "ONCL", "ILL", "VAC"), Action.all)
+        assertEquals(setOf("check-in", "check-out", "ONCL", "ILL", "VAC", "TRAV-in", "TRAV-out"), Action.all)
         assertTrue(Action.CHECK_IN in Action.all)
         assertTrue(Action.CHECK_OUT in Action.all)
         assertTrue(Action.ONCL in Action.all)
