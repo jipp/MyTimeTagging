@@ -4,6 +4,9 @@
     <string name="shortcut_clock_in_long">clock-in now</string>
     <string name="shortcut_clock_out_short">clock-out</string>
     <string name="shortcut_clock_out_long">clock-out now</string>
+    <string name="shortcut_oncl">ONCL</string>
+    <string name="shortcut_ill">ILL</string>
+    <string name="shortcut_vac">VAC</string>
     <string name="shortcut_export_short">export</string>
     <string name="shortcut_export_long">export current month</string>
 </resources>

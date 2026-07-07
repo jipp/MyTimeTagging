@@ -32,8 +32,8 @@
         android:shortcutId="oncl"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="ONCL"
-        android:shortcutLongLabel="ONCL">
+        android:shortcutShortLabel="@string/shortcut_oncl"
+        android:shortcutLongLabel="@string/shortcut_oncl">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
@@ -45,8 +45,8 @@
         android:shortcutId="ill"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="ILL"
-        android:shortcutLongLabel="ILL">
+        android:shortcutShortLabel="@string/shortcut_ill"
+        android:shortcutLongLabel="@string/shortcut_ill">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
@@ -58,8 +58,8 @@
         android:shortcutId="vac"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="VAC"
-        android:shortcutLongLabel="VAC">
+        android:shortcutShortLabel="@string/shortcut_vac"
+        android:shortcutLongLabel="@string/shortcut_vac">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
@@ -71,8 +71,8 @@
         android:shortcutId="export"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="export"
-        android:shortcutLongLabel="export">
+        android:shortcutShortLabel="@string/shortcut_export_short"
+        android:shortcutLongLabel="@string/shortcut_export_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="de.wobilix.mytimetagging"
