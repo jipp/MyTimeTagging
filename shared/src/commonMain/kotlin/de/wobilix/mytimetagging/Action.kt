@@ -10,4 +10,26 @@ object Action {
     const val TRAV_OUT = "TRAV-out"
 
     val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, TRAV_IN, TRAV_OUT)
+
+    /**
+     * Normalizes a raw string action (e.g. from CLI, Intent or JSON) into a standard action ID.
+     * This is strictly non-localized and only accepts technical identifiers.
+     */
+    fun normalize(raw: String): String? {
+        val normalized = when (raw.lowercase()) {
+            "clock-in", "clockin", "check-in", "checkin" -> CLOCK_IN
+            "clock-out", "clockout", "check-out", "checkout" -> CLOCK_OUT
+            "oncl", "on-call" -> ONCL
+            "ill", "sick" -> ILL
+            "vac", "vacation" -> VAC
+            "trav", "travel", "trav-in" -> TRAV_IN
+            "trav-out" -> TRAV_OUT
+            "export" -> "export"
+            else -> null
+        }
+        if (normalized != null) return normalized
+
+        // Fallback: check if raw matches any constant (ignoring case)
+        return all.find { it.equals(raw, ignoreCase = true) } ?: if (raw.lowercase() == "export") "export" else null
+    }
 }

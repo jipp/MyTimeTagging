@@ -144,16 +144,7 @@ class TimeTaggingViewModel(
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
-            val normalizedAction = when (action.lowercase()) {
-                "oncl" -> Action.ONCL
-                "ill" -> Action.ILL
-                "vac", "vacation" -> Action.VAC
-                "clock-in", "check-in" -> Action.CLOCK_IN
-                "clock-out", "check-out" -> Action.CLOCK_OUT
-                "trav-in" -> Action.TRAV_IN
-                "trav-out" -> Action.TRAV_OUT
-                else -> action
-            }
+            val normalizedAction = Action.normalize(action) ?: action
             // Truncate to second to maintain unified timestamp precision
             val truncatedTs = (timestamp / 1000) * 1000
             databaseHelper.insertEntry(normalizedAction, truncatedTs)
@@ -168,16 +159,7 @@ class TimeTaggingViewModel(
 
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
-            val normalizedAction = when (action.lowercase()) {
-                "oncl" -> Action.ONCL
-                "ill" -> Action.ILL
-                "vac", "vacation" -> Action.VAC
-                "clock-in", "check-in" -> Action.CLOCK_IN
-                "clock-out", "check-out" -> Action.CLOCK_OUT
-                "trav-in" -> Action.TRAV_IN
-                "trav-out" -> Action.TRAV_OUT
-                else -> action
-            }
+            val normalizedAction = Action.normalize(action) ?: action
             // Truncate to second
             val truncatedTs = (timestamp / 1000) * 1000
             databaseHelper.updateEntry(id, normalizedAction, truncatedTs)

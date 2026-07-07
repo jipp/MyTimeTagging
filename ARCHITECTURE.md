@@ -67,6 +67,17 @@ tools/
 - `Action` object — constants for button IDs, used everywhere instead of magic strings
 - `FeedbackViewModel` — manages feedback dialog state, submits to GitHub Issues API
 
+### Automation and Localization
+- **Separation of Concerns**: The project strictly separates the localized Graphical User Interface (GUI) from the non-localized Automation Interface.
+- **GUI (Localized)**: Buttons, labels, and menus within the application are localized using `strings.xml` (EN, DE).
+- **Automation (Non-Localized)**: All automation vectors (CLI arguments, Android Shortcut Intents, iOS AppIntents, and JSON/CSV data files) use unique, technical identifiers that are identical across all languages.
+- **Centralized Normalization**: `Action.normalize(raw: String)` in `commonMain` serves as the single source of truth for mapping various input strings (e.g., `"clock-in"`, `"checkin"`, `"vacation"`, `"on-call"`) to the standard database identifiers.
+- **Standard Identifiers**:
+    - `clock-in`, `clock-out`
+    - `TRAV-in`, `TRAV-out`
+    - `ONCL`, `ILL`, `VAC`
+    - `export` (Action identifier for month-based automation export)
+
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
   - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `clock-in`, `clock-out`, `ILL`, `VAC`, `TRAV-in`, `TRAV-out`.
@@ -135,15 +146,15 @@ tools/
 - `getMonth(millis: Long): Int` — 1-12
 
 ### Platform Integrations
-- **Android**: Intent extras: `action` (clock-in/clock-out/trav-in/trav-out/oncl/ill/vac/export)
-  - Static shortcuts: clock-in, clock-out, export
+- **Android**: Intent extras: `action` (uses non-localized identifiers via `Action.normalize`)
+  - Static shortcuts: `clock-in`, `clock-out`, `ONCL`, `ILL`, `VAC`, `export`. Labels are non-localized for global consistency.
   - ONCL/ILL/VAC: once-per-day guard before insert
   - INTERNET permission for feedback feature
 - **iOS**: `StampTimeIntent` (AppIntents) with action parameter
-  - Action types: clockIn, clockOut, travelStart, travelEnd, oncl, ill, vac, export
+  - Action types: `clockIn`, `clockOut`, `travelStart`, `travelEnd`, `oncl`, `ill`, `vac`, `export`.
+  - Localization: AppIntent titles and shortcut phrases are unified to English ("Stamp Time") for a consistent global voice/automation interface. Parameter values passed to the backend are strictly technical identifiers.
   - ONCL/ILL/VAC: once-per-day guard before insert
-  - Localized via `Localizable.strings` (EN + DE) for Siri/Shortcuts responses
-- **Desktop**: CLI args: `[action]`
+- **Desktop**: CLI args: `[action]` (uses non-localized identifiers via `Action.normalize`)
   - Examples: `./run clock-in`, `./run trav-in`, `./run oncl`, `./run vac`, `./run export`
   - ONCL/ILL/VAC: once-per-day guard before insert
 - Automation export always uses current month.

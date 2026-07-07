@@ -73,12 +73,12 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
 
         val toImport = (tsFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[2]
-            val action = normalizeAction(rawAction)
+            val action = Action.normalize(rawAction) ?: rawAction
             val ts = parseTimestamp(match.groupValues[1], contextYear, contextMonth)
             ts?.let { action to (it / 1000) * 1000 }
         } + actionFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[1]
-            val action = normalizeAction(rawAction)
+            val action = Action.normalize(rawAction) ?: rawAction
             val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
             ts?.let { action to (it / 1000) * 1000 }
         }).filterNotNull().distinct().toList()
@@ -125,7 +125,7 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
             val parts = line.split(";")
             if (parts.size >= 2) {
                 val rawAction = parts[actionIdx].trim()
-                val action = normalizeAction(rawAction)
+                val action = Action.normalize(rawAction) ?: rawAction
                 val ts = parseTimestamp(parts[timestampIdx].trim(), contextYear, contextMonth)
                 ts?.let { action to (it / 1000) * 1000 }
             } else {
@@ -165,24 +165,11 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
 
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope
     fun insertEntryBlocking(buttonId: String, timestamp: Long) {
-        queries.insert(buttonId, timestamp)
+        val normalized = Action.normalize(buttonId) ?: buttonId
+        queries.insert(normalized, timestamp)
     }
 
     fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {
         return queries.selectByTimestampRange(start, end).executeAsList()
-    }
-
-    private fun normalizeAction(raw: String): String {
-        return when (raw.lowercase()) {
-            "clock-in", "clockin", "check-in", "checkin" -> Action.CLOCK_IN
-            "clock-out", "checkout", "check-out", "checkout" -> Action.CLOCK_OUT
-            "oncl", "on-call" -> Action.ONCL
-            "ill", "sick" -> Action.ILL
-            "vac", "vacation" -> Action.VAC
-            "trav", "travel" -> Action.TRAV_IN
-            "trav-in" -> Action.TRAV_IN
-            "trav-out" -> Action.TRAV_OUT
-            else -> raw
-        }
     }
 }

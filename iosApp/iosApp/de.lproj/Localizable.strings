@@ -1,25 +1,25 @@
 /* AppIntent titles and descriptions */
-"intent_title" = "Zeit stempeln";
-"intent_description" = "Erstellt sofort einen Zeitstempel in MyTimeTagging.";
+"intent_title" = "Stamp Time";
+"intent_description" = "Creates a timestamp in MyTimeTagging.";
 
 /* Parameter titles */
-"param_action" = "Aktion";
-"param_from_date" = "Von (yyyy-MM-dd)";
-"param_to_date" = "Bis (yyyy-MM-dd)";
+"param_action" = "Action";
+"param_from_date" = "From (yyyy-MM-dd)";
+"param_to_date" = "To (yyyy-MM-dd)";
 
 /* Parameter summary */
-"param_summary" = "Stemple ${action}";
+"param_summary" = "Stamp ${action}";
 
 /* Action type display */
-"action_type_display" = "Aktion";
-"action_clock_in" = "Einstempeln";
-"action_clock_out" = "Ausstempeln";
-"action_oncl" = "Bereitschaft";
-"action_ill" = "Krank";
-"action_vacation" = "Urlaub";
-"action_travel_start" = "Reisebeginn";
-"action_travel_end" = "Reiseende";
-"action_export" = "Export";
+"action_type_display" = "Action";
+"action_clock_in" = "clock-in";
+"action_clock_out" = "clock-out";
+"action_oncl" = "ONCL";
+"action_ill" = "ILL";
+"action_vacation" = "VAC";
+"action_travel_start" = "TRAV-in";
+"action_travel_end" = "TRAV-out";
+"action_export" = "export";
 
 /* Result messages */
 "result_exported" = "Exportiert: %@";
@@ -28,7 +28,7 @@
 "result_already_used_today" = "%@ bereits heute gestempelt";
 
 /* Shortcut */
-"shortcut_title" = "Zeit stempeln";
-"shortcut_phrase_1" = "Stemple %@";
-"shortcut_phrase_2" = "%@ stempeln";
-"shortcut_phrase_3" = "Zeit stempeln mit %@";
+"shortcut_title" = "Stamp Time";
+"shortcut_phrase_1" = "Stamp %@";
+"shortcut_phrase_2" = "Stamp %@";
+"shortcut_phrase_3" = "Stamp time with %@";

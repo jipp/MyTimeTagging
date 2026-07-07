@@ -70,25 +70,13 @@ struct StampTimeIntent: AppIntent {
             let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
             let alreadyUsed = todayEntries.contains { $0.button_id == action.rawValue }
             if alreadyUsed {
-                return .result(value: String(format: String(localized: "result_already_used_today"), action.rawValue.uppercased()))
+                return .result(value: String(format: String(localized: "result_already_used_today"), action.rawValue))
             }
         }
 
         dbHelper.insertEntryBlocking(buttonId: action.rawValue, timestamp: now)
         
-        let label: String
-        switch action {
-            case .clockIn: label = String(localized: "action_clock_in")
-            case .clockOut: label = String(localized: "action_clock_out")
-            case .oncl: label = String(localized: "action_oncl")
-            case .ill: label = String(localized: "action_ill")
-            case .vac: label = String(localized: "action_vacation")
-            case .travelStart: label = String(localized: "action_travel_start")
-            case .travelEnd: label = String(localized: "action_travel_end")
-            case .export: label = String(localized: "action_export")
-        }
-
-        return .result(value: String(format: String(localized: "result_stamped"), label))
+        return .result(value: String(format: String(localized: "result_stamped"), action.rawValue))
     }
 }
 
@@ -98,9 +86,8 @@ struct MyTimeTaggingShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: StampTimeIntent(),
             phrases: [
-                "Stemple \(.applicationName)",
-                "\(.applicationName) stempeln",
-                "Zeit stempeln mit \(.applicationName)"
+                "\(.applicationName) \(LocalizedStringResource("shortcut_phrase_1"))",
+                "\(LocalizedStringResource("shortcut_phrase_1")) \(.applicationName)"
             ],
             shortTitle: LocalizedStringResource("shortcut_title"),
             systemImageName: "timer"

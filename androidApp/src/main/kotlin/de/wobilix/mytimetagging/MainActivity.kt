@@ -17,15 +17,8 @@ class MainActivity : ComponentActivity() {
         val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
         val settings = Settings(applicationContext)
 
-        val rawAction = intent.getStringExtra("action")?.lowercase()
-        val action = when (rawAction) {
-            "oncl" -> Action.ONCL
-            "ill" -> Action.ILL
-            "vac", "vacation" -> Action.VAC
-            "clock-in", "check-in" -> Action.CLOCK_IN
-            "clock-out", "check-out" -> Action.CLOCK_OUT
-            else -> rawAction
-        }
+        val rawAction = intent.getStringExtra("action")
+        val action = rawAction?.let { Action.normalize(it) } ?: rawAction
 
         if (action != null && action in Action.all) {
             if (action == Action.ONCL || action == Action.ILL || action == Action.VAC) {

@@ -11,17 +11,9 @@ fun main(args: Array<String>) {
     val settings = Settings()
 
     if (args.isNotEmpty()) {
-        val actionInput = args[0].lowercase()
-        val normalizedAction = when (actionInput) {
-            "oncl" -> Action.ONCL
-            "ill" -> Action.ILL
-            "vac", "vacation" -> Action.VAC
-            "clock-in", "check-in" -> Action.CLOCK_IN
-            "clock-out", "check-out" -> Action.CLOCK_OUT
-            else -> null
-        }
+        val normalizedAction = Action.normalize(args[0])
 
-        if (normalizedAction != null) {
+        if (normalizedAction != null && normalizedAction != "export") {
             if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
@@ -37,7 +29,7 @@ fun main(args: Array<String>) {
         }
     }
 
-    if (args.isNotEmpty() && args[0] == "export") {
+    if (args.isNotEmpty() && Action.normalize(args[0]) == "export") {
         val start = startOfMonthMillis()
         val end = endOfMonthMillis()
         val entries = dbHelper.getEntriesInRangeBlocking(start, end)

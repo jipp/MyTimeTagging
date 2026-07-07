@@ -12,14 +12,14 @@
 
 /* Action type display */
 "action_type_display" = "Action";
-"action_clock_in" = "Clock in";
-"action_clock_out" = "Clock out";
-"action_oncl" = "On-call";
-"action_ill" = "Ill";
-"action_vacation" = "Vacation";
-"action_travel_start" = "Travel Start";
-"action_travel_end" = "Travel End";
-"action_export" = "Export";
+"action_clock_in" = "clock-in";
+"action_clock_out" = "clock-out";
+"action_oncl" = "ONCL";
+"action_ill" = "ILL";
+"action_vacation" = "VAC";
+"action_travel_start" = "TRAV-in";
+"action_travel_end" = "TRAV-out";
+"action_export" = "export";
 
 /* Result messages */
 "result_exported" = "Exported: %@";

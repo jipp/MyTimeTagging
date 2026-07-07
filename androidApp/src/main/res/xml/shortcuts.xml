@@ -28,4 +28,56 @@
         </intent>
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <shortcut
+        android:shortcutId="oncl"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="ONCL"
+        android:shortcutLongLabel="ONCL">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="ONCL" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="ill"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="ILL"
+        android:shortcutLongLabel="ILL">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="ILL" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="vac"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="VAC"
+        android:shortcutLongLabel="VAC">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="VAC" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="export"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="export"
+        android:shortcutLongLabel="export">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="export" />
+        </intent>
+    </shortcut>
 </shortcuts>
