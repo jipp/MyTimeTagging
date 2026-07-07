@@ -8,7 +8,7 @@
 "param_to_date" = "To (yyyy-MM-dd)";
 
 /* Parameter summary */
-"param_summary" = "Stamp ${action}";
+"Stamp ${action}" = "Stamp ${action}";
 
 /* Action type display */
 "action_type_display" = "Action";

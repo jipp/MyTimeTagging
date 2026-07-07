@@ -35,7 +35,7 @@ struct StampTimeIntent: AppIntent {
     var action: ActionType
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Stemple \(\.$action)")
+        Summary("Stamp \(\.$action)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
@@ -86,8 +86,8 @@ struct MyTimeTaggingShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: StampTimeIntent(),
             phrases: [
-                "\(.applicationName) \(LocalizedStringResource("shortcut_phrase_1"))",
-                "\(LocalizedStringResource("shortcut_phrase_1")) \(.applicationName)"
+                "Stamp \(\.$action) with \(.applicationName)",
+                "\(.applicationName) \(\.$action)"
             ],
             shortTitle: LocalizedStringResource("shortcut_title"),
             systemImageName: "timer"
