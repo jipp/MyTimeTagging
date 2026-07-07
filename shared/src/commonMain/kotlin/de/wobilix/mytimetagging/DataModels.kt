@@ -8,7 +8,7 @@ data class TimeSession(
     val singleEntry: TimeEntry? = null
 ) {
     val durationMillis: Long
-        get() = if (clockIn != null && clockOut != null) clockOut.timestamp - clockIn.timestamp else 0L
+        get() = if (clockIn != null && clockOut != null) maxOf(0L, clockOut.timestamp - clockIn.timestamp) else 0L
 
     val id: String
         get() = "session_${clockIn?.id}_${clockOut?.id}_${singleEntry?.id}"

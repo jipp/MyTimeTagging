@@ -310,10 +310,11 @@ fun getActionLabel(actionId: String): String {
 }
 
 internal fun formatDuration(millis: Long): String {
-    val totalSeconds = millis / 1000
+    val absMillis = if (millis < 0) -millis else millis
+    val totalSeconds = absMillis / 1000
     val h = totalSeconds / 3600
     val m = (totalSeconds % 3600) / 60
-
     fun pad(n: Long) = n.toString().padStart(2, '0')
-    return "${pad(h)}:${pad(m)}"
+    val sign = if (millis < 0) "-" else ""
+    return "$sign${pad(h)}:${pad(m)}"
 }

@@ -56,14 +56,12 @@ def parse_excel(filepath: str):
         col_clock_out = header.index("Clock out")
         col_att_type = header.index("Att/Abs Type & Text")
         col_hours = header.index("Hours") if "Hours" in header else None
-        col_approval = header.index("Line Manager Approval Status & Text") if "Line Manager Approval Status & Text" in header else None
     except ValueError as e:
         print(f"Error: Required column not found: {e}")
         sys.exit(1)
 
     entries = []  # list of (datetime, action_string)
     seen_special = {}  # track once-per-day special entries: (date, action) -> True
-    skipped_not_approved = 0
 
     for row in ws.iter_rows(min_row=2, values_only=True):
         workdate = row[col_workdate]
@@ -73,13 +71,6 @@ def parse_excel(filepath: str):
 
         if not workdate or not att_type:
             continue
-
-        # Filter: only use approved entries
-        if col_approval is not None:
-            approval = str(row[col_approval]).strip() if row[col_approval] else ""
-            if "Approved" not in approval:
-                skipped_not_approved += 1
-                continue
 
         # Normalize workdate to a date object
         if isinstance(workdate, datetime):
@@ -96,7 +87,7 @@ def parse_excel(filepath: str):
                 if hours and float(hours) >= 7.6:
                     mapped = "VAC"
                 else:
-                    mapped = "work"
+                    continue  # partial flex withdrawal, ignore
             else:
                 print(f"  Warning: Unknown type '{att_type}' on {date}, skipping.")
                 continue
@@ -123,9 +114,6 @@ def parse_excel(filepath: str):
                 # Use 09:00 as default timestamp for special entries
                 special_dt = datetime(date.year, date.month, date.day, 9, 0)
                 entries.append((special_dt, mapped))
-
-    if skipped_not_approved > 0:
-        print(f"  Skipped {skipped_not_approved} non-approved entries")
 
     return entries
 
@@ -208,8 +196,26 @@ def main():
     unique_entries.sort(key=lambda x: x[0])
     print(f"After deduplication: {len(unique_entries)} entries")
 
-    # Merge consecutive sessions: remove clock-out/clock-in pairs at the same timestamp
-    # and remove clock-in/clock-out pairs at the same timestamp (zero-duration sessions)
+    # Merge consecutive sessions within the same activity type.
+    # At the same timestamp, "out" actions sort before "in" actions so that
+    # same-type out/in pairs become adjacent and can be removed.
+    # Activity groups: Clock (Clock-in/Clock-out), TRAV (TRAV-in/TRAV-out)
+    def _sort_key(entry):
+        dt, action = entry
+        # Group: 0 = Clock, 1 = TRAV, 2 = other
+        if action in ("Clock-in", "Clock-out"):
+            group = 0
+        elif action in ("TRAV-in", "TRAV-out"):
+            group = 1
+        else:
+            group = 2
+        # Within same timestamp and group, "out" before "in" so they pair up
+        order = 0 if action.endswith("-out") or action == "Clock-out" else 1
+        return (dt, group, order)
+
+    unique_entries.sort(key=_sort_key)
+
+    # Remove same-type out/in pairs at the same timestamp
     merged_entries = []
     skip_next = False
     for i in range(len(unique_entries)):
@@ -219,9 +225,12 @@ def main():
         if i < len(unique_entries) - 1 and unique_entries[i][0] == unique_entries[i + 1][0]:
             a = unique_entries[i][1]
             b = unique_entries[i + 1][1]
-            # Clock-out then Clock-in at same time = merge sessions
-            # Clock-in then Clock-out at same time = zero-duration, remove both
+            # Clock-out then Clock-in at same time = merge work sessions
             if (a == "Clock-out" and b == "Clock-in") or (a == "Clock-in" and b == "Clock-out"):
+                skip_next = True
+                continue
+            # TRAV-out then TRAV-in at same time = merge travel sessions
+            if (a == "TRAV-out" and b == "TRAV-in") or (a == "TRAV-in" and b == "TRAV-out"):
                 skip_next = True
                 continue
         merged_entries.append(unique_entries[i])
@@ -229,7 +238,7 @@ def main():
     merged_count = len(unique_entries) - len(merged_entries)
     if merged_count > 0:
         print(f"Merged {merged_count // 2} consecutive sessions ({merged_count} entries removed)")
-    unique_entries = merged_entries
+    unique_entries = sorted(merged_entries, key=lambda x: (x[0], 0 if "out" in x[1].lower() else 1))
 
     # Count by type
     actions = {}
