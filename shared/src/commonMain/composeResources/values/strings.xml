@@ -28,6 +28,11 @@
     <string name="add_entry_title">Add Entry</string>
     <string name="delete_confirm_title">Delete Entry</string>
     <string name="delete_confirm_message">Delete %1$s at %2$s?</string>
+    <string name="bulk_delete_title">Delete Date Range</string>
+    <string name="bulk_delete_message">Delete %1$d entries from %2$s to %3$s?</string>
+    <string name="bulk_delete_no_entries">No entries found in this date range.</string>
+    <string name="bulk_delete_from">From</string>
+    <string name="bulk_delete_to">To</string>
     <string name="button_save">Save</string>
     <string name="button_cancel">Cancel</string>
     <string name="button_delete">Delete</string>

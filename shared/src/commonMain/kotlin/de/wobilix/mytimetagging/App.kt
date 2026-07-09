@@ -48,6 +48,7 @@ fun App(deps: AppDependencies) {
     val scope = rememberCoroutineScope()
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    var showBulkDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
@@ -197,6 +198,9 @@ fun App(deps: AppDependencies) {
                                     }) {
                                         Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
+                                    IconButton(onClick = { showBulkDeleteDialog = true }) {
+                                        Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
+                                    }
                                 }
                             }
                             if (currentScreen == Screen.ShowData) {
@@ -262,6 +266,13 @@ fun App(deps: AppDependencies) {
                             feedbackViewModel.submit(category, email, description, includeDeviceInfo)
                         },
                         onDismiss = { feedbackViewModel.dismiss() }
+                    )
+                }
+
+                if (showBulkDeleteDialog) {
+                    BulkDeleteDialog(
+                        viewModel = viewModel,
+                        onDismiss = { showBulkDeleteDialog = false }
                     )
                 }
             }

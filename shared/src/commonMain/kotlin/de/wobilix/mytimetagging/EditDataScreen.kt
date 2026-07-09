@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -388,5 +389,144 @@ private fun EntryDialog(
                 TextButton(onClick = { showTimePicker = false }) { Text(stringResource(Res.string.button_cancel)) }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BulkDeleteDialog(
+    viewModel: TimeTaggingViewModel,
+    onDismiss: () -> Unit
+) {
+    val fromDatePickerState = rememberDatePickerState(initialSelectedDateMillis = startOfTodayMillis())
+    val toDatePickerState = rememberDatePickerState(initialSelectedDateMillis = startOfTodayMillis())
+
+    var fromDateMillis by remember { mutableStateOf(startOfTodayMillis()) }
+    var toDateMillis by remember { mutableStateOf(startOfTodayMillis()) }
+
+    var showFromDatePicker by remember { mutableStateOf(false) }
+    var showToDatePicker by remember { mutableStateOf(false) }
+
+    var entryCount by remember { mutableStateOf<Long?>(null) }
+    var showConfirmation by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+
+    if (!showConfirmation) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(Res.string.bulk_delete_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // From date
+                    OutlinedTextField(
+                        value = formatDate(fromDateMillis),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(Res.string.bulk_delete_from)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = { showFromDatePicker = true }) {
+                                Icon(Icons.Default.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_from))
+                            }
+                        }
+                    )
+
+                    // To date
+                    OutlinedTextField(
+                        value = formatDate(toDateMillis),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(Res.string.bulk_delete_to)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = { showToDatePicker = true }) {
+                                Icon(Icons.Default.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_to))
+                            }
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val start = fromDateMillis
+                        val end = combineDateAndTime(toDateMillis, 23, 59) + 59999
+                        entryCount = viewModel.countEntriesInRange(start, end)
+                        showConfirmation = true
+                    }
+                }) { Text(stringResource(Res.string.button_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.button_cancel)) }
+            }
+        )
+    } else {
+        // Confirmation dialog showing count
+        val count = entryCount ?: 0
+        AlertDialog(
+            onDismissRequest = { showConfirmation = false },
+            title = { Text(stringResource(Res.string.bulk_delete_title)) },
+            text = {
+                if (count > 0) {
+                    Text(stringResource(Res.string.bulk_delete_message, count.toInt(), formatDate(fromDateMillis), formatDate(toDateMillis)))
+                } else {
+                    Text(stringResource(Res.string.bulk_delete_no_entries))
+                }
+            },
+            confirmButton = {
+                if (count > 0) {
+                    TextButton(onClick = {
+                        val start = fromDateMillis
+                        val end = combineDateAndTime(toDateMillis, 23, 59) + 59999
+                        viewModel.deleteEntriesInRange(start, end)
+                        onDismiss()
+                    }) { Text(stringResource(Res.string.button_delete)) }
+                } else {
+                    TextButton(onClick = onDismiss) { Text(stringResource(Res.string.button_ok)) }
+                }
+            },
+            dismissButton = {
+                if (count > 0) {
+                    TextButton(onClick = { showConfirmation = false }) { Text(stringResource(Res.string.button_cancel)) }
+                }
+            }
+        )
+    }
+
+    // From date picker
+    if (showFromDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showFromDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    fromDatePickerState.selectedDateMillis?.let { fromDateMillis = it }
+                    showFromDatePicker = false
+                }) { Text(stringResource(Res.string.button_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFromDatePicker = false }) { Text(stringResource(Res.string.button_cancel)) }
+            }
+        ) {
+            DatePicker(state = fromDatePickerState)
+        }
+    }
+
+    // To date picker
+    if (showToDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showToDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    toDatePickerState.selectedDateMillis?.let { toDateMillis = it }
+                    showToDatePicker = false
+                }) { Text(stringResource(Res.string.button_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showToDatePicker = false }) { Text(stringResource(Res.string.button_cancel)) }
+            }
+        ) {
+            DatePicker(state = toDatePickerState)
+        }
     }
 }

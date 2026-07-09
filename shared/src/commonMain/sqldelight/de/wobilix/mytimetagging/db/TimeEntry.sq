@@ -18,6 +18,12 @@ SELECT * FROM TimeEntry ORDER BY id DESC LIMIT 1;
 deleteById:
 DELETE FROM TimeEntry WHERE id = ?;
 
+deleteByTimestampRange:
+DELETE FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ?;
+
+countByTimestampRange:
+SELECT COUNT(*) FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ?;
+
 updateById:
 UPDATE TimeEntry SET button_id = ?, timestamp = ? WHERE id = ?;
 

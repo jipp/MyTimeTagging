@@ -174,6 +174,16 @@ class TimeTaggingViewModel(
         }
     }
 
+    fun deleteEntriesInRange(start: Long, end: Long) {
+        viewModelScope.launch {
+            databaseHelper.deleteEntriesInRange(start, end)
+        }
+    }
+
+    suspend fun countEntriesInRange(start: Long, end: Long): Long {
+        return databaseHelper.countEntriesInRange(start, end)
+    }
+
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
             val normalizedAction = Action.normalize(action) ?: action

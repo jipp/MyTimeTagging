@@ -58,6 +58,7 @@ tools/
 ### Architecture
 - `TimeTaggingViewModel` — holds all screen state as StateFlows, delegates to DatabaseHelper.
   - Reactive Database Observation: Uses `flatMapLatest` on `selectedYear` + SQLDelight coroutine extensions to automatically update state when the year filter or database changes.
+  - Global Input State Observer: A single `observeAllEntries()` flow drives `lastCheckAction`, `lastTravelAction`, and once-per-day flags (`onclUsedToday`, `illUsedToday`, `vacationUsedToday`) using date string comparison — no stale millisecond ranges, always reflects the current calendar day.
   - Year-based filtering: `selectedYear` StateFlow (null = all years) drives the date range query.
   - Action tracking: `lastCheckAction` and `lastTravelAction` StateFlows drive button enablement in DataInput.
   - Session pairing: Clock-in/clock-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
@@ -84,8 +85,10 @@ tools/
   - `UNIQUE(button_id, timestamp)` prevents duplicate entries.
 - `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
+- `observeAllEntries` — returns `Flow<List<TimeEntry>>` for global state (input screen buttons, once-per-day guards)
 - `observeDistinctYears` for year dropdown population
 - `importJson` — parses JSON, normalizes actions via `normalizeAction()`, deduplicates against existing entries
+- `deleteEntriesInRange` / `countEntriesInRange` — bulk operations for date-range deletion
 - Blocking variants (`insertEntryBlocking`, `getEntriesInRangeBlocking`) for shortcut handlers
 - Package: `de.wobilix.mytimetagging.db`, Database class: `TimeTaggingDatabase`
 
@@ -108,7 +111,7 @@ tools/
 ### Screens
 - **DataInput** — Clock-In, Clock-Out, Travel Start, Travel End, ONCL, ILL, VAC buttons with state-based enablement.
 - **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). Travel entries visually marked as "(Travel)". ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar. Year in week header when "All" selected.
-- **EditData** — Entries grouped by week (collapsible). Travel entries visually marked. Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
+- **EditData** — Entries grouped by week (collapsible). Travel entries visually marked. Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Bulk delete by date range (from/to date pickers, count preview, confirmation). Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
 - **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens.
 - **Settings** — Modal dialog with theme picker (Light/Dark/System) and export folder selection.
 - **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client.
@@ -164,7 +167,7 @@ tools/
 - Clock-out enabled: last was clock-in
 - Travel Start enabled: no prior travel action OR last was travel-end (in range)
 - Travel End enabled: last was travel-start
-- ONCL/ILL/VAC: once per day only (enforced in UI + all automation paths via DB check)
+- ONCL/ILL/VAC: once per calendar day only (enforced in UI + ViewModel guard + all automation paths via DB check, uses date string comparison — no stale ranges)
 - Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
 - Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
@@ -201,7 +204,7 @@ tools/
 - **Test classes**:
   - `UtilsTest` — formatDuration, Action constants, formatDate/parseDate round trips, isWeekday, startOfMonthMillis/endOfMonthMillis, getYear, getMonth
   - `DatabaseHelperTest` — CRUD operations, range queries, blocking variants, importJson (normalization, deduplication, whitespace handling)
-  - `TimeTaggingViewModelTest` — year filtering, session pairing (same-day enforcement), import normalization, once-per-day guards, week expansion persistence
+  - `TimeTaggingViewModelTest` — year filtering, session pairing (same-day enforcement), import normalization, once-per-day guards (insert blocking, next-day allowed), reactive state from external inserts, bulk delete (range deletion, count, empty range, reactive update), week expansion persistence
   - `ExportTest` — JSON export format, sorting, action capitalization
   - `SettingsViewModelTest` — theme persistence, export folder persistence
 

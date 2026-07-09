@@ -467,4 +467,85 @@ class TimeTaggingViewModelTest {
         assertTrue(viewModel.illUsedToday.value)
         assertFalse(viewModel.vacationUsedToday.value)
     }
+
+    @Test
+    fun bulkDeleteRemovesEntriesInRange() {
+        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
+        db.insertEntryBlocking(Action.CLOCK_IN, base)
+        db.insertEntryBlocking(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
+        db.insertEntryBlocking(Action.CLOCK_IN, base + 24 * 3600 * 1000L)
+        db.insertEntryBlocking(Action.CLOCK_OUT, base + 32 * 3600 * 1000L)
+
+        // Delete only first day (Jul 1)
+        val start = parseDateToMillis("2026-07-01")!!
+        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+
+        runBlocking { db.deleteEntriesInRange(start, end) }
+
+        val remaining = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(2, remaining.size)
+        // Only Jul 2 entries remain
+        assertTrue(remaining.all { formatDateYYYYMMDD(it.timestamp) == "20260702" })
+    }
+
+    @Test
+    fun bulkDeleteReturnsCorrectCount() {
+        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
+        db.insertEntryBlocking(Action.CLOCK_IN, base)
+        db.insertEntryBlocking(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
+        db.insertEntryBlocking(Action.ONCL, base + 1000L)
+
+        val start = parseDateToMillis("2026-07-01")!!
+        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+
+        val deleted = runBlocking { db.deleteEntriesInRange(start, end) }
+        assertEquals(3L, deleted)
+    }
+
+    @Test
+    fun bulkDeleteEmptyRangeReturnsZero() {
+        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
+        db.insertEntryBlocking(Action.CLOCK_IN, base)
+
+        // Delete a range with no entries
+        val start = parseDateToMillis("2026-08-01")!!
+        val end = combineDateAndTime(parseDateToMillis("2026-08-31")!!, 23, 59) + 59999
+
+        val deleted = runBlocking { db.deleteEntriesInRange(start, end) }
+        assertEquals(0L, deleted)
+
+        // Original entry still exists
+        assertEquals(1, db.getEntriesInRangeBlocking(0, Long.MAX_VALUE).size)
+    }
+
+    @Test
+    fun countEntriesInRangeReturnsCorrectCount() {
+        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
+        db.insertEntryBlocking(Action.CLOCK_IN, base)
+        db.insertEntryBlocking(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
+        db.insertEntryBlocking(Action.CLOCK_IN, base + 24 * 3600 * 1000L) // Jul 2
+
+        val start = parseDateToMillis("2026-07-01")!!
+        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+
+        val count = runBlocking { db.countEntriesInRange(start, end) }
+        assertEquals(2L, count)
+    }
+
+    @Test
+    fun bulkDeleteUpdatesViewModelReactively() {
+        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
+        viewModel.setSelectedYear(2026)
+        viewModel.insertEntry(Action.CLOCK_IN, base)
+        viewModel.insertEntry(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
+        Thread.sleep(200)
+        assertEquals(2, viewModel.entries.value.size)
+
+        val start = parseDateToMillis("2026-07-01")!!
+        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+        viewModel.deleteEntriesInRange(start, end)
+        Thread.sleep(200)
+
+        assertEquals(0, viewModel.entries.value.size)
+    }
 }

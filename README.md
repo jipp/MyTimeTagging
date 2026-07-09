@@ -76,9 +76,9 @@ The UI automatically reloads when you open the app if shortcuts were used while 
 ### Real-time Automation Sync
 
 The app UI stays in sync with external automation (CLI, Intents, Shortcuts) through:
-- **Reactive Database Observation**: SQLDelight coroutines automatically update the screen when the database changes.
+- **Reactive Database Observation**: SQLDelight coroutines automatically update all screens when the database changes.
+- **Global Input State Observer**: A single observer watches all entries and uses calendar-day date comparison to keep button states (clock in/out, travel, ONCL/ILL/VAC) accurate — even across midnight without restarting the app.
 - **Foreground Refresh**: The app re-fetches data whenever it is brought back to the foreground.
-- **Background Sync**: A 10-second polling interval ensures the UI reflects changes from CLI commands even while the app is open.
 
 ### User Interface Features
 
@@ -87,6 +87,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
+- **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
 - **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month.
 - **Feedback**: Send feedback (bug reports, feature requests) directly from the app via the navigation drawer. Submissions are created as GitHub Issues.
 - **Accessibility**: All interactive icons have content descriptions for screen readers.

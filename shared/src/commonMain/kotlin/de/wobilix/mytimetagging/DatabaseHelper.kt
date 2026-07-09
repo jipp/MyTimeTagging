@@ -60,6 +60,16 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
         queries.deleteById(id)
     }
 
+    suspend fun deleteEntriesInRange(start: Long, end: Long): Long = withContext(Dispatchers.IO) {
+        val count = queries.countByTimestampRange(start, end).executeAsOne()
+        queries.deleteByTimestampRange(start, end)
+        count
+    }
+
+    suspend fun countEntriesInRange(start: Long, end: Long): Long = withContext(Dispatchers.IO) {
+        queries.countByTimestampRange(start, end).executeAsOne()
+    }
+
     suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
         queries.updateById(buttonId, timestamp, id)
     }

@@ -28,6 +28,11 @@
     <string name="add_entry_title">Eintrag hinzufügen</string>
     <string name="delete_confirm_title">Eintrag löschen</string>
     <string name="delete_confirm_message">%1$s um %2$s löschen?</string>
+    <string name="bulk_delete_title">Zeitraum löschen</string>
+    <string name="bulk_delete_message">%1$d Einträge von %2$s bis %3$s löschen?</string>
+    <string name="bulk_delete_no_entries">Keine Einträge in diesem Zeitraum gefunden.</string>
+    <string name="bulk_delete_from">Von</string>
+    <string name="bulk_delete_to">Bis</string>
     <string name="button_save">Speichern</string>
     <string name="button_cancel">Abbrechen</string>
     <string name="button_delete">Löschen</string>
