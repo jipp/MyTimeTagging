@@ -365,4 +365,106 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
         assertEquals(Action.TRAV_OUT, viewModel.entries.value.first().button_id)
     }
+
+    @Test
+    fun onclGuardBlocksSecondInsertSameDay() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+        assertTrue(viewModel.onclUsedToday.value)
+
+        // Attempt a second insert on the same day
+        viewModel.insertEntry(Action.ONCL, now + 60_000L)
+        Thread.sleep(200)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(1, allEntries.count { it.button_id == Action.ONCL })
+    }
+
+    @Test
+    fun illGuardBlocksSecondInsertSameDay() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ILL, now)
+        Thread.sleep(200)
+
+        viewModel.insertEntry(Action.ILL, now + 60_000L)
+        Thread.sleep(200)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(1, allEntries.count { it.button_id == Action.ILL })
+    }
+
+    @Test
+    fun vacGuardBlocksSecondInsertSameDay() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.VAC, now)
+        Thread.sleep(200)
+
+        viewModel.insertEntry(Action.VAC, now + 60_000L)
+        Thread.sleep(200)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(1, allEntries.count { it.button_id == Action.VAC })
+    }
+
+    @Test
+    fun onclGuardAllowsInsertNextDay() {
+        // Insert ONCL yesterday
+        val yesterday = startOfTodayMillis() - 1000L
+        db.insertEntryBlocking(Action.ONCL, yesterday)
+        Thread.sleep(200)
+
+        // Should be allowed to insert today
+        viewModel.insertEntry(Action.ONCL, currentTimeMillis())
+        Thread.sleep(200)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(2, allEntries.count { it.button_id == Action.ONCL })
+    }
+
+    @Test
+    fun externalInsertUpdatesLastCheckAction() {
+        // Simulate a CLI/shortcut inserting directly into the database
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.CLOCK_IN, now)
+        Thread.sleep(200)
+
+        assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
+    }
+
+    @Test
+    fun externalInsertUpdatesLastTravelAction() {
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.TRAV_IN, now)
+        Thread.sleep(200)
+
+        assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
+    }
+
+    @Test
+    fun externalInsertUpdatesOnclUsedToday() {
+        val now = currentTimeMillis()
+        db.insertEntryBlocking(Action.ONCL, now)
+        Thread.sleep(200)
+
+        assertTrue(viewModel.onclUsedToday.value)
+    }
+
+    @Test
+    fun differentSpecialActionsIndependent() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+
+        // ONCL blocked, but ILL and VAC still allowed
+        assertTrue(viewModel.onclUsedToday.value)
+        assertFalse(viewModel.illUsedToday.value)
+        assertFalse(viewModel.vacationUsedToday.value)
+
+        viewModel.insertEntry(Action.ILL, now + 1000L)
+        Thread.sleep(200)
+
+        assertTrue(viewModel.illUsedToday.value)
+        assertFalse(viewModel.vacationUsedToday.value)
+    }
 }

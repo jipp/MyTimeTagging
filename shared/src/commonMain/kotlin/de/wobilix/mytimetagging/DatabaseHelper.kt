@@ -40,6 +40,12 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
             .mapToList(Dispatchers.IO)
     }
 
+    fun observeAllEntries(): Flow<List<TimeEntry>> {
+        return queries.selectAll()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+    }
+
     fun observeDistinctYears(): Flow<List<Long>> {
         return queries.selectDistinctYears()
             .asFlow()

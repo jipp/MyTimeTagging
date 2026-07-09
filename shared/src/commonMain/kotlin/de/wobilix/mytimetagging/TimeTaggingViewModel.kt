@@ -115,16 +115,24 @@ class TimeTaggingViewModel(
             }
         }
 
+        // Observe all entries to reactively update input screen button states.
+        // Uses date string comparison so it always reflects the current calendar day
+        // without stale millisecond ranges.
         viewModelScope.launch {
-            // Also observe today's entries for status flags
-            val todayStart = startOfTodayMillis()
-            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-            databaseHelper.observeEntriesInRange(todayStart, todayEnd)
-                .collect { todayEntries ->
-                    _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
-                    _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
-                    _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
-                }
+            databaseHelper.observeAllEntries().collect { allEntries ->
+                val today = formatDateYYYYMMDD(currentTimeMillis())
+
+                _lastCheckAction.value = allEntries.firstOrNull {
+                    it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
+                }?.button_id
+                _lastTravelAction.value = allEntries.firstOrNull {
+                    it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT
+                }?.button_id
+
+                _onclUsedToday.value = allEntries.any { it.button_id == Action.ONCL && formatDateYYYYMMDD(it.timestamp) == today }
+                _illUsedToday.value = allEntries.any { it.button_id == Action.ILL && formatDateYYYYMMDD(it.timestamp) == today }
+                _vacationUsedToday.value = allEntries.any { it.button_id == Action.VAC && formatDateYYYYMMDD(it.timestamp) == today }
+            }
         }
     }
 
@@ -145,6 +153,15 @@ class TimeTaggingViewModel(
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
             val normalizedAction = Action.normalize(action) ?: action
+            // Guard: ONCL, ILL, VAC are limited to once per calendar day
+            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
+                if (todayEntries.any { it.button_id == normalizedAction }) {
+                    return@launch
+                }
+            }
             // Truncate to second to maintain unified timestamp precision
             val truncatedTs = (timestamp / 1000) * 1000
             databaseHelper.insertEntry(normalizedAction, truncatedTs)
@@ -173,8 +190,6 @@ class TimeTaggingViewModel(
     private fun updateEntriesState(result: List<TimeEntry>) {
         _entries.value = result
         _lastAction.value = result.firstOrNull()?.button_id
-        _lastCheckAction.value = result.firstOrNull { it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT }?.button_id
-        _lastTravelAction.value = result.firstOrNull { it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT }?.button_id
 
         // Group into sessions
         val sorted = result.sortedBy { it.timestamp }

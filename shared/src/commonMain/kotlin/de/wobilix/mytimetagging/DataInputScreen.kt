@@ -67,7 +67,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 enabled = travInEnabled,
                 modifier = Modifier.weight(1f).height(56.dp)
             ) {
-                Text(stringResource(Res.string.action_trav_in), fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text(stringResource(Res.string.action_trav_in), fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             Button(
@@ -75,7 +75,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 enabled = travOutEnabled,
                 modifier = Modifier.weight(1f).height(56.dp)
             ) {
-                Text(stringResource(Res.string.action_trav_out), fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text(stringResource(Res.string.action_trav_out), fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
