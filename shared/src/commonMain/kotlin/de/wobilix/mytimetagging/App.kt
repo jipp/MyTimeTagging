@@ -237,9 +237,9 @@ fun App(deps: AppDependencies) {
                     key(currentScreen) {
                         when (currentScreen) {
                             Screen.DataInput -> DataInputScreen(viewModel)
-                            Screen.ShowData -> DataShowScreen(viewModel)
+                            Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
                             Screen.EditData -> EditDataScreen(viewModel)
-                            Screen.Statistics -> StatisticsScreen(viewModel)
+                            Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
                         }
                     }
                 }

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
@@ -22,6 +23,7 @@ fun SettingsDialog(
     val currentTheme by settingsViewModel.themeMode.collectAsState()
     val exportFolder by settingsViewModel.exportFolder.collectAsState()
     val exportFormat by settingsViewModel.exportFormat.collectAsState()
+    val deductLunchBreak by settingsViewModel.deductLunchBreak.collectAsState()
     val displayFolder = remember(exportFolder) {
         when {
             exportFolder.startsWith("ios-bookmark:") -> "iCloud / External Folder"
@@ -44,6 +46,31 @@ fun SettingsDialog(
                     currentTheme = currentTheme,
                     onThemeChanged = { settingsViewModel.setThemeMode(it) }
                 )
+
+                HorizontalDivider()
+
+                // Lunch break deduction toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(Res.string.settings_deduct_lunch),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            stringResource(Res.string.settings_deduct_lunch_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = deductLunchBreak,
+                        onCheckedChange = { settingsViewModel.setDeductLunchBreak(it) }
+                    )
+                }
 
                 HorizontalDivider()
 

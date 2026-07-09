@@ -27,21 +27,22 @@ data class MonthStats(
 }
 
 @Composable
-fun StatisticsScreen(viewModel: TimeTaggingViewModel) {
+fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
     val entries by viewModel.entries.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
+    val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
 
-    val monthStats = remember(entries, sessions) {
-        computeMonthlyStats(entries, sessions)
+    val monthStats = remember(entries, sessions, deductLunch) {
+        computeMonthlyStats(entries, sessions, deductLunch)
     }
 
-    val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
+    val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
     val totalWorkDays = remember(monthStats) { monthStats.sumOf { it.workDays } }
     val totalOncl = remember(entries) { entries.count { it.button_id == Action.ONCL } }
     val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
     val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
-    val totalTrav = remember(sessions) {
-        sessions.filter { it.clockIn?.button_id == Action.TRAV_IN }.sumOf { it.durationMillis }
+    val totalTrav = remember(sessions, deductLunch) {
+        sessions.filter { it.clockIn?.button_id == Action.TRAV_IN }.sumOf { it.effectiveDurationMillis(deductLunch) }
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
@@ -173,7 +174,8 @@ private fun StatChip(label: String, value: String) {
 
 private fun computeMonthlyStats(
     entries: List<de.wobilix.mytimetagging.db.TimeEntry>,
-    sessions: List<TimeSession>
+    sessions: List<TimeSession>,
+    deductLunch: Boolean
 ): List<MonthStats> {
     // Group sessions by year-month
     val sessionsByMonth = sessions.groupBy { Pair(getYear(it.timestamp), getMonth(it.timestamp)) }
@@ -186,7 +188,7 @@ private fun computeMonthlyStats(
         val monthSessions = sessionsByMonth[Pair(year, month)] ?: emptyList()
         val monthEntries = entriesByMonth[Pair(year, month)] ?: emptyList()
 
-        val totalMillis = monthSessions.sumOf { it.durationMillis }
+        val totalMillis = monthSessions.sumOf { it.effectiveDurationMillis(deductLunch) }
         val workDays = monthSessions
             .filter { it.clockIn != null && it.clockOut != null }
             .map { formatDate(it.timestamp) }
@@ -197,7 +199,7 @@ private fun computeMonthlyStats(
         val vacCount = monthEntries.count { it.button_id == Action.VAC }
         val travMillis = monthSessions
             .filter { it.clockIn?.button_id == Action.TRAV_IN }
-            .sumOf { it.durationMillis }
+            .sumOf { it.effectiveDurationMillis(deductLunch) }
 
         MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travMillis)
     }

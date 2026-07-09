@@ -20,6 +20,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
     private val _exportFormat = MutableStateFlow(loadExportFormat())
     val exportFormat: StateFlow<ExportFormat> = _exportFormat.asStateFlow()
 
+    private val _deductLunchBreak = MutableStateFlow(
+        settings.getString(KEY_DEDUCT_LUNCH_BREAK, "false").toBoolean()
+    )
+    val deductLunchBreak: StateFlow<Boolean> = _deductLunchBreak.asStateFlow()
+
     fun setThemeMode(mode: ThemeMode) {
         settings.putString(KEY_THEME_MODE, mode.name)
         _themeMode.value = mode
@@ -33,6 +38,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
     fun setExportFormat(format: ExportFormat) {
         settings.putString(KEY_EXPORT_FORMAT, format.name)
         _exportFormat.value = format
+    }
+
+    fun setDeductLunchBreak(enabled: Boolean) {
+        settings.putString(KEY_DEDUCT_LUNCH_BREAK, enabled.toString())
+        _deductLunchBreak.value = enabled
     }
 
     private fun loadThemeMode(): ThemeMode {
@@ -57,5 +67,6 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_EXPORT_FOLDER = "export_folder"
         private const val KEY_EXPORT_FORMAT = "export_format"
+        private const val KEY_DEDUCT_LUNCH_BREAK = "deduct_lunch_break"
     }
 }

@@ -17,13 +17,14 @@ import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DataShowScreen(viewModel: TimeTaggingViewModel) {
+fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
     val weekGroups by viewModel.weekGroups.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val onclCount by viewModel.onclCount.collectAsState()
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
-    val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
+    val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
+    val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
     val selectedYear by viewModel.selectedYear.collectAsState()
     
     // Collect expandedWeeks for Show screen
@@ -84,7 +85,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                formatDuration(group.sessions.sumOf { it.durationMillis }),
+                                formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -152,7 +153,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel) {
 
                                 // Duration Column
                                 Text(
-                                    text = if (session.durationMillis > 0) formatDuration(session.durationMillis) else "-",
+                                    text = if (session.effectiveDurationMillis(deductLunch) > 0) formatDuration(session.effectiveDurationMillis(deductLunch)) else "-",
                                     modifier = Modifier.weight(1.1f),
                                     style = MaterialTheme.typography.bodySmall
                                 )

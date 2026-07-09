@@ -22,3 +22,43 @@ data class WeekGroup(
     val week: Int,
     val sessions: List<TimeSession>
 )
+
+/**
+ * Lunch break window: 12:00 to 12:45 (45 minutes).
+ * If a session overlaps with this window, the overlap duration is deducted.
+ */
+private const val LUNCH_START_HOUR = 12
+private const val LUNCH_START_MINUTE = 0
+private const val LUNCH_END_HOUR = 12
+private const val LUNCH_END_MINUTE = 45
+
+/**
+ * Calculates the overlap in milliseconds between a work session and the lunch break window (12:00–12:45).
+ * Returns 0 if there is no overlap, if clockIn/clockOut is null, or if the session is on a weekend.
+ */
+internal fun calculateLunchOverlapMillis(session: TimeSession): Long {
+    val startMillis = session.clockIn?.timestamp ?: return 0L
+    val endMillis = session.clockOut?.timestamp ?: return 0L
+    if (endMillis <= startMillis) return 0L
+
+    // Lunch deduction only applies on weekdays (Mon-Fri)
+    if (!isWeekday(startMillis)) return 0L
+
+    // Get lunch window for the same day as clockIn
+    val lunchStart = combineDateAndTime(startMillis, LUNCH_START_HOUR, LUNCH_START_MINUTE)
+    val lunchEnd = combineDateAndTime(startMillis, LUNCH_END_HOUR, LUNCH_END_MINUTE)
+
+    // Calculate overlap: max(0, min(sessionEnd, lunchEnd) - max(sessionStart, lunchStart))
+    val overlapStart = maxOf(startMillis, lunchStart)
+    val overlapEnd = minOf(endMillis, lunchEnd)
+    return maxOf(0L, overlapEnd - overlapStart)
+}
+
+/**
+ * Returns the effective duration of a session, optionally deducting the lunch break overlap.
+ */
+internal fun TimeSession.effectiveDurationMillis(deductLunch: Boolean): Long {
+    if (!deductLunch) return durationMillis
+    val overlap = calculateLunchOverlapMillis(this)
+    return maxOf(0L, durationMillis - overlap)
+}
