@@ -3,13 +3,12 @@ package de.wobilix.mytimetagging
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.wobilix.mytimetagging.db.TimeEntry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimeTaggingViewModel(
@@ -201,8 +200,6 @@ class TimeTaggingViewModel(
 
     fun getEntriesForExport(): List<TimeEntry> = _entries.value
 
-    suspend fun getAllEntriesForExport(): List<TimeEntry> = databaseHelper.getAllEntries()
-
     private fun updateEntriesState(result: List<TimeEntry>) {
         _entries.value = result
         _lastAction.value = result.firstOrNull()?.button_id
@@ -299,7 +296,7 @@ class TimeTaggingViewModel(
                 val parts = it.split(":")
                 parts[0] to parts[1].toBoolean()
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             emptyMap()
         }
     }

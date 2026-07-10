@@ -85,7 +85,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.sqldelight.driver.jvm)
             implementation(libs.ktor.client.cio)
-            implementation("org.slf4j:slf4j-simple:2.0.16")
+            implementation(libs.slf4j.simple)
         }
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
