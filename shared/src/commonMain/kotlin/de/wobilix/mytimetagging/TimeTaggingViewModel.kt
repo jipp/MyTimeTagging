@@ -89,10 +89,6 @@ class TimeTaggingViewModel(
             databaseHelper.observeDistinctYears().collect { years ->
                 val intYears = years.map { it.toInt() }
                 _availableYears.value = intYears
-                // If current selected year is not in available years and not null, 
-                // we might want to keep it or reset, but usually available years 
-                // will include the current year if there are entries.
-                // For now, just update the list.
                 if (_selectedYear.value == null && intYears.isNotEmpty()) {
                     _selectedYear.value = intYears.first()
                 }
@@ -115,13 +111,12 @@ class TimeTaggingViewModel(
             }
         }
 
-        // Observe all entries to reactively update input screen button states.
-        // Uses date string comparison so it always reflects the current calendar day
-        // without stale millisecond ranges.
+        // Observe all entries for cross-day button state.
         viewModelScope.launch {
             databaseHelper.observeAllEntries().collect { allEntries ->
                 val today = formatDateYYYYMMDD(currentTimeMillis())
 
+                _lastAction.value = allEntries.firstOrNull()?.button_id
                 _lastCheckAction.value = allEntries.firstOrNull {
                     it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
                 }?.button_id
@@ -153,6 +148,17 @@ class TimeTaggingViewModel(
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
         viewModelScope.launch {
             val normalizedAction = Action.normalize(action) ?: action
+            
+            // Check for valid state transitions for clock-in/out and travel-in/out
+            val lastCheck = _lastCheckAction.value
+            val lastTravel = _lastTravelAction.value
+
+            if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
+            if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
+            
+            if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
+            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
+
             // Guard: ONCL, ILL, VAC are limited to once per calendar day
             if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
                 val todayStart = startOfTodayMillis()

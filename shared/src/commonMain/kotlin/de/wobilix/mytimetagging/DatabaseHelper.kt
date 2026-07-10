@@ -182,10 +182,15 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope
     fun insertEntryBlocking(buttonId: String, timestamp: Long) {
         val normalized = Action.normalize(buttonId) ?: buttonId
-        queries.insert(normalized, timestamp)
+        val truncatedTs = (timestamp / 1000) * 1000
+        queries.insert(normalized, truncatedTs)
     }
 
     fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {
         return queries.selectByTimestampRange(start, end).executeAsList()
+    }
+
+    fun getLastEntryBlocking(): TimeEntry? {
+        return queries.selectLast().executeAsOneOrNull()
     }
 }

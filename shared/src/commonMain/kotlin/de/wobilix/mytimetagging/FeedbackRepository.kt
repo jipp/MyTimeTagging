@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -14,10 +13,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable
@@ -80,7 +79,7 @@ class FeedbackRepository(private val client: HttpClient) {
                     append(HttpHeaders.Accept, "application/vnd.github+json")
                     append("X-GitHub-Api-Version", "2022-11-28")
                 }
-                setBody(requestBody)
+                setBody(Json.encodeToString(requestBody))
             }
             if (response.status.isSuccess()) Result.success(Unit)
             else Result.failure(Exception("GitHub API error (${response.status})"))
@@ -135,12 +134,6 @@ class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel(
     }
 
     companion object {
-        fun createHttpClient(): HttpClient {
-            return HttpClient {
-                install(ContentNegotiation) {
-                    json(Json { ignoreUnknownKeys = true })
-                }
-            }
-        }
+        fun createHttpClient(): HttpClient = createPlatformHttpClient()
     }
 }

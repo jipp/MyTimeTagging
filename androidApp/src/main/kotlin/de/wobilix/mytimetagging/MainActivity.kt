@@ -21,6 +21,31 @@ class MainActivity : ComponentActivity() {
         val action = rawAction?.let { Action.normalize(it) } ?: rawAction
 
         if (action != null && action in Action.all) {
+            val allEntries = dbHelper.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+            val lastCheck = allEntries.firstOrNull { it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT }?.button_id
+            val lastTravel = allEntries.firstOrNull { it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT }?.button_id
+
+            if (action == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) {
+                Toast.makeText(this, "Bereits eingestempelt", Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+            if (action == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) {
+                Toast.makeText(this, "Zuerst Einstempeln erforderlich", Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+            if (action == Action.TRAV_IN && lastTravel == Action.TRAV_IN) {
+                Toast.makeText(this, "Reise bereits aktiv", Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+            if (action == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) {
+                Toast.makeText(this, "Keine aktive Reise zum Beenden", Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+
             if (action == Action.ONCL || action == Action.ILL || action == Action.VAC) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1

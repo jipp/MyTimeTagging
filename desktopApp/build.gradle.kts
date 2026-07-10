@@ -24,6 +24,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = libs.versions.app.name.get()
             packageVersion = libs.versions.app.versionName.get()
+
+            modules("java.sql", "java.prefs", "java.desktop", "jdk.crypto.ec")
+
             includeAllModules = true
             
             linux {
@@ -34,6 +37,7 @@ compose.desktop {
             }
             windows {
                 iconFile.set(project.file("icon.png"))
+                jvmArgs("-Xmx2G")
             }
         }
     }

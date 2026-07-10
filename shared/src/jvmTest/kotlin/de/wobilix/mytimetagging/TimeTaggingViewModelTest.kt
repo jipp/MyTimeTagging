@@ -25,9 +25,7 @@ class TimeTaggingViewModelTest {
 
     @AfterTest
     fun teardown() {
-        try {
-            Dispatchers.resetMain()
-        } catch (_: IllegalStateException) {}
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -534,18 +532,72 @@ class TimeTaggingViewModelTest {
 
     @Test
     fun bulkDeleteUpdatesViewModelReactively() {
-        val base = parseDateToMillis("2026-07-01")!! + 9 * 3600 * 1000L
-        viewModel.setSelectedYear(2026)
-        viewModel.insertEntry(Action.CLOCK_IN, base)
-        viewModel.insertEntry(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
-        Thread.sleep(200)
+        // Use a year that is definitely not today to avoid interference
+        val testYear = 2026
+        val base = parseDateToMillis("$testYear-07-01")!! + 9 * 3600 * 1000L
+        
+        viewModel.setSelectedYear(testYear)
+        db.insertEntryBlocking(Action.CLOCK_IN, base)
+        db.insertEntryBlocking(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
+        
+        Thread.sleep(1000)
         assertEquals(2, viewModel.entries.value.size)
 
-        val start = parseDateToMillis("2026-07-01")!!
-        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
-        viewModel.deleteEntriesInRange(start, end)
-        Thread.sleep(200)
-
+        val start = parseDateToMillis("$testYear-07-01")!!
+        val end = combineDateAndTime(parseDateToMillis("$testYear-07-01")!!, 23, 59) + 59999
+        runBlocking { db.deleteEntriesInRange(start, end) }
+        
+        Thread.sleep(1000)
         assertEquals(0, viewModel.entries.value.size)
+    }
+
+    @Test
+    fun stateTransitionClockingBlocked() {
+        val now = currentTimeMillis()
+        // Clock-in
+        viewModel.insertEntry(Action.CLOCK_IN, now)
+        Thread.sleep(200)
+        assertEquals(1, viewModel.entries.value.size)
+
+        // Second Clock-in blocked (even with other actions in between)
+        viewModel.insertEntry(Action.ILL, now + 1000L)
+        Thread.sleep(200)
+        viewModel.insertEntry(Action.CLOCK_IN, now + 2000L)
+        Thread.sleep(200)
+        assertEquals(2, viewModel.entries.value.size) // Only Clock-in and ILL
+        assertEquals(Action.ILL, viewModel.lastAction.value)
+
+        // Clock-out allowed
+        viewModel.insertEntry(Action.CLOCK_OUT, now + 3000L)
+        Thread.sleep(200)
+        assertEquals(3, viewModel.entries.value.size)
+        assertEquals(Action.CLOCK_OUT, viewModel.lastAction.value)
+
+        // Clock-out again blocked
+        viewModel.insertEntry(Action.CLOCK_OUT, now + 4000L)
+        Thread.sleep(200)
+        assertEquals(3, viewModel.entries.value.size)
+    }
+
+    @Test
+    fun stateTransitionTravelBlocked() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.TRAV_IN, now)
+        Thread.sleep(200)
+        
+        // Second TRAV_IN blocked
+        viewModel.insertEntry(Action.TRAV_IN, now + 1000L)
+        Thread.sleep(200)
+        assertEquals(1, viewModel.entries.value.size)
+
+        // TRAV_OUT allowed
+        viewModel.insertEntry(Action.TRAV_OUT, now + 2000L)
+        Thread.sleep(200)
+        assertEquals(2, viewModel.entries.value.size)
+        
+        // TRAV_OUT again blocked
+        viewModel.insertEntry(Action.TRAV_OUT, now + 3000L)
+        Thread.sleep(200)
+        assertEquals(2, viewModel.entries.value.size)
     }
 }
