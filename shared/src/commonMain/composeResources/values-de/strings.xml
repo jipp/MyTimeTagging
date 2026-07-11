@@ -67,7 +67,7 @@
     <string name="nav_info">Info</string>
     <string name="info_title">Informationen</string>
     <string name="label_version">Version</string>
-    <string name="about_app">Eine einfache Zeiterfassungs-App zum Verfolgen von Arbeitsstunden und besonderen Ereignissen wie ONCL, Krankheit oder Urlaub.</string>
+    <string name="about_app">Eine einfache Zeiterfassungs-App zum Verfolgen von Arbeitsstunden und besonderen Ereignissen wie Bereitschaft, Krankheit oder Urlaub.</string>
     <string name="nav_feedback">Feedback</string>
     <string name="nav_statistics">Statistik</string>
     <string name="stats_overview">Übersicht</string>

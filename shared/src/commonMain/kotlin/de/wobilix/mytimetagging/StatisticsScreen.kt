@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,36 +51,56 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
         // Overall summary card
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     stringResource(Res.string.stats_overview),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(stringResource(Res.string.stats_total_hours), style = MaterialTheme.typography.labelSmall)
-                        Text(formatDuration(totalMillis, durationFormat), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(Res.string.stats_total_hours),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            formatDuration(totalMillis, durationFormat),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(stringResource(Res.string.stats_avg_per_day), style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            stringResource(Res.string.stats_avg_per_day),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                         Text(
                             if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays, durationFormat) else "-",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString())
-                    StatChip(getActionLabel(Action.ONCL), totalOncl.toString())
-                    StatChip(getActionLabel(Action.ILL), totalIll.toString())
-                    StatChip(getActionLabel(Action.VAC), totalVac.toString())
-                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat))
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.tertiary)
+                    StatChip(getActionLabel(Action.ONCL), totalOncl.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.ILL), totalIll.toString(), MaterialTheme.colorScheme.error)
+                    StatChip(getActionLabel(Action.VAC), totalVac.toString(), Color(0xFF4CAF50)) // Green
+                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.secondary)
                 }
             }
         }
@@ -166,10 +187,10 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
 }
 
 @Composable
-private fun StatChip(label: String, value: String) {
+private fun StatChip(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.labelSmall)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
     }
 }
 

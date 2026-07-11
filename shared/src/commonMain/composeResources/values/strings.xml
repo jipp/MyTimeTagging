@@ -67,7 +67,7 @@
     <string name="nav_info">Info</string>
     <string name="info_title">Information</string>
     <string name="label_version">Version</string>
-    <string name="about_app">A simple time tagging application for tracking working hours and special events like ONCL, illness, or vacation.</string>
+    <string name="about_app">A simple time tagging application for tracking working hours and special events like On-call, illness, or vacation.</string>
     <string name="nav_feedback">Feedback</string>
     <string name="nav_statistics">Statistics</string>
     <string name="stats_overview">Overview</string>

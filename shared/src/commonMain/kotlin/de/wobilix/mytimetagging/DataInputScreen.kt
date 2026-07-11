@@ -2,15 +2,14 @@ package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mytimetagging.shared.generated.resources.*
@@ -31,61 +30,116 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val travOutEnabled = lastTravelAction == Action.TRAV_IN
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Main Actions
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        // Main Work Session Card
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
-            Button(
-                onClick = { viewModel.insertEntry(Action.CLOCK_IN) },
-                enabled = checkInEnabled,
-                modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(stringResource(Res.string.action_clock_in), fontSize = 18.sp)
-            }
+                Text(
+                    "Arbeitszeit",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
 
-            Button(
-                onClick = { viewModel.insertEntry(Action.CLOCK_OUT) },
-                enabled = checkOutEnabled,
-                modifier = Modifier.fillMaxWidth(0.7f).height(56.dp)
-            ) {
-                Text(stringResource(Res.string.action_clock_out), fontSize = 18.sp)
+                Button(
+                    onClick = { viewModel.insertEntry(Action.CLOCK_IN) },
+                    enabled = checkInEnabled,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = MaterialTheme.shapes.large,
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.action_clock_in), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = { viewModel.insertEntry(Action.CLOCK_OUT) },
+                    enabled = checkOutEnabled,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                ) {
+                    Icon(Icons.Default.Stop, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.action_clock_out), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
-        // Travel Actions
-        Row(
-            modifier = Modifier.fillMaxWidth(0.7f),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        // Travel Actions Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+            )
         ) {
-            Button(
-                onClick = { viewModel.insertEntry(Action.TRAV_IN) },
-                enabled = travInEnabled,
-                modifier = Modifier.weight(1f).height(56.dp)
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(Res.string.action_trav_in), fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+                Text(
+                    "Dienstreise",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { viewModel.insertEntry(Action.TRAV_IN) },
+                        enabled = travInEnabled,
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.action_trav_in), fontSize = 13.sp)
+                    }
 
-            Button(
-                onClick = { viewModel.insertEntry(Action.TRAV_OUT) },
-                enabled = travOutEnabled,
-                modifier = Modifier.weight(1f).height(56.dp)
-            ) {
-                Text(stringResource(Res.string.action_trav_out), fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    FilledTonalButton(
+                        onClick = { viewModel.insertEntry(Action.TRAV_OUT) },
+                        enabled = travOutEnabled,
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.action_trav_out), fontSize = 13.sp)
+                    }
+                }
             }
         }
 
-        HorizontalDivider(modifier = Modifier.fillMaxWidth(0.8f), thickness = 1.dp)
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Special Actions Row
+        // Special Actions Section
         Text(
             stringResource(Res.string.label_special),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.secondary
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.outline
         )
 
         Row(
@@ -97,21 +151,27 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 icon = Icons.Default.Bolt,
                 enabled = !onclUsedToday,
                 onClick = { viewModel.insertEntry(Action.ONCL) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_ill),
                 icon = Icons.Default.MedicalServices,
                 enabled = !illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_vacation),
                 icon = Icons.Default.BeachAccess,
                 enabled = !vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                containerColor = Color(0xFFE8F5E9), // Light Green 50
+                contentColor = Color(0xFF2E7D32)  // Green 800
             )
         }
     }
@@ -123,27 +183,31 @@ private fun SpecialActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    FilledTonalButton(
+    Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(72.dp),
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(4.dp)
+        modifier = modifier.height(80.dp),
+        shape = MaterialTheme.shapes.large,
+        color = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        contentColor = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        shadowElevation = if (enabled) 1.dp else 0.dp
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
         }
     }

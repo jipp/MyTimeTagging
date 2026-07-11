@@ -63,7 +63,7 @@ fun App(deps: AppDependencies) {
         ThemeMode.System -> isSystemInDarkTheme()
     }
 
-    MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
+    MyTimeTaggingTheme(darkTheme = darkTheme) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
@@ -74,7 +74,7 @@ fun App(deps: AppDependencies) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(140.dp)
+                                .height(170.dp)
                                 .background(
                                     Brush.verticalGradient(
                                         colors = listOf(
@@ -91,23 +91,31 @@ fun App(deps: AppDependencies) {
                             contentAlignment = Alignment.BottomStart
                         ) {
                             Column {
-                                Icon(
-                                    Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(40.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(12.dp))
+                                Surface(
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(56.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.Schedule,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(32.dp),
+                                            tint = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(16.dp))
                                 Text(
                                     stringResource(Res.string.app_name),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
-                        HorizontalDivider()
-                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        Spacer(Modifier.height(8.dp))
 
                         NavigationDrawerItem(
                             icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
@@ -168,12 +176,13 @@ fun App(deps: AppDependencies) {
         ) {
             Scaffold(
                 topBar = {
-                    TopAppBar(
+                    CenterAlignedTopAppBar(
                         title = {
                             Text(
                                 stringResource(Res.string.app_name),
                                 maxLines = 1,
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
                             )
                         },
                         navigationIcon = {
@@ -228,7 +237,13 @@ fun App(deps: AppDependencies) {
                             if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics) {
                                 YearSelector(viewModel)
                             }
-                        }
+                        },
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                            actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     )
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) }
