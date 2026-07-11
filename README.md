@@ -87,8 +87,9 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
+- **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends.
 - **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
-- **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month.
+- **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month. Labels and categories are fully localized.
 - **Feedback**: Send feedback (bug reports, feature requests) directly from the app via the navigation drawer. Submissions are created as GitHub Issues.
 - **Accessibility**: All interactive icons have content descriptions for screen readers.
 
@@ -96,7 +97,16 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 
 The app includes a settings dialog (accessible from the navigation drawer) with:
 - **Theme**: Light, Dark, or System (follows device setting). Persisted across sessions.
+- **Lunch Break**: Toggle automatic deduction of lunch breaks (45 min on weekdays).
+- **Duration Format**: Choose between HH:MM (e.g., 08:30) or Decimal (e.g., 8.50) display for all durations.
+- **Export Format**: Toggle between JSON and CSV (Excel) formats for data exports.
 - **Export Folder**: Select a specific folder (like iCloud or Google Drive) to store and sync your JSON exports.
+
+### Security
+
+- **Code Protection**: Release builds are minified and obfuscated via R8/ProGuard.
+- **Secure Network**: Encrypted communication (HTTPS) is enforced through Android Network Security Configuration.
+- **Secret Handling**: API tokens are injected at build time and not stored in the repository.
 
 ### Data Import
 

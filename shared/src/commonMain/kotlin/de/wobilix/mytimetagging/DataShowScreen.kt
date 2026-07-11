@@ -24,6 +24,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
+    val durationFormat by settingsViewModel.durationFormat.collectAsState()
     val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
     val selectedYear by viewModel.selectedYear.collectAsState()
     
@@ -85,7 +86,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }),
+                                formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -153,7 +154,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
 
                                 // Duration Column
                                 Text(
-                                    text = if (session.effectiveDurationMillis(deductLunch) > 0) formatDuration(session.effectiveDurationMillis(deductLunch)) else "-",
+                                    text = if (session.effectiveDurationMillis(deductLunch) > 0) formatDuration(session.effectiveDurationMillis(deductLunch), durationFormat) else "-",
                                     modifier = Modifier.weight(1.1f),
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -168,7 +169,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
         HorizontalDivider(thickness = 2.dp)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(4.2f))
-            Text(formatDuration(totalMillis), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
+            Text(formatDuration(totalMillis, durationFormat), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
         }
     }
 }

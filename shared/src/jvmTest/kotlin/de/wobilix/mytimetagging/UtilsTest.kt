@@ -32,6 +32,32 @@ class UtilsTest {
     }
 
     @Test
+    fun formatDurationDecimal() {
+        // 10 hours 15 minutes = 10.25 hours
+        val millis = (10 * 3600 + 15 * 60) * 1000L
+        assertEquals("10.25", formatDuration(millis, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun formatDurationDecimalZero() {
+        assertEquals("0.00", formatDuration(0L, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun formatDurationDecimalTrailingZero() {
+        // 8 hours 30 minutes = 8.50 hours
+        val millis = (8 * 3600 + 30 * 60) * 1000L
+        assertEquals("8.50", formatDuration(millis, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun formatDurationDecimalRounding() {
+        // 8 hours 20 minutes = 8.333... hours -> 8.33
+        val millis = (8 * 3600 + 20 * 60) * 1000L
+        assertEquals("8.33", formatDuration(millis, DurationFormat.Decimal))
+    }
+
+    @Test
     fun actionConstants() {
         assertEquals("clock-in", Action.CLOCK_IN)
         assertEquals("clock-out", Action.CLOCK_OUT)

@@ -63,4 +63,27 @@ class SettingsViewModelTest {
         val vm = SettingsViewModel(settings)
         assertEquals(testPath, vm.exportFolder.value)
     }
+
+    @Test
+    fun exportFormatPersistence() {
+        assertEquals(ExportFormat.JSON, viewModel.exportFormat.value) // Default
+        viewModel.setExportFormat(ExportFormat.CSV)
+        assertEquals(ExportFormat.CSV, viewModel.exportFormat.value)
+        assertEquals("CSV", settings.getString("export_format", ""))
+    }
+
+    @Test
+    fun durationFormatPersistence() {
+        assertEquals(DurationFormat.HHMM, viewModel.durationFormat.value) // Default
+        viewModel.setDurationFormat(DurationFormat.Decimal)
+        assertEquals(DurationFormat.Decimal, viewModel.durationFormat.value)
+        assertEquals("Decimal", settings.getString("duration_format", ""))
+    }
+
+    @Test
+    fun loadsPersistedDurationFormat() {
+        settings.putString("duration_format", "Decimal")
+        val vm = SettingsViewModel(settings)
+        assertEquals(DurationFormat.Decimal, vm.durationFormat.value)
+    }
 }

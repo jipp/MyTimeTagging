@@ -56,8 +56,11 @@
     <string name="settings_select_folder">Select Folder</string>
     <string name="settings_export_hint">Tip: Select a folder in iCloud Drive or Google Drive to sync exports automatically.</string>
     <string name="settings_deduct_lunch">Deduct lunch break</string>
-    <string name="settings_deduct_lunch_hint">Deducts 45 min (12:00–12:45) from working time if the session overlaps with this window.</string>
+    <string name="settings_deduct_lunch_hint">Deducts 45 min (12:00–12:45) from working time if the session overlaps with this window. No deduction on weekends.</string>
     <string name="settings_export_format">Export Format</string>
+    <string name="settings_duration_format">Duration Format</string>
+    <string name="settings_format_hhmm">HH:MM</string>
+    <string name="settings_format_decimal">Decimal</string>
     <string name="settings_format_json">JSON</string>
     <string name="settings_format_csv">CSV (Excel)</string>
     <string name="label_special">Special</string>

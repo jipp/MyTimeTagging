@@ -56,8 +56,11 @@
     <string name="settings_select_folder">Ordner auswählen</string>
     <string name="settings_export_hint">Tipp: Wählen Sie einen Ordner in iCloud Drive oder Google Drive, um Exporte automatisch zu synchronisieren.</string>
     <string name="settings_deduct_lunch">Mittagspause abziehen</string>
-    <string name="settings_deduct_lunch_hint">Zieht 45 Min. (12:00–12:45) von der Arbeitszeit ab, wenn die Sitzung dieses Zeitfenster berührt.</string>
+    <string name="settings_deduct_lunch_hint">Zieht 45 Min. (12:00–12:45) von der Arbeitszeit ab, wenn die Sitzung dieses Zeitfenster berührt. Am Wochenende wird keine Pause abgezogen.</string>
     <string name="settings_export_format">Export-Format</string>
+    <string name="settings_duration_format">Dauer-Format</string>
+    <string name="settings_format_hhmm">HH:MM</string>
+    <string name="settings_format_decimal">Dezimal</string>
     <string name="settings_format_json">JSON</string>
     <string name="settings_format_csv">CSV (Excel)</string>
     <string name="label_special">Sonderstempel</string>

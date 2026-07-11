@@ -23,6 +23,7 @@ fun SettingsDialog(
     val currentTheme by settingsViewModel.themeMode.collectAsState()
     val exportFolder by settingsViewModel.exportFolder.collectAsState()
     val exportFormat by settingsViewModel.exportFormat.collectAsState()
+    val durationFormat by settingsViewModel.durationFormat.collectAsState()
     val deductLunchBreak by settingsViewModel.deductLunchBreak.collectAsState()
     val displayFolder = remember(exportFolder) {
         when {
@@ -78,6 +79,14 @@ fun SettingsDialog(
                 ExportFormatDropdown(
                     currentFormat = exportFormat,
                     onFormatChanged = { settingsViewModel.setExportFormat(it) }
+                )
+
+                HorizontalDivider()
+
+                // Duration format picker
+                DurationFormatDropdown(
+                    currentFormat = durationFormat,
+                    onFormatChanged = { settingsViewModel.setDurationFormat(it) }
                 )
 
                 HorizontalDivider()
@@ -157,6 +166,44 @@ private fun ThemeDropdown(
                         )
                     },
                     onClick = { onThemeChanged(mode); expanded = false }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DurationFormatDropdown(
+    currentFormat: DurationFormat,
+    onFormatChanged: (DurationFormat) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = when (currentFormat) {
+                DurationFormat.HHMM -> stringResource(Res.string.settings_format_hhmm)
+                DurationFormat.Decimal -> stringResource(Res.string.settings_format_decimal)
+            },
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(Res.string.settings_duration_format)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DurationFormat.entries.forEach { format ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            when (format) {
+                                DurationFormat.HHMM -> stringResource(Res.string.settings_format_hhmm)
+                                DurationFormat.Decimal -> stringResource(Res.string.settings_format_decimal)
+                            }
+                        )
+                    },
+                    onClick = { onFormatChanged(format); expanded = false }
                 )
             }
         }

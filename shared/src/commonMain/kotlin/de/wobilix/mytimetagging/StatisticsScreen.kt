@@ -31,6 +31,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
     val entries by viewModel.entries.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
+    val durationFormat by settingsViewModel.durationFormat.collectAsState()
 
     val monthStats = remember(entries, sessions, deductLunch) {
         computeMonthlyStats(entries, sessions, deductLunch)
@@ -61,12 +62,12 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(stringResource(Res.string.stats_total_hours), style = MaterialTheme.typography.labelSmall)
-                        Text(formatDuration(totalMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(formatDuration(totalMillis, durationFormat), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(stringResource(Res.string.stats_avg_per_day), style = MaterialTheme.typography.labelSmall)
                         Text(
-                            if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays) else "-",
+                            if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays, durationFormat) else "-",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -74,11 +75,11 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    StatChip("d", totalWorkDays.toString())
-                    StatChip(Action.ONCL, totalOncl.toString())
-                    StatChip(Action.ILL, totalIll.toString())
-                    StatChip(Action.VAC, totalVac.toString())
-                    StatChip("TRAV", formatDuration(totalTrav))
+                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString())
+                    StatChip(getActionLabel(Action.ONCL), totalOncl.toString())
+                    StatChip(getActionLabel(Action.ILL), totalIll.toString())
+                    StatChip(getActionLabel(Action.VAC), totalVac.toString())
+                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat))
                 }
             }
         }
@@ -93,13 +94,13 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 val headerStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                 Text(stringResource(Res.string.stats_month), style = headerStyle, modifier = Modifier.weight(1.2f), maxLines = 1, softWrap = false)
-                Text("h", style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text("Ø", style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(stringResource(Res.string.stats_hours), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(stringResource(Res.string.stats_avg), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text("d", style = headerStyle, modifier = Modifier.weight(0.5f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(Action.ONCL, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(Action.ILL, style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(Action.VAC, style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text("TRAV", style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(getActionLabel(Action.ONCL), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(getActionLabel(Action.ILL), style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(getActionLabel(Action.VAC), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(getActionLabel(Action.TRAV_IN), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
             }
             HorizontalDivider()
 
@@ -115,13 +116,13 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                             modifier = Modifier.weight(1.2f)
                         )
                         Text(
-                            formatDuration(stats.totalMillis),
+                            formatDuration(stats.totalMillis, durationFormat),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(0.9f),
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay) else "-",
+                            if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay, durationFormat) else "-",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(0.9f),
                             textAlign = TextAlign.Center
@@ -151,7 +152,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            formatDuration(stats.travMillis),
+                            formatDuration(stats.travMillis, durationFormat),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(0.8f),
                             textAlign = TextAlign.Center

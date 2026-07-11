@@ -9,6 +9,8 @@ enum class ThemeMode { Light, Dark, System }
 
 enum class ExportFormat { JSON, CSV }
 
+enum class DurationFormat { HHMM, Decimal }
+
 class SettingsViewModel(private val settings: Settings) : ViewModel() {
 
     private val _themeMode = MutableStateFlow(loadThemeMode())
@@ -19,6 +21,9 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
 
     private val _exportFormat = MutableStateFlow(loadExportFormat())
     val exportFormat: StateFlow<ExportFormat> = _exportFormat.asStateFlow()
+
+    private val _durationFormat = MutableStateFlow(loadDurationFormat())
+    val durationFormat: StateFlow<DurationFormat> = _durationFormat.asStateFlow()
 
     private val _deductLunchBreak = MutableStateFlow(
         settings.getString(KEY_DEDUCT_LUNCH_BREAK, "false").toBoolean()
@@ -38,6 +43,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
     fun setExportFormat(format: ExportFormat) {
         settings.putString(KEY_EXPORT_FORMAT, format.name)
         _exportFormat.value = format
+    }
+
+    fun setDurationFormat(format: DurationFormat) {
+        settings.putString(KEY_DURATION_FORMAT, format.name)
+        _durationFormat.value = format
     }
 
     fun setDeductLunchBreak(enabled: Boolean) {
@@ -63,10 +73,20 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         }
     }
 
+    private fun loadDurationFormat(): DurationFormat {
+        val stored = settings.getString(KEY_DURATION_FORMAT, DurationFormat.HHMM.name)
+        return try {
+            DurationFormat.valueOf(stored)
+        } catch (_: IllegalArgumentException) {
+            DurationFormat.HHMM
+        }
+    }
+
     companion object {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_EXPORT_FOLDER = "export_folder"
         private const val KEY_EXPORT_FORMAT = "export_format"
+        private const val KEY_DURATION_FORMAT = "duration_format"
         private const val KEY_DEDUCT_LUNCH_BREAK = "deduct_lunch_break"
     }
 }

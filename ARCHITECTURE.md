@@ -97,7 +97,7 @@ tools/
 - Android: `SharedPreferences` ("mytimetagging_prefs"), constructor takes `Context`
 - JVM: `java.util.prefs.Preferences.userNodeForPackage`
 - iOS: `NSUserDefaults.standardUserDefaults`
-- Keys: `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`, `export_folder`
+- Keys: `theme_mode`, `show_expanded_weeks`, `edit_expanded_weeks`, `export_folder`, `export_format`, `duration_format`, `deduct_lunch_break`
 
 ### Navigation
 - `enum Screen { DataInput, ShowData, EditData, Statistics }`
@@ -113,8 +113,8 @@ tools/
 - **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). Travel entries visually marked as "(Travel)". ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar. Year in week header when "All" selected.
 - **EditData** — Entries grouped by week (collapsible). Travel entries visually marked. Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Bulk delete by date range (from/to date pickers, count preview, confirmation). Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
 - **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens.
-- **Settings** — Modal dialog with theme picker (Light/Dark/System) and export folder selection.
-- **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client.
+- **Settings** — Modal dialog with theme picker (Light/Dark/System), export folder selection, export format (JSON/CSV), and duration format (HH:MM/Decimal).
+- **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client. Use BuildKonfig for secrets injection.
 - **Export** — Top bar action on ShowData screen, exports currently filtered entries (respects year filter) as JSON
   - Filename: `mytimetagging_{startDate}_{endDate}.json`
   - Format: `{"action":"Clock-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
@@ -168,8 +168,9 @@ tools/
 - Travel Start enabled: no prior travel action OR last was travel-end (in range)
 - Travel End enabled: last was travel-start
 - ONCL/ILL/VAC: once per calendar day only (enforced in UI + ViewModel guard + all automation paths via DB check, uses date string comparison — no stale ranges)
+- Lunch Break: Optional deduction of 45 minutes (12:00–12:45) for sessions overlapping this window. Deduction only applies on weekdays (Mon-Fri).
 - Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
-- Total: sum of all durations (no deductions). Displayed as HH:mm (seconds hidden).
+- Total: sum of all durations (respects lunch deduction if enabled). Displayed as HH:mm or Decimal based on settings.
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
   - Persistence: The expansion state of each week is remembered and restored across app restarts.
@@ -184,6 +185,12 @@ tools/
 - GitHub repo and token read from `local.properties` at build time via BuildKonfig
 - Issue format: title `[Feedback] Category: description...`, body with markdown, labels (bug/enhancement/feedback)
 - Ktor HTTP client with platform engines (OkHttp/Darwin/CIO) + Content Negotiation (kotlinx-json)
+
+## Security
+- **Minification**: Release builds have R8 minification and resource shrinking enabled to protect code and reduce binary size.
+- **Obfuscation**: ProGuard rules are defined for Kotlin Serialization and Ktor to ensure runtime stability after obfuscation.
+- **Network Security**: Android `network-security-config` is used to enforce HTTPS and disable cleartext (HTTP) traffic.
+- **Secrets Management**: Sensitive keys (like GitHub tokens) are injected via `local.properties` using BuildKonfig, keeping them out of version control.
 
 ## Tech Stack
 - Kotlin 2.4.0, Compose Multiplatform 1.11.1, Material 3 (1.11.0-alpha07)
