@@ -25,7 +25,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     val weekGroups by viewModel.weekGroups.collectAsState()
-    val sessions by viewModel.sessions.collectAsState()
     val showAddDialogRequested by viewModel.showAddDialogRequested.collectAsState()
     val expandedWeeks by viewModel.editExpandedWeeks.collectAsState()
     val selectedYear by viewModel.selectedYear.collectAsState()
@@ -156,12 +155,6 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
             }
         }
 
-        HorizontalDivider(thickness = 2.dp)
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            val totalMillis = remember(sessions) { sessions.sumOf { it.durationMillis } }
-            Text(formatDuration(totalMillis), fontWeight = FontWeight.Bold)
-        }
 
         // Delete confirmation dialog
         val entryToDelete = deletingEntry

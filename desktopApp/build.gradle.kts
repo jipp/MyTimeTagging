@@ -25,9 +25,13 @@ compose.desktop {
             packageName = libs.versions.app.name.get()
             packageVersion = libs.versions.app.versionName.get()
 
-            modules("java.sql", "java.prefs", "java.desktop", "jdk.crypto.ec")
+            modules("java.sql", "java.prefs", "java.desktop", "jdk.crypto.ec", "jdk.unsupported", "java.instrument", "java.management", "jdk.charsets")
 
-            includeAllModules = true
+            includeAllModules = false
+
+            buildTypes.release.proguard {
+                isEnabled.set(false)
+            }
             
             linux {
                 iconFile.set(project.file("icon.png"))
