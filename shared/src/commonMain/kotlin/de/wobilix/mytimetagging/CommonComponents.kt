@@ -30,12 +30,12 @@ fun YearSelector(viewModel: TimeTaggingViewModel) {
             Text(
                 selectedYear?.toString() ?: stringResource(Res.string.label_year_all),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onPrimary
             )
             Icon(
                 Icons.Default.ArrowDropDown,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onPrimary
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
