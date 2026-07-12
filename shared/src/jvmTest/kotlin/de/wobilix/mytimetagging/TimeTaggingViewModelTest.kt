@@ -329,6 +329,50 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
+    fun crossDayClockingSplitsAtMidnight() {
+        val monday = parseDateToMillis("2026-07-06")!! + 22 * 3600 * 1000L  // Mon 22:00
+        val tuesday = parseDateToMillis("2026-07-07")!! + 2 * 3600 * 1000L  // Tue 02:00
+
+        // Perform Clock-in on Monday
+        viewModel.insertEntry(Action.CLOCK_IN, monday)
+        Thread.sleep(200)
+
+        // Perform Clock-out on Tuesday
+        viewModel.insertEntry(Action.CLOCK_OUT, tuesday)
+        Thread.sleep(500)
+
+        val entries = viewModel.entries.value.sortedBy { it.timestamp }
+        // Should have 4 entries now:
+        // 1. Mon 22:00 IN
+        // 2. Mon 23:59:59 OUT (Generated)
+        // 3. Tue 00:00:00 IN (Generated)
+        // 4. Tue 02:00 OUT
+        assertEquals(4, entries.size)
+        
+        assertEquals(Action.CLOCK_IN, entries[0].button_id)
+        assertEquals(monday, entries[0].timestamp)
+
+        assertEquals(Action.CLOCK_OUT, entries[1].button_id)
+        assertEquals("20260706", formatDateYYYYMMDD(entries[1].timestamp))
+        assertEquals(23, getHourOfDay(entries[1].timestamp))
+        assertEquals(59, getMinuteOfHour(entries[1].timestamp))
+
+        assertEquals(Action.CLOCK_IN, entries[2].button_id)
+        assertEquals("20260707", formatDateYYYYMMDD(entries[2].timestamp))
+        assertEquals(0, getHourOfDay(entries[2].timestamp))
+        assertEquals(0, getMinuteOfHour(entries[2].timestamp))
+
+        assertEquals(Action.CLOCK_OUT, entries[3].button_id)
+        assertEquals(tuesday, entries[3].timestamp)
+
+        // Verify sessions are paired correctly
+        val sessions = viewModel.sessions.value
+        assertEquals(2, sessions.size)
+        // Both sessions should have duration
+        assertTrue(sessions.all { it.durationMillis > 0 })
+    }
+
+    @Test
     fun insertEntryNormalizesAction() {
         viewModel.insertEntry("vacation", currentTimeMillis())
         Thread.sleep(200)

@@ -37,8 +37,12 @@ class TimeTaggingViewModel(
     private val _lastCheckAction = MutableStateFlow<String?>(null)
     val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
 
+    private val _lastCheckTimestamp = MutableStateFlow<Long?>(null)
+
     private val _lastTravelAction = MutableStateFlow<String?>(null)
     val lastTravelAction: StateFlow<String?> = _lastTravelAction.asStateFlow()
+
+    private val _lastTravelTimestamp = MutableStateFlow<Long?>(null)
 
     private val _onclUsedToday = MutableStateFlow(value = false)
     val onclUsedToday: StateFlow<Boolean> = _onclUsedToday.asStateFlow()
@@ -116,12 +120,17 @@ class TimeTaggingViewModel(
                 val today = formatDateYYYYMMDD(currentTimeMillis())
 
                 _lastAction.value = allEntries.firstOrNull()?.button_id
-                _lastCheckAction.value = allEntries.firstOrNull {
+                val lastCheckEntry = allEntries.firstOrNull {
                     it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
-                }?.button_id
-                _lastTravelAction.value = allEntries.firstOrNull {
+                }
+                _lastCheckAction.value = lastCheckEntry?.button_id
+                _lastCheckTimestamp.value = lastCheckEntry?.timestamp
+
+                val lastTravelEntry = allEntries.firstOrNull {
                     it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT
-                }?.button_id
+                }
+                _lastTravelAction.value = lastTravelEntry?.button_id
+                _lastTravelTimestamp.value = lastTravelEntry?.timestamp
 
                 _onclUsedToday.value = allEntries.any { it.button_id == Action.ONCL && formatDateYYYYMMDD(it.timestamp) == today }
                 _illUsedToday.value = allEntries.any { it.button_id == Action.ILL && formatDateYYYYMMDD(it.timestamp) == today }
@@ -150,13 +159,37 @@ class TimeTaggingViewModel(
             
             // Check for valid state transitions for clock-in/out and travel-in/out
             val lastCheck = _lastCheckAction.value
+            val lastCheckTs = _lastCheckTimestamp.value
             val lastTravel = _lastTravelAction.value
+            val lastTravelTs = _lastTravelTimestamp.value
 
             if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
             if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
             
             if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
             if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
+
+            // Handle midnight split for cross-day sessions
+            if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
+                var currentSplitTs: Long = lastCheckTs
+                while (!isSameDay(currentSplitTs, timestamp)) {
+                    val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
+                    val startOfNextDay = endOfDay + 1000
+                    databaseHelper.insertEntry(Action.CLOCK_OUT, endOfDay)
+                    databaseHelper.insertEntry(Action.CLOCK_IN, startOfNextDay)
+                    currentSplitTs = startOfNextDay
+                }
+            }
+            if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
+                var currentSplitTs: Long = lastTravelTs
+                while (!isSameDay(currentSplitTs, timestamp)) {
+                    val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
+                    val startOfNextDay = endOfDay + 1000
+                    databaseHelper.insertEntry(Action.TRAV_OUT, endOfDay)
+                    databaseHelper.insertEntry(Action.TRAV_IN, startOfNextDay)
+                    currentSplitTs = startOfNextDay
+                }
+            }
 
             // Guard: ONCL, ILL, VAC are limited to once per calendar day
             if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
