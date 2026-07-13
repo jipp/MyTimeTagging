@@ -11,8 +11,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.text.RegexOption
 
-class DatabaseHelper private constructor(private val database: TimeTaggingDatabase, private val driver: app.cash.sqldelight.db.SqlDriver) {
+class DatabaseHelper(private val database: TimeTaggingDatabase, private val driver: app.cash.sqldelight.db.SqlDriver) {
     private val queries get() = database.timeEntryQueries
+
+    /** Secondary constructor for easy instantiation from Swift or DI. */
+    constructor(driverFactory: DriverFactory) : this(driverFactory.createDriver())
+
+    private constructor(driver: app.cash.sqldelight.db.SqlDriver) : this(TimeTaggingDatabase(driver), driver)
 
     companion object {
         /** Creates a DatabaseHelper from a DriverFactory. */
