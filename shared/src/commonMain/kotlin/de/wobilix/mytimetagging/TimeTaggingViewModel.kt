@@ -117,26 +117,30 @@ class TimeTaggingViewModel(
         // Observe all entries for cross-day button state.
         viewModelScope.launch {
             databaseHelper.observeAllEntries().collect { allEntries ->
-                val today = formatDateYYYYMMDD(currentTimeMillis())
-
-                _lastAction.value = allEntries.firstOrNull()?.button_id
-                val lastCheckEntry = allEntries.firstOrNull {
-                    it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
-                }
-                _lastCheckAction.value = lastCheckEntry?.button_id
-                _lastCheckTimestamp.value = lastCheckEntry?.timestamp
-
-                val lastTravelEntry = allEntries.firstOrNull {
-                    it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT
-                }
-                _lastTravelAction.value = lastTravelEntry?.button_id
-                _lastTravelTimestamp.value = lastTravelEntry?.timestamp
-
-                _onclUsedToday.value = allEntries.any { it.button_id == Action.ONCL && formatDateYYYYMMDD(it.timestamp) == today }
-                _illUsedToday.value = allEntries.any { it.button_id == Action.ILL && formatDateYYYYMMDD(it.timestamp) == today }
-                _vacationUsedToday.value = allEntries.any { it.button_id == Action.VAC && formatDateYYYYMMDD(it.timestamp) == today }
+                updateGlobalState(allEntries)
             }
         }
+    }
+
+    private fun updateGlobalState(allEntries: List<TimeEntry>) {
+        val today = formatDateYYYYMMDD(currentTimeMillis())
+
+        _lastAction.value = allEntries.firstOrNull()?.button_id
+        val lastCheckEntry = allEntries.firstOrNull {
+            it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
+        }
+        _lastCheckAction.value = lastCheckEntry?.button_id
+        _lastCheckTimestamp.value = lastCheckEntry?.timestamp
+
+        val lastTravelEntry = allEntries.firstOrNull {
+            it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT
+        }
+        _lastTravelAction.value = lastTravelEntry?.button_id
+        _lastTravelTimestamp.value = lastTravelEntry?.timestamp
+
+        _onclUsedToday.value = allEntries.any { it.button_id == Action.ONCL && formatDateYYYYMMDD(it.timestamp) == today }
+        _illUsedToday.value = allEntries.any { it.button_id == Action.ILL && formatDateYYYYMMDD(it.timestamp) == today }
+        _vacationUsedToday.value = allEntries.any { it.button_id == Action.VAC && formatDateYYYYMMDD(it.timestamp) == today }
     }
 
     suspend fun importEntries(content: String, fileName: String = ""): Int {
@@ -235,7 +239,6 @@ class TimeTaggingViewModel(
 
     private fun updateEntriesState(result: List<TimeEntry>) {
         _entries.value = result
-        _lastAction.value = result.firstOrNull()?.button_id
 
         // Group into sessions
         val sorted = result.sortedBy { it.timestamp }
@@ -318,7 +321,12 @@ class TimeTaggingViewModel(
             val end = if (year != null) {
                 (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
             } else Long.MAX_VALUE
-            updateEntriesState(databaseHelper.getEntriesInRange(start, end))
+            
+            val entriesInRange = databaseHelper.getEntriesInRange(start, end)
+            updateEntriesState(entriesInRange)
+            
+            val allEntries = databaseHelper.getAllEntries()
+            updateGlobalState(allEntries)
         }
     }
 

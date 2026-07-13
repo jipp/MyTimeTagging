@@ -160,6 +160,7 @@ tools/
 - **Desktop**: CLI args: `[action]` (uses non-localized identifiers via `Action.normalize`)
   - Examples: `./run clock-in`, `./run trav-in`, `./run oncl`, `./run vac`, `./run export`
   - ONCL/ILL/VAC: once-per-day guard before insert
+  - Packaging: MSI and EXE installers create desktop and start menu shortcuts.
 - Automation export always uses current month.
 
 ### Business Rules
@@ -220,11 +221,5 @@ tools/
 2. GitHub token embedded in app binary via BuildKonfig — consider backend proxy for production
 3. Expanded weeks settings string grows unboundedly — consider bounding to current year
 
-## Build Commands
-```
-./gradlew :androidApp:assembleDebug
-./gradlew :desktopApp:run
-./gradlew :desktopApp:hotRun --auto
-./gradlew :shared:jvmTest
-./gradlew :shared:iosSimulatorArm64Test
-```
+## Build and Packaging
+For instructions on how to run, test, and build installation packages for all platforms, please refer to the [README.md](README.md).

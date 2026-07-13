@@ -23,6 +23,23 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
   - CLI usage: `./run [action]` (e.g., `./run clock-in`)
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+### Building Packages
+
+To create installation packages for different platforms, use the following commands. Note that for Desktop, you must run the command on the target operating system (e.g., build MSI on Windows).
+
+| Platform | Format | Build Type | Command | Output Location |
+| :--- | :--- | :--- | :--- | :--- |
+| **Android** | APK | **Debug** | `./gradlew :androidApp:assembleDebug` | `androidApp/build/outputs/apk/debug/` |
+| | APK | Release | `./gradlew :androidApp:assembleRelease` | `androidApp/build/outputs/apk/release/` |
+| | AAB | Release | `./gradlew :androidApp:bundleRelease` | `androidApp/build/outputs/bundle/release/` |
+| **Desktop** | EXE | Release | `./gradlew :desktopApp:packageExe` | `desktopApp/build/compose/binaries/main/exe/` |
+| | MSI | Release | `./gradlew :desktopApp:packageMsi` | `desktopApp/build/compose/binaries/main/msi/` |
+| | DMG | Release | `./gradlew :desktopApp:packageDmg` | `desktopApp/build/compose/binaries/main/dmg/` |
+| | DEB | Release | `./gradlew :desktopApp:packageDeb` | `desktopApp/build/compose/binaries/main/deb/` |
+| **iOS** | IPA | Release | Xcode: **Product > Archive** | Xcode Organizer / Distribution Wizard |
+
+*Note: Debug APKs are signed with a default debug key and can be installed directly. Release APKs/Bundles require a signing configuration to be installed on physical devices.*
+
 ### Versioning (Centralized)
 
 App name and versions are managed centrally in `gradle/libs.versions.toml`:

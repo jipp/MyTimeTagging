@@ -42,6 +42,8 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("icon.png"))
                 jvmArgs("-Xmx2G")
+                shortcut = true
+                menu = true
             }
         }
     }
