@@ -114,33 +114,39 @@ class TimeTaggingViewModel(
             }
         }
 
-        // Observe all entries for cross-day button state.
+        // Observe last clock action (targeted query instead of full table scan)
         viewModelScope.launch {
-            databaseHelper.observeAllEntries().collect { allEntries ->
-                updateGlobalState(allEntries)
+            databaseHelper.observeLastClockAction().collect { entry ->
+                _lastCheckAction.value = entry?.button_id
+                _lastCheckTimestamp.value = entry?.timestamp
             }
         }
-    }
 
-    private fun updateGlobalState(allEntries: List<TimeEntry>) {
-        val today = formatDateYYYYMMDD(currentTimeMillis())
-
-        _lastAction.value = allEntries.firstOrNull()?.button_id
-        val lastCheckEntry = allEntries.firstOrNull {
-            it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT
+        // Observe last travel action
+        viewModelScope.launch {
+            databaseHelper.observeLastTravelAction().collect { entry ->
+                _lastTravelAction.value = entry?.button_id
+                _lastTravelTimestamp.value = entry?.timestamp
+            }
         }
-        _lastCheckAction.value = lastCheckEntry?.button_id
-        _lastCheckTimestamp.value = lastCheckEntry?.timestamp
 
-        val lastTravelEntry = allEntries.firstOrNull {
-            it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT
+        // Observe today's entries for ONCL/ILL/VAC state and last action
+        viewModelScope.launch {
+            val todayStart = startOfTodayMillis()
+            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+            databaseHelper.observeEntriesForToday(todayStart, todayEnd).collect { todayEntries ->
+                _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
+                _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
+                _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
+            }
         }
-        _lastTravelAction.value = lastTravelEntry?.button_id
-        _lastTravelTimestamp.value = lastTravelEntry?.timestamp
 
-        _onclUsedToday.value = allEntries.any { it.button_id == Action.ONCL && formatDateYYYYMMDD(it.timestamp) == today }
-        _illUsedToday.value = allEntries.any { it.button_id == Action.ILL && formatDateYYYYMMDD(it.timestamp) == today }
-        _vacationUsedToday.value = allEntries.any { it.button_id == Action.VAC && formatDateYYYYMMDD(it.timestamp) == today }
+        // Observe last action overall (single-row query, not full table scan)
+        viewModelScope.launch {
+            databaseHelper.observeLastEntry().collect { entry ->
+                _lastAction.value = entry?.button_id
+            }
+        }
     }
 
     suspend fun importEntries(content: String, fileName: String = ""): Int {
@@ -325,8 +331,13 @@ class TimeTaggingViewModel(
             val entriesInRange = databaseHelper.getEntriesInRange(start, end)
             updateEntriesState(entriesInRange)
             
-            val allEntries = databaseHelper.getAllEntries()
-            updateGlobalState(allEntries)
+            // Refresh global button states with targeted queries
+            val todayStart = startOfTodayMillis()
+            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+            val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
+            _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
+            _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
+            _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
         }
     }
 
@@ -366,6 +377,14 @@ class TimeTaggingViewModel(
     }
 
     private fun isSameDay(millis1: Long, millis2: Long): Boolean {
-        return formatDateYYYYMMDD(millis1) == formatDateYYYYMMDD(millis2)
+        // Use startOfTodayMillis-style arithmetic: both timestamps fall on the same calendar day
+        // if they produce the same date components. We use the platform's day-start calculation.
+        val day1Start = dayStartMillis(millis1)
+        val day2Start = dayStartMillis(millis2)
+        return day1Start == day2Start
+    }
+
+    private fun dayStartMillis(millis: Long): Long {
+        return combineDateAndTime(millis, 0, 0)
     }
 }

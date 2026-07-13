@@ -9,6 +9,49 @@ import kotlinx.coroutines.CompletableDeferred
 
 actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 
+// Cached NSDateFormatter instances — NSDateFormatter is expensive to create (~50-100μs each)
+private val timestampFormatter = NSDateFormatter().apply {
+    dateStyle = NSDateFormatterMediumStyle
+    timeStyle = NSDateFormatterShortStyle
+    locale = NSLocale.currentLocale
+}
+
+private val isoFormatter = NSDateFormatter().apply {
+    dateFormat = "yyyy-MM-dd HH:mm:ss"
+    locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+}
+
+private val exportFormatter = NSDateFormatter().apply {
+    dateFormat = "dd.MM.yyyy, HH:mm"
+    locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+}
+
+private val timeOnlyFormatter = NSDateFormatter().apply {
+    dateStyle = NSDateFormatterNoStyle
+    timeStyle = NSDateFormatterShortStyle
+    locale = NSLocale.currentLocale
+}
+
+private val dateOnlyFormatter = NSDateFormatter().apply {
+    dateStyle = NSDateFormatterMediumStyle
+    timeStyle = NSDateFormatterNoStyle
+    locale = NSLocale.currentLocale
+}
+
+private val yyyymmddFormatter = NSDateFormatter().apply {
+    dateFormat = "yyyyMMdd"
+}
+
+private val dateWithWeekdayFormatter = NSDateFormatter().apply {
+    setLocalizedDateFormatFromTemplate("EdMMMMyyyy")
+    locale = NSLocale.currentLocale
+}
+
+private val parseDateFormatter = NSDateFormatter().apply {
+    dateFormat = "yyyy-MM-dd"
+    locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+}
+
 actual fun startOfTodayMillis(): Long {
     val calendar = NSCalendar.currentCalendar
     val startOfDay = calendar.startOfDayForDate(NSDate())
@@ -17,96 +60,53 @@ actual fun startOfTodayMillis(): Long {
 
 actual fun formatTimestamp(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateStyle = NSDateFormatterMediumStyle
-    formatter.timeStyle = NSDateFormatterShortStyle
-    formatter.locale = NSLocale.currentLocale
-    return formatter.stringFromDate(date)
+    return timestampFormatter.stringFromDate(date)
 }
 
 actual fun formatTimestampISO(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-    return formatter.stringFromDate(date)
+    return isoFormatter.stringFromDate(date)
 }
 
 actual fun formatTimestampExport(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateFormat = "dd.MM.yyyy, HH:mm"
-    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-    return formatter.stringFromDate(date)
+    return exportFormatter.stringFromDate(date)
 }
 
 actual fun formatTime(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateStyle = NSDateFormatterNoStyle
-    formatter.timeStyle = NSDateFormatterShortStyle
-    formatter.locale = NSLocale.currentLocale
-    return formatter.stringFromDate(date)
+    return timeOnlyFormatter.stringFromDate(date)
 }
 
 actual fun formatDate(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateStyle = NSDateFormatterMediumStyle
-    formatter.timeStyle = NSDateFormatterNoStyle
-    formatter.locale = NSLocale.currentLocale
-    return formatter.stringFromDate(date)
+    return dateOnlyFormatter.stringFromDate(date)
 }
 
 actual fun formatDateYYYYMMDD(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyyMMdd"
-    return formatter.stringFromDate(date)
+    return yyyymmddFormatter.stringFromDate(date)
 }
 
 actual fun formatDateWithWeekday(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    val formatter = NSDateFormatter()
-    formatter.setLocalizedDateFormatFromTemplate("EdMMMMyyyy")
-    formatter.locale = NSLocale.currentLocale
-    return formatter.stringFromDate(date)
+    return dateWithWeekdayFormatter.stringFromDate(date)
 }
 
 actual fun parseDateToMillis(formatted: String): Long? {
-    val formatter = NSDateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
-    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-    val date = formatter.dateFromString(formatted) ?: return null
+    val date = parseDateFormatter.dateFromString(formatted) ?: return null
     return (date.timeIntervalSince1970 * 1000).toLong()
 }
 
 actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: Int?): Long? {
-    val formatter = NSDateFormatter()
-    formatter.locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-    val patterns = listOf(
-        "yyyy-MM-dd HH:mm:ss",
-        "yyyy-MM-dd'T'HH:mm:ss",
-        "yyyy-MM-dd HH:mm",
-        "yyyy-MM-dd",
-        "dd.MM.yyyy, HH:mm:ss",
-        "dd.MM.yyyy, HH:mm",
-        "dd.MM.yyyy HH:mm:ss",
-        "dd.MM.yyyy HH:mm",
-        "dd.MM.yyyy"
-    )
-    for (pattern in patterns) {
-        formatter.dateFormat = pattern
+    // Use cached formatters for common patterns
+    for (formatter in parseTimestampFormatters) {
         val date = formatter.dateFromString(formatted)
         if (date != null) return (date.timeIntervalSince1970 * 1000).toLong()
     }
 
     // Try locale-aware medium/short format (matches current export format)
-    val localeFormatter = NSDateFormatter()
-    localeFormatter.dateStyle = NSDateFormatterMediumStyle
-    localeFormatter.timeStyle = NSDateFormatterShortStyle
-    localeFormatter.locale = NSLocale.currentLocale
-    val localeDate = localeFormatter.dateFromString(formatted)
+    val localeDate = timestampFormatter.dateFromString(formatted)
     if (localeDate != null) return (localeDate.timeIntervalSince1970 * 1000).toLong()
     
     // Flexible pattern fallback for iOS
@@ -142,6 +142,24 @@ actual fun parseTimestamp(formatted: String, contextYear: Int?, contextMonth: In
     }
 
     return formatted.toLongOrNull()
+}
+
+// Cached formatters for parseTimestamp patterns
+private val parseTimestampFormatters = listOf(
+    "yyyy-MM-dd HH:mm:ss",
+    "yyyy-MM-dd'T'HH:mm:ss",
+    "yyyy-MM-dd HH:mm",
+    "yyyy-MM-dd",
+    "dd.MM.yyyy, HH:mm:ss",
+    "dd.MM.yyyy, HH:mm",
+    "dd.MM.yyyy HH:mm:ss",
+    "dd.MM.yyyy HH:mm",
+    "dd.MM.yyyy"
+).map { pattern ->
+    NSDateFormatter().apply {
+        dateFormat = pattern
+        locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)

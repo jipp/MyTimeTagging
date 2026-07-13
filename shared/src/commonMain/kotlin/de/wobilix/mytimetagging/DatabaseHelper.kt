@@ -7,19 +7,32 @@ import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.text.RegexOption
 
-class DatabaseHelper private constructor(private val database: TimeTaggingDatabase) {
+class DatabaseHelper private constructor(private val database: TimeTaggingDatabase, private val driver: app.cash.sqldelight.db.SqlDriver) {
     private val queries get() = database.timeEntryQueries
 
-    constructor(driverFactory: DriverFactory) : this(TimeTaggingDatabase(driverFactory.createDriver()))
-
     companion object {
+        /** Creates a DatabaseHelper from a DriverFactory. */
+        operator fun invoke(driverFactory: DriverFactory): DatabaseHelper {
+            val driver = driverFactory.createDriver()
+            return DatabaseHelper(TimeTaggingDatabase(driver), driver)
+        }
+
         /** Creates a DatabaseHelper from a raw SqlDriver (for testing). */
         fun fromDriver(driver: app.cash.sqldelight.db.SqlDriver): DatabaseHelper {
-            return DatabaseHelper(TimeTaggingDatabase(driver))
+            return DatabaseHelper(TimeTaggingDatabase(driver), driver)
         }
+
+        // Pre-compiled regex patterns for import parsing (avoid recompilation per call)
+        private val tsFirstRegex = Regex("""\{"timestamp"\s*:\s*"([^"]+)"\s*,\s*"action"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+        private val actionFirstRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+    }
+
+    fun close() {
+        driver.close()
     }
 
     suspend fun insertEntry(buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
@@ -40,8 +53,29 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
             .mapToList(Dispatchers.IO)
     }
 
-    fun observeAllEntries(): Flow<List<TimeEntry>> {
-        return queries.selectAll()
+    fun observeLastEntry(): Flow<TimeEntry?> {
+        return queries.selectLast()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+            .map { it.firstOrNull() }
+    }
+
+    fun observeLastClockAction(): Flow<TimeEntry?> {
+        return queries.selectLastClockAction()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+            .map { it.firstOrNull() }
+    }
+
+    fun observeLastTravelAction(): Flow<TimeEntry?> {
+        return queries.selectLastTravelAction()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+            .map { it.firstOrNull() }
+    }
+
+    fun observeEntriesForToday(todayStart: Long, todayEnd: Long): Flow<List<TimeEntry>> {
+        return queries.selectByTimestampRange(todayStart, todayEnd)
             .asFlow()
             .mapToList(Dispatchers.IO)
     }
@@ -83,10 +117,6 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
     }
 
     suspend fun importJson(json: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
-        // Support both field orders: timestamp-first (new) and action-first (legacy)
-        val tsFirstRegex = Regex("""\{"timestamp"\s*:\s*"([^"]+)"\s*,\s*"action"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
-        val actionFirstRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
-
         val toImport = (tsFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[2]
             val action = Action.normalize(rawAction) ?: rawAction
@@ -190,7 +220,15 @@ class DatabaseHelper private constructor(private val database: TimeTaggingDataba
         return queries.selectByTimestampRange(start, end).executeAsList()
     }
 
-    fun getLastEntryBlocking(): TimeEntry? {
-        return queries.selectLast().executeAsOneOrNull()
+    fun getLastClockActionBlocking(): TimeEntry? {
+        return queries.selectLastClockAction().executeAsOneOrNull()
+    }
+
+    fun getLastTravelActionBlocking(): TimeEntry? {
+        return queries.selectLastTravelAction().executeAsOneOrNull()
+    }
+
+    fun countTodayByActionBlocking(todayStart: Long, todayEnd: Long, action: String): Long {
+        return queries.selectTodayByAction(todayStart, todayEnd, action).executeAsOne()
     }
 }

@@ -87,6 +87,10 @@ class FeedbackRepository(private val client: HttpClient) {
             Result.failure(e)
         }
     }
+
+    fun close() {
+        client.close()
+    }
 }
 
 class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel() {
@@ -130,6 +134,11 @@ class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel(
 
     private fun buildDeviceMetadata(): String = buildString {
         appendLine("App: ${BuildKonfig.APP_NAME} ${BuildKonfig.VERSION_NAME} (${BuildKonfig.VERSION_CODE})")
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        repository.close()
     }
 
     companion object {

@@ -14,9 +14,8 @@ fun main(args: Array<String>) {
         val normalizedAction = Action.normalize(args[0])
 
         if (normalizedAction != null && normalizedAction != "export") {
-            val allEntries = dbHelper.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
-            val lastCheck = allEntries.firstOrNull { it.button_id == Action.CLOCK_IN || it.button_id == Action.CLOCK_OUT }?.button_id
-            val lastTravel = allEntries.firstOrNull { it.button_id == Action.TRAV_IN || it.button_id == Action.TRAV_OUT }?.button_id
+            val lastCheck = dbHelper.getLastClockActionBlocking()?.button_id
+            val lastTravel = dbHelper.getLastTravelActionBlocking()?.button_id
 
             if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) {
                 println("Error: Already clocked in")
@@ -38,8 +37,7 @@ fun main(args: Array<String>) {
             if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                val todayEntries = dbHelper.getEntriesInRangeBlocking(todayStart, todayEnd)
-                if (todayEntries.any { it.button_id == normalizedAction }) {
+                if (dbHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction) > 0) {
                     println("Error: $normalizedAction already used today")
                     return
                 }
@@ -73,7 +71,10 @@ fun main(args: Array<String>) {
     val deps = AppDependencies(dbHelper, settings)
     application {
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                dbHelper.close()
+                exitApplication()
+            },
             title = "MyTimeTagging",
             icon = painterResource(Res.drawable.app_icon)
         ) {
