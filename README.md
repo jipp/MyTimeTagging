@@ -106,7 +106,8 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
 - **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends.
 - **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
-- **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month. Labels and categories are fully localized.
+- **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month. Labels and categories are fully localized (EN, DE).
+- **Localization**: The app is fully localized in **English** (default) and **German**, including all screens, settings, and platform-specific elements (Shortcuts, App Intents).
 - **Feedback**: Send feedback (bug reports, feature requests) directly from the app via the navigation drawer. Submissions are created as GitHub Issues.
 - **Accessibility**: All interactive icons have content descriptions for screen readers.
 

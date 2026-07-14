@@ -48,7 +48,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "Arbeitszeit",
+                    stringResource(Res.string.label_working_time),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -98,7 +98,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Dienstreise",
+                    stringResource(Res.string.label_business_trip),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer

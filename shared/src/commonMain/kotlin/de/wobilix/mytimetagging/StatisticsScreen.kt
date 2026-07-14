@@ -117,7 +117,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                 Text(stringResource(Res.string.stats_month), style = headerStyle, modifier = Modifier.weight(1.2f), maxLines = 1, softWrap = false)
                 Text(stringResource(Res.string.stats_hours), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(stringResource(Res.string.stats_avg), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text("d", style = headerStyle, modifier = Modifier.weight(0.5f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
+                Text(stringResource(Res.string.stats_days_short), style = headerStyle, modifier = Modifier.weight(0.5f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(getActionLabel(Action.ONCL), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(getActionLabel(Action.ILL), style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 Text(getActionLabel(Action.VAC), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)

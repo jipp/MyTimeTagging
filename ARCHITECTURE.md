@@ -112,8 +112,8 @@ tools/
 - **DataInput** — Clock-In, Clock-Out, Travel Start, Travel End, ONCL, ILL, VAC buttons with state-based enablement.
 - **ShowData** — Paired sessions (In/Out/Duration) grouped by week (collapsible). Travel entries visually marked as "(Travel)". ONCL/ILL/VAC entries shown but excluded from duration. Date column includes weekday. Per-week subtotals, grand total at bottom. Export icon in top bar. Year in week header when "All" selected.
 - **EditData** — Entries grouped by week (collapsible). Travel entries visually marked. Edit/Add dialog (action dropdown + DatePicker + TimePicker) + delete with confirmation. Bulk delete by date range (from/to date pickers, count preview, confirmation). Material Icons for edit/delete/calendar/time. Import button in top bar for JSON files. Year in week header when "All" selected.
-- **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens.
-- **Settings** — Modal dialog with theme picker (Light/Dark/System), export folder selection, export format (JSON/CSV), and duration format (HH:MM/Decimal).
+- **Statistics** — Overview card (total hours, avg/day, work days, ONCL/ILL/VAC totals). Monthly breakdown table (month, hours, avg, days, oncl, ill, vac). Shares year selector with other data screens. Fully localized headers and categories (e.g., "d" for days in English, "T" for German).
+- **Settings** — Modal dialog with theme picker (Light/Dark/System), export folder selection (localized folder labels), export format (JSON/CSV), and duration format (HH:MM/Decimal).
 - **Feedback** — Modal dialog with category (Bug/Feature/Other), optional email, description, device info checkbox. Submits as GitHub Issue via Ktor HTTP client. Use BuildKonfig for secrets injection.
 - **Export** — Top bar action on ShowData screen, exports currently filtered entries (respects year filter) as JSON
   - Filename: `mytimetagging_{startDate}_{endDate}.json`

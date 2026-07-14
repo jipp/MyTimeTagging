@@ -24,6 +24,8 @@
     <string name="label_date">Date</string>
     <string name="label_time">Time</string>
     <string name="label_duration">Duration</string>
+    <string name="label_working_time">Working Time</string>
+    <string name="label_business_trip">Business Trip</string>
     <string name="edit_entry_title">Edit Entry</string>
     <string name="add_entry_title">Add Entry</string>
     <string name="delete_confirm_title">Delete Entry</string>
@@ -54,6 +56,8 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_export_folder">Export Folder</string>
     <string name="settings_select_folder">Select Folder</string>
+    <string name="settings_folder_icloud">iCloud / External Folder</string>
+    <string name="settings_folder_android">Android Shared Folder</string>
     <string name="settings_export_hint">Tip: Select a folder in iCloud Drive or Google Drive to sync exports automatically.</string>
     <string name="settings_deduct_lunch">Deduct lunch break</string>
     <string name="settings_deduct_lunch_hint">Deducts 45 min (12:00–12:45) from working time if the session overlaps with this window. No deduction on weekends.</string>
@@ -79,6 +83,7 @@
     <string name="stats_hours">Hours</string>
     <string name="stats_avg">Avg</string>
     <string name="stats_days">Days</string>
+    <string name="stats_days_short">d</string>
     <string name="feedback_title">Send Feedback</string>
     <string name="feedback_category">Category</string>
     <string name="feedback_category_bug">Bug Report</string>

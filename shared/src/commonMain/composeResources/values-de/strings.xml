@@ -24,6 +24,8 @@
     <string name="label_date">Datum</string>
     <string name="label_time">Uhrzeit</string>
     <string name="label_duration">Dauer</string>
+    <string name="label_working_time">Arbeitszeit</string>
+    <string name="label_business_trip">Dienstreise</string>
     <string name="edit_entry_title">Eintrag bearbeiten</string>
     <string name="add_entry_title">Eintrag hinzufügen</string>
     <string name="delete_confirm_title">Eintrag löschen</string>
@@ -54,6 +56,8 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_export_folder">Export-Ordner</string>
     <string name="settings_select_folder">Ordner auswählen</string>
+    <string name="settings_folder_icloud">iCloud / Externer Ordner</string>
+    <string name="settings_folder_android">Android Geteilter Ordner</string>
     <string name="settings_export_hint">Tipp: Wählen Sie einen Ordner in iCloud Drive oder Google Drive, um Exporte automatisch zu synchronisieren.</string>
     <string name="settings_deduct_lunch">Mittagspause abziehen</string>
     <string name="settings_deduct_lunch_hint">Zieht 45 Min. (12:00–12:45) von der Arbeitszeit ab, wenn die Sitzung dieses Zeitfenster berührt. Am Wochenende wird keine Pause abgezogen.</string>
@@ -79,6 +83,7 @@
     <string name="stats_hours">Stunden</string>
     <string name="stats_avg">Ø</string>
     <string name="stats_days">Tage</string>
+    <string name="stats_days_short">T</string>
     <string name="feedback_title">Feedback senden</string>
     <string name="feedback_category">Kategorie</string>
     <string name="feedback_category_bug">Fehlermeldung</string>

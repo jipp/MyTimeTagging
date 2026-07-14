@@ -25,10 +25,12 @@ fun SettingsDialog(
     val exportFormat by settingsViewModel.exportFormat.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
     val deductLunchBreak by settingsViewModel.deductLunchBreak.collectAsState()
-    val displayFolder = remember(exportFolder) {
+    val folderICloud = stringResource(Res.string.settings_folder_icloud)
+    val folderAndroid = stringResource(Res.string.settings_folder_android)
+    val displayFolder = remember(exportFolder, folderICloud, folderAndroid) {
         when {
-            exportFolder.startsWith("ios-bookmark:") -> "iCloud / External Folder"
-            exportFolder.startsWith("content://") -> "Android Shared Folder"
+            exportFolder.startsWith("ios-bookmark:") -> folderICloud
+            exportFolder.startsWith("content://") -> folderAndroid
             else -> exportFolder
         }
     }
