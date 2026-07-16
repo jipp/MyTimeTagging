@@ -8,11 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 // Professional "Modern Enterprise" Palette
-// Primary: Deep Sapphire Blue
-// Secondary: Slate Blue
-// Tertiary: Soft Emerald
-
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color(0xFF005AC1),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD8E2FF),
@@ -38,7 +34,7 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFF74777F)
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = Color(0xFFADC6FF),
     onPrimary = Color(0xFF002E69),
     primaryContainer = Color(0xFF004494),
@@ -68,16 +64,19 @@ private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
+
+@Composable
+expect fun provideColorScheme(darkTheme: Boolean): ColorScheme
 
 @Composable
 fun MyTimeTaggingTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColors else LightColors
+    val colorScheme = provideColorScheme(darkTheme)
 
     MaterialTheme(
         colorScheme = colorScheme,

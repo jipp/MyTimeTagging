@@ -2,8 +2,21 @@ package de.wobilix.mytimetagging
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SharedCommonTest {
+
+    @Test
+    fun hapticEngineInterfaceStability() {
+        val mockHaptic = object : HapticEngine {
+            var successCalled = false
+            override fun success() { successCalled = true }
+            override fun confirm() {}
+            override fun warning() {}
+        }
+        mockHaptic.success()
+        assertTrue(mockHaptic.successCalled)
+    }
 
     @Test
     fun example() {

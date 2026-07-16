@@ -1,5 +1,6 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -10,13 +11,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
+fun Modifier.bouncyClick(): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+    )
+    return this.then(
+        Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+    )
+}
+
+@Composable
 fun DataInputScreen(viewModel: TimeTaggingViewModel) {
+    val haptic = rememberHapticEngine()
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
     val lastTravelAction by viewModel.lastTravelAction.collectAsState()
     val onclUsedToday by viewModel.onclUsedToday.collectAsState()
@@ -35,12 +59,9 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Main Work Session Card
-        ElevatedCard(
+        GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -55,9 +76,12 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 )
 
                 Button(
-                    onClick = { viewModel.insertEntry(Action.CLOCK_IN) },
+                    onClick = {
+                        haptic.confirm()
+                        viewModel.insertEntry(Action.CLOCK_IN)
+                    },
                     enabled = checkInEnabled,
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(),
                     shape = MaterialTheme.shapes.large,
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
@@ -67,9 +91,12 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 }
 
                 Button(
-                    onClick = { viewModel.insertEntry(Action.CLOCK_OUT) },
+                    onClick = {
+                        haptic.confirm()
+                        viewModel.insertEntry(Action.CLOCK_OUT)
+                    },
                     enabled = checkOutEnabled,
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondary,
@@ -85,12 +112,9 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
         }
 
         // Travel Actions Card
-        Card(
+        GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-            )
+            shape = MaterialTheme.shapes.large
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -108,9 +132,12 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     FilledTonalButton(
-                        onClick = { viewModel.insertEntry(Action.TRAV_IN) },
+                        onClick = {
+                            haptic.confirm()
+                            viewModel.insertEntry(Action.TRAV_IN)
+                        },
                         enabled = travInEnabled,
-                        modifier = Modifier.weight(1f).height(52.dp),
+                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(),
                         shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -119,9 +146,12 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     }
 
                     FilledTonalButton(
-                        onClick = { viewModel.insertEntry(Action.TRAV_OUT) },
+                        onClick = {
+                            haptic.confirm()
+                            viewModel.insertEntry(Action.TRAV_OUT)
+                        },
                         enabled = travOutEnabled,
-                        modifier = Modifier.weight(1f).height(52.dp),
+                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(),
                         shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -187,27 +217,33 @@ private fun SpecialActionButton(
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(80.dp),
-        shape = MaterialTheme.shapes.large,
-        color = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        contentColor = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-        shadowElevation = if (enabled) 1.dp else 0.dp
+    val haptic = rememberHapticEngine()
+    GlassSurface(
+        modifier = modifier.height(80.dp).bouncyClick().clickable(enabled = enabled, onClick = {
+            haptic.confirm()
+            onClick()
+        }),
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize()
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
+            )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 1,
+                color = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
             )
         }
     }

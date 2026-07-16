@@ -1,15 +1,13 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -27,6 +25,7 @@ data class MonthStats(
     val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
     val entries by viewModel.entries.collectAsState()
@@ -49,13 +48,9 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         // Overall summary card
-        Card(
+        GlassSurface(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            shape = MaterialTheme.shapes.large
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -92,9 +87,10 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.tertiary)
                     StatChip(getActionLabel(Action.ONCL), totalOncl.toString(), MaterialTheme.colorScheme.primary)
@@ -111,78 +107,62 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                 Text(stringResource(Res.string.stats_no_data), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
-            // Column headers
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                val headerStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                Text(stringResource(Res.string.stats_month), style = headerStyle, modifier = Modifier.weight(1.2f), maxLines = 1, softWrap = false)
-                Text(stringResource(Res.string.stats_hours), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(stringResource(Res.string.stats_avg), style = headerStyle, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(stringResource(Res.string.stats_days_short), style = headerStyle, modifier = Modifier.weight(0.5f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(getActionLabel(Action.ONCL), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(getActionLabel(Action.ILL), style = headerStyle, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(getActionLabel(Action.VAC), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-                Text(getActionLabel(Action.TRAV_IN), style = headerStyle, modifier = Modifier.weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
-            }
-            HorizontalDivider()
-
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(300.dp),
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
                 items(monthStats, key = { "${it.year}-${it.month}" }) { stats ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            formatMonthYear(stats.month, stats.year),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1.2f)
-                        )
-                        Text(
-                            formatDuration(stats.totalMillis, durationFormat),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.9f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay, durationFormat) else "-",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.9f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            stats.workDays.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.5f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            stats.onclCount.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.8f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            stats.illCount.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.7f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            stats.vacCount.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.8f),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            formatDuration(stats.travMillis, durationFormat),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.8f),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    HorizontalDivider()
+                    MonthStatsCard(stats, durationFormat)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                formatMonthYear(stats.month, stats.year),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(stringResource(Res.string.stats_hours), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                    Text(formatDuration(stats.totalMillis, durationFormat), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(stringResource(Res.string.stats_avg), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                    Text(if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay, durationFormat) else "-", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallStat(stringResource(Res.string.stats_days_short), stats.workDays.toString())
+                SmallStat(getActionLabel(Action.ONCL), stats.onclCount.toString())
+                SmallStat(getActionLabel(Action.ILL), stats.illCount.toString())
+                SmallStat(getActionLabel(Action.VAC), stats.vacCount.toString())
+                SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallStat(label: String, value: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
     }
 }
 

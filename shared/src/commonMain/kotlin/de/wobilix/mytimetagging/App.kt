@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.window.core.layout.WindowWidthSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +34,7 @@ enum class Screen { DataInput, ShowData, EditData, Statistics }
 fun App(deps: AppDependencies) {
     val viewModel = viewModel { TimeTaggingViewModel(deps.databaseHelper, deps.settings) }
     val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
+    val appViewModel = viewModel { AppViewModel() }
     val feedbackViewModel = viewModel {
         FeedbackViewModel(FeedbackRepository(FeedbackViewModel.createHttpClient()))
     }
@@ -41,19 +45,20 @@ fun App(deps: AppDependencies) {
 
     val themeMode by settingsViewModel.themeMode.collectAsState()
 
-    var currentScreen by remember { mutableStateOf(Screen.DataInput) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
-    var showInfoDialog by remember { mutableStateOf(false) }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val currentScreen by appViewModel.currentScreen.collectAsState()
+    val showSettingsDialog by appViewModel.showSettingsDialog.collectAsState()
+    val showInfoDialog by appViewModel.showInfoDialog.collectAsState()
+    val showBulkDeleteDialog by appViewModel.showBulkDeleteDialog.collectAsState()
+    val snackbarMessage by appViewModel.snackbarMessage.collectAsState()
+    val shouldShowSupportingPane by appViewModel.shouldShowSupportingPane.collectAsState()
+
     val scope = rememberCoroutineScope()
-    var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    var showBulkDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
-            snackbarMessage = null
+            appViewModel.setSnackbarMessage(null)
         }
     }
 
@@ -63,115 +68,47 @@ fun App(deps: AppDependencies) {
         ThemeMode.System -> isSystemInDarkTheme()
     }
 
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isExpanded = adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.EXPANDED
+
+    LaunchedEffect(isExpanded) {
+        appViewModel.setExpanded(isExpanded)
+    }
+
     MyTimeTaggingTheme(darkTheme = darkTheme) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            drawerContent = {
-                ModalDrawerSheet {
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(170.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            MaterialTheme.colorScheme.primaryContainer,
-                                            MaterialTheme.colorScheme.surface
-                                        )
-                                    )
-                                )
-                                .clickable {
-                                    currentScreen = Screen.DataInput
-                                    scope.launch { drawerState.close() }
-                                }
-                                .padding(24.dp),
-                            contentAlignment = Alignment.BottomStart
-                        ) {
-                            Column {
-                                Surface(
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(56.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            Icons.Default.Schedule,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(32.dp),
-                                            tint = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(16.dp))
-                                Text(
-                                    stringResource(Res.string.app_name),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        Spacer(Modifier.height(8.dp))
-
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_data_input)) },
-                            selected = currentScreen == Screen.DataInput,
-                            onClick = { currentScreen = Screen.DataInput; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_show_data)) },
-                            selected = currentScreen == Screen.ShowData,
-                            onClick = { currentScreen = Screen.ShowData; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_edit_data)) },
-                            selected = currentScreen == Screen.EditData,
-                            onClick = { currentScreen = Screen.EditData; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_statistics)) },
-                            selected = currentScreen == Screen.Statistics,
-                            onClick = { currentScreen = Screen.Statistics; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_settings)) },
-                            selected = false,
-                            onClick = { showSettingsDialog = true; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_feedback)) },
-                            selected = false,
-                            onClick = { feedbackViewModel.open(); scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        NavigationDrawerItem(
-                            icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                            label = { Text(stringResource(Res.string.nav_info)) },
-                            selected = false,
-                            onClick = { showInfoDialog = true; scope.launch { drawerState.close() } },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
+        PlatformAppContainer {
+            NavigationSuiteScaffold(
+            navigationSuiteItems = {
+                item(
+                    icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.nav_data_input)) },
+                    selected = currentScreen == Screen.DataInput,
+                    onClick = { appViewModel.navigateTo(Screen.DataInput) }
+                )
+                item(
+                    icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.nav_show_data)) },
+                    selected = currentScreen == Screen.ShowData,
+                    onClick = { appViewModel.navigateTo(Screen.ShowData) }
+                )
+                item(
+                    icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.nav_edit_data)) },
+                    selected = currentScreen == Screen.EditData,
+                    onClick = { appViewModel.navigateTo(Screen.EditData) }
+                )
+                item(
+                    icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.nav_statistics)) },
+                    selected = currentScreen == Screen.Statistics,
+                    onClick = { appViewModel.navigateTo(Screen.Statistics) }
+                )
+                item(
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                    label = { Text(stringResource(Res.string.nav_settings)) },
+                    selected = false,
+                    onClick = { appViewModel.setShowSettingsDialog(true) }
+                )
             }
         ) {
             Scaffold(
@@ -185,11 +122,6 @@ fun App(deps: AppDependencies) {
                                 fontWeight = FontWeight.Bold
                             )
                         },
-                        navigationIcon = {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(Icons.Default.Menu, contentDescription = stringResource(Res.string.nav_data_input))
-                            }
-                        },
                         actions = {
                             if (currentScreen == Screen.EditData) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,13 +133,13 @@ fun App(deps: AppDependencies) {
                                             val fileData = pickFileAndReadContent()
                                             if (fileData != null) {
                                                 val count = viewModel.importEntries(fileData.content, fileData.name)
-                                                snackbarMessage = getString(Res.string.import_success, count)
+                                                appViewModel.setSnackbarMessage(getString(Res.string.import_success, count))
                                             }
                                         }
                                     }) {
                                         Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
-                                    IconButton(onClick = { showBulkDeleteDialog = true }) {
+                                    IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(true) }) {
                                         Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
                                     }
                                 }
@@ -224,10 +156,10 @@ fun App(deps: AppDependencies) {
                                         val endDate = formatDateYYYYMMDD(end)
                                         val fileName = "mytimetagging_${startDate}_$endDate.${exportFileExtension(format)}"
                                         val path = saveFileToExportFolder(fileName, content, settingsViewModel.exportFolder.value)
-                                        snackbarMessage = if (path != null) {
-                                            getString(Res.string.export_success, path)
+                                        if (path != null) {
+                                            appViewModel.setSnackbarMessage(getString(Res.string.export_success, path))
                                         } else {
-                                            getString(Res.string.export_cancelled)
+                                            appViewModel.setSnackbarMessage(getString(Res.string.export_cancelled))
                                         }
                                     }
                                 }) {
@@ -248,13 +180,44 @@ fun App(deps: AppDependencies) {
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) }
             ) { padding ->
-                Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-                    key(currentScreen) {
-                        when (currentScreen) {
-                            Screen.DataInput -> DataInputScreen(viewModel)
-                            Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
-                            Screen.EditData -> EditDataScreen(viewModel)
-                            Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
+                Row(modifier = Modifier.padding(padding).fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                        key(currentScreen) {
+                            when (currentScreen) {
+                                Screen.DataInput -> DataInputScreen(viewModel)
+                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
+                                Screen.EditData -> EditDataScreen(viewModel)
+                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
+                            }
+                        }
+                    }
+                    
+                    if (shouldShowSupportingPane) {
+                        VerticalDivider()
+                        Box(modifier = Modifier.width(350.dp).fillMaxHeight().padding(16.dp)) {
+                            // Secondary Pane content (e.g. quick stats or info)
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Text(
+                                    stringResource(Res.string.stats_overview),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                GlassSurface(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                        Text("Quick Stats Placeholder", style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                                Text(
+                                    "Recent Activity",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                GlassSurface(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                        Text("Activity Graph Placeholder", style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -262,13 +225,13 @@ fun App(deps: AppDependencies) {
                 if (showSettingsDialog) {
                     SettingsDialog(
                         settingsViewModel = settingsViewModel,
-                        onDismiss = { showSettingsDialog = false }
+                        onDismiss = { appViewModel.setShowSettingsDialog(false) }
                     )
                 }
 
                 if (showInfoDialog) {
                     InfoDialog(
-                        onDismiss = { showInfoDialog = false }
+                        onDismiss = { appViewModel.setShowInfoDialog(false) }
                     )
                 }
 
@@ -287,12 +250,13 @@ fun App(deps: AppDependencies) {
                 if (showBulkDeleteDialog) {
                     BulkDeleteDialog(
                         viewModel = viewModel,
-                        onDismiss = { showBulkDeleteDialog = false }
+                        onDismiss = { appViewModel.setShowBulkDeleteDialog(false) }
                     )
                 }
             }
         }
     }
+}
 }
 
 @Composable
