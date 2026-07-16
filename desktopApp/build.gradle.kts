@@ -37,10 +37,10 @@ compose.desktop {
                 iconFile.set(project.file("icon.png"))
             }
             macOS {
-                iconFile.set(project.file("icon.png"))
+                iconFile.set(project.file("icon.icns"))
             }
             windows {
-                iconFile.set(project.file("icon.png"))
+                iconFile.set(project.file("icon.ico"))
                 jvmArgs("-Xmx512M")
                 shortcut = true
                 menu = true

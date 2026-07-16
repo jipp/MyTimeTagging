@@ -163,7 +163,7 @@ class TimeTaggingViewModel(
         _selectedYear.value = year
     }
 
-    fun insertEntry(action: String, timestamp: Long = currentTimeMillis()) {
+    fun insertEntry(action: String, timestamp: Long = currentTimeMillis(), force: Boolean = false) {
         viewModelScope.launch {
             val normalizedAction = Action.normalize(action) ?: action
             
@@ -173,31 +173,37 @@ class TimeTaggingViewModel(
             val lastTravel = _lastTravelAction.value
             val lastTravelTs = _lastTravelTimestamp.value
 
-            if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
-            if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
-            
-            if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
-            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
+            if (!force) {
+                if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
+                if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
+
+                if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
+                if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
+            }
 
             // Handle midnight split for cross-day sessions
             if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
                 var currentSplitTs: Long = lastCheckTs
-                while (!isSameDay(currentSplitTs, timestamp)) {
-                    val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
-                    val startOfNextDay = endOfDay + 1000
-                    databaseHelper.insertEntry(Action.CLOCK_OUT, endOfDay)
-                    databaseHelper.insertEntry(Action.CLOCK_IN, startOfNextDay)
-                    currentSplitTs = startOfNextDay
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDay(currentSplitTs, timestamp)) {
+                        val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
+                        val startOfNextDay = endOfDay + 1000
+                        databaseHelper.insertEntry(Action.CLOCK_OUT, endOfDay)
+                        databaseHelper.insertEntry(Action.CLOCK_IN, startOfNextDay)
+                        currentSplitTs = startOfNextDay
+                    }
                 }
             }
             if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
                 var currentSplitTs: Long = lastTravelTs
-                while (!isSameDay(currentSplitTs, timestamp)) {
-                    val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
-                    val startOfNextDay = endOfDay + 1000
-                    databaseHelper.insertEntry(Action.TRAV_OUT, endOfDay)
-                    databaseHelper.insertEntry(Action.TRAV_IN, startOfNextDay)
-                    currentSplitTs = startOfNextDay
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDay(currentSplitTs, timestamp)) {
+                        val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
+                        val startOfNextDay = endOfDay + 1000
+                        databaseHelper.insertEntry(Action.TRAV_OUT, endOfDay)
+                        databaseHelper.insertEntry(Action.TRAV_IN, startOfNextDay)
+                        currentSplitTs = startOfNextDay
+                    }
                 }
             }
 

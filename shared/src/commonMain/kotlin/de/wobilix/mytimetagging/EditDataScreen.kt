@@ -193,7 +193,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                 },
                 onSave = { action, timestamp ->
                     if (isAddingEntry) {
-                        viewModel.insertEntry(action, timestamp)
+                        viewModel.insertEntry(action, timestamp, force = true)
                     } else {
                         viewModel.updateEntry(editingEntry!!.id, action, timestamp)
                     }
