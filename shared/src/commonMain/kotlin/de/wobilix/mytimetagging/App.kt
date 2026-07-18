@@ -184,10 +184,10 @@ fun App(deps: AppDependencies) {
                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                         key(currentScreen) {
                             when (currentScreen) {
-                                Screen.DataInput -> DataInputScreen(viewModel)
-                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
+                                Screen.DataInput -> DataInputScreen(viewModel, darkTheme)
+                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel, darkTheme)
                                 Screen.EditData -> EditDataScreen(viewModel)
-                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
+                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel, darkTheme)
                             }
                         }
                     }
@@ -202,7 +202,7 @@ fun App(deps: AppDependencies) {
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                GlassSurface(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+                                GlassSurface(modifier = Modifier.fillMaxWidth().height(200.dp), darkTheme = darkTheme) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                         Text("Quick Stats Placeholder", style = MaterialTheme.typography.bodyMedium)
                                     }
@@ -212,7 +212,7 @@ fun App(deps: AppDependencies) {
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                GlassSurface(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                GlassSurface(modifier = Modifier.fillMaxWidth().weight(1f), darkTheme = darkTheme) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                         Text("Activity Graph Placeholder", style = MaterialTheme.typography.bodyMedium)
                                     }

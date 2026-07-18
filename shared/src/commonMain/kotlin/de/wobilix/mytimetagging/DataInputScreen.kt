@@ -39,7 +39,7 @@ fun Modifier.bouncyClick(): Modifier {
 }
 
 @Composable
-fun DataInputScreen(viewModel: TimeTaggingViewModel) {
+fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
     val haptic = rememberHapticEngine()
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
     val lastTravelAction by viewModel.lastTravelAction.collectAsState()
@@ -61,7 +61,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
         // Main Work Session Card
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge
+            shape = MaterialTheme.shapes.extraLarge,
+            darkTheme = darkTheme
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -99,8 +100,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
@@ -114,7 +115,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
         // Travel Actions Card
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large
+            shape = MaterialTheme.shapes.large,
+            darkTheme = darkTheme
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -169,7 +171,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             stringResource(Res.string.label_special),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.outline
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Row(
@@ -181,27 +183,33 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 icon = Icons.Default.Bolt,
                 enabled = !onclUsedToday,
                 onClick = { viewModel.insertEntry(Action.ONCL) },
+                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                iconColor = MaterialTheme.colorScheme.primary
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_ill),
                 icon = Icons.Default.MedicalServices,
                 enabled = !illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
+                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
                 containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                iconColor = MaterialTheme.colorScheme.primary
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_vacation),
                 icon = Icons.Default.BeachAccess,
                 enabled = !vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
+                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
-                containerColor = Color(0xFFE8F5E9), // Light Green 50
-                contentColor = Color(0xFF2E7D32)  // Green 800
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                iconColor = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -213,9 +221,11 @@ private fun SpecialActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
+    darkTheme: Boolean,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconColor: Color = contentColor
 ) {
     val haptic = rememberHapticEngine()
     GlassSurface(
@@ -223,7 +233,8 @@ private fun SpecialActionButton(
             haptic.confirm()
             onClick()
         }),
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        darkTheme = darkTheme
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -234,7 +245,7 @@ private fun SpecialActionButton(
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
-                tint = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
+                tint = if (enabled) iconColor else iconColor.copy(alpha = 0.38f)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -243,7 +254,7 @@ private fun SpecialActionButton(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                color = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
+                color = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
             )
         }
     }

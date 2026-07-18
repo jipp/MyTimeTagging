@@ -1,11 +1,11 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,7 +20,7 @@ import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
+fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel, darkTheme: Boolean) {
     val weekGroups by viewModel.weekGroups.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val onclCount by viewModel.onclCount.collectAsState()
@@ -110,7 +110,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
 
                     if (isExpanded) {
                         items(group.sessions, key = { it.id }) { session ->
-                            SessionCardInGrid(session, deductLunch, durationFormat)
+                            SessionCardInGrid(session, deductLunch, durationFormat, darkTheme)
                         }
                     }
                 }
@@ -126,7 +126,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
 }
 
 @Composable
-private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat) {
+private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat, darkTheme: Boolean) {
     var isPressed by remember { mutableStateOf(false) }
     val cornerRadius by animateDpAsState(targetValue = if (isPressed) 28.dp else 16.dp)
     
@@ -142,63 +142,81 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                     }
                 )
             },
-        shape = RoundedCornerShape(cornerRadius)
+        shape = RoundedCornerShape(cornerRadius),
+        darkTheme = darkTheme
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    formatDateWithWeekday(session.timestamp),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                val duration = session.effectiveDurationMillis(deductLunch)
-                if (duration > 0) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        formatDuration(duration, durationFormat),
+                        formatDateWithWeekday(session.timestamp),
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
+                    val duration = session.effectiveDurationMillis(deductLunch)
+                    if (duration > 0) {
+                        Text(
+                            formatDuration(duration, durationFormat),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text(stringResource(Res.string.label_clock_in), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    Text(
-                        text = when {
-                            session.clockIn != null -> formatTime(session.clockIn.timestamp)
-                            session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
-                            else -> "-"
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(stringResource(Res.string.label_clock_out), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    Text(
-                        text = if (session.clockOut != null) formatTime(session.clockOut.timestamp) else "-",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-            
-            val labelAction = when {
-                session.singleEntry != null -> {
-                    val id = session.singleEntry.button_id
-                    if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
-                }
-                session.clockIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
-                session.clockOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
-                else -> null
-            }
-            if (labelAction != null) {
                 Spacer(Modifier.height(8.dp))
-                AssistChip(
-                    onClick = {},
-                    label = { Text(getActionLabel(labelAction), style = MaterialTheme.typography.labelSmall) },
-                    enabled = true // Use true to show it normally but maybe just non-clickable
-                )
+                val isDark = isSystemInDarkTheme()
+                val labelWeight = if (isDark) FontWeight.SemiBold else FontWeight.Normal
+                
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(
+                            stringResource(Res.string.label_clock_in),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = labelWeight,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = when {
+                                session.clockIn != null -> formatTime(session.clockIn.timestamp)
+                                session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
+                                else -> "-"
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            stringResource(Res.string.label_clock_out),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = labelWeight,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = if (session.clockOut != null) formatTime(session.clockOut.timestamp) else "-",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+                
+                val labelAction = when {
+                    session.singleEntry != null -> {
+                        val id = session.singleEntry.button_id
+                        if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
+                    }
+                    session.clockIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
+                    session.clockOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
+                    else -> null
+                }
+                if (labelAction != null) {
+                    Spacer(Modifier.height(8.dp))
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(getActionLabel(labelAction), style = MaterialTheme.typography.labelSmall) },
+                        enabled = true // Use true to show it normally but maybe just non-clickable
+                    )
+                }
             }
         }
     }
@@ -218,7 +236,8 @@ private fun SummaryItem(label: String, count: Int, modifier: Modifier = Modifier
             Text(
                 count.toString(),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

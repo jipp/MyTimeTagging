@@ -27,7 +27,7 @@ data class MonthStats(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
+fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel, darkTheme: Boolean) {
     val entries by viewModel.entries.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
@@ -50,7 +50,8 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
         // Overall summary card
         GlassSurface(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            shape = MaterialTheme.shapes.large
+            shape = MaterialTheme.shapes.large,
+            darkTheme = darkTheme
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -92,11 +93,11 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.tertiary)
+                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.primary)
                     StatChip(getActionLabel(Action.ONCL), totalOncl.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.ILL), totalIll.toString(), MaterialTheme.colorScheme.error)
-                    StatChip(getActionLabel(Action.VAC), totalVac.toString(), Color(0xFF4CAF50)) // Green
-                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.secondary)
+                    StatChip(getActionLabel(Action.ILL), totalIll.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.VAC), totalVac.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -115,7 +116,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                 contentPadding = PaddingValues(bottom = 8.dp)
             ) {
                 items(monthStats, key = { "${it.year}-${it.month}" }) { stats ->
-                    MonthStatsCard(stats, durationFormat)
+                    MonthStatsCard(stats, durationFormat, darkTheme)
                 }
             }
         }
@@ -123,10 +124,11 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
 }
 
 @Composable
-private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
+private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat, darkTheme: Boolean) {
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        darkTheme = darkTheme
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(

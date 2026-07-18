@@ -63,11 +63,13 @@ fun YearSelector(viewModel: TimeTaggingViewModel) {
 fun SectionCard(
     title: String,
     modifier: Modifier = Modifier,
+    darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
     content: @Composable ColumnScope.() -> Unit
 ) {
     GlassSurface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        darkTheme = darkTheme
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(

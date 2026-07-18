@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 actual fun GlassSurface(
     modifier: Modifier,
     shape: Shape?,
+    darkTheme: Boolean,
     content: @Composable () -> Unit
 ) {
     Surface(
