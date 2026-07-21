@@ -41,6 +41,19 @@ actual fun formatTimestampExport(millis: Long): String =
 actual fun formatTime(millis: Long): String =
     DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
+actual fun formatTimeWith24h(millis: Long, isEndOfSession: Boolean): String {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    val hour = cal.get(Calendar.HOUR_OF_DAY)
+    val minute = cal.get(Calendar.MINUTE)
+    
+    return if (isEndOfSession && hour == 0 && minute == 0 && millis > 0) {
+        "24:00"
+    } else {
+        formatTime(millis)
+    }
+}
+
 actual fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
 
@@ -259,9 +272,9 @@ actual fun endOfMonthMillis(): Long {
     val m = cal.get(Calendar.MONTH)
     val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     cal.clear()
-    cal.set(y, m, lastDay, 23, 59, 59)
-    cal.set(Calendar.MILLISECOND, 999)
-    return cal.timeInMillis
+    cal.set(y, m, lastDay, 0, 0, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    return cal.timeInMillis + 24 * 3600 * 1000L
 }
 
 actual fun getWeekOfYear(millis: Long): Int {

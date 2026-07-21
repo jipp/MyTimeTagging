@@ -239,7 +239,7 @@ private fun EditEntryCell(
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = formatTime(entry.timestamp),
+                text = formatTimeWith24h(entry.timestamp, isEndOfSession = entry.button_id == Action.CLOCK_OUT || entry.button_id == Action.TRAV_OUT),
                 style = MaterialTheme.typography.bodySmall
             )
         } else {
@@ -444,7 +444,7 @@ fun BulkDeleteDialog(
                 TextButton(onClick = {
                     scope.launch {
                         val start = fromDateMillis
-                        val end = combineDateAndTime(toDateMillis, 23, 59) + 59999
+                        val end = toDateMillis + 24 * 3600 * 1000L
                         entryCount = viewModel.countEntriesInRange(start, end)
                         showConfirmation = true
                     }
@@ -471,7 +471,7 @@ fun BulkDeleteDialog(
                 if (count > 0) {
                     TextButton(onClick = {
                         val start = fromDateMillis
-                        val end = combineDateAndTime(toDateMillis, 23, 59) + 59999
+                        val end = toDateMillis + 24 * 3600 * 1000L
                         viewModel.deleteEntriesInRange(start, end)
                         onDismiss()
                     }) { Text(stringResource(Res.string.button_delete)) }

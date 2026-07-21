@@ -12,6 +12,11 @@ expect fun formatTimestampExport(millis: Long): String
 
 expect fun formatTime(millis: Long): String
 
+/**
+ * Formats time, showing "24:00" if millis is exactly midnight and isEndOfSession is true.
+ */
+expect fun formatTimeWith24h(millis: Long, isEndOfSession: Boolean): String
+
 expect fun formatDate(millis: Long): String
 
 expect fun formatDateYYYYMMDD(millis: Long): String
@@ -43,7 +48,7 @@ expect fun endOfMonthMillis(): Long
 
 fun defaultStartDateMillis(): Long = parseDateToMillis("2026-01-01") ?: 0L
 
-fun defaultEndDateMillis(): Long = parseDateToMillis("2026-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 } ?: 0L
+fun defaultEndDateMillis(): Long = parseDateToMillis("2026-12-31")?.let { it + 24 * 3600 * 1000L } ?: 0L
 
 expect fun getWeekOfYear(millis: Long): Int
 

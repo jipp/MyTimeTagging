@@ -118,7 +118,7 @@ tools/
 - **Export** — Top bar action on ShowData screen, exports currently filtered entries (respects year filter) as JSON
   - Filename: `mytimetagging_{startDate}_{endDate}.json`
   - Format: `{"action":"Clock-in","timestamp":"dd.MM.yyyy, HH:mm"}` (Capitalized actions, formatted strings)
-  - Automation (CLI/Shortcuts): Exports current month (1st 00:00:00 to last day 23:59:59)
+  - Automation (CLI/Shortcuts): Exports current month (1st 00:00:00 to 1st of next month 00:00:00)
   - Android: `getExternalFilesDir(null)/MyTimeTagging/`
   - JVM: `~/MyTimeTagging/`
   - iOS: `Documents/MyTimeTagging/`
@@ -127,7 +127,7 @@ tools/
 - `currentTimeMillis(): Long`
 - `startOfTodayMillis(): Long`
 - `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000
-- `endOfMonthMillis(): Long` — last day of current month at 23:59:59.999
+- `endOfMonthMillis(): Long` — start of the next month at 00:00:00.000
 - `formatTimestamp(millis: Long): String` — localized Medium Date + Short Time
 - `formatDate(millis: Long): String` — localized Medium Date
 - `formatDateYYYYMMDD(millis: Long): String` — fixed format `yyyyMMdd`

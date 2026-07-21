@@ -344,7 +344,7 @@ class TimeTaggingViewModelTest {
         val entries = viewModel.entries.value.sortedBy { it.timestamp }
         // Should have 4 entries now:
         // 1. Mon 22:00 IN
-        // 2. Mon 23:59:59 OUT (Generated)
+        // 2. Tue 00:00:00 OUT (Generated)
         // 3. Tue 00:00:00 IN (Generated)
         // 4. Tue 02:00 OUT
         assertEquals(4, entries.size)
@@ -353,14 +353,11 @@ class TimeTaggingViewModelTest {
         assertEquals(monday, entries[0].timestamp)
 
         assertEquals(Action.CLOCK_OUT, entries[1].button_id)
-        assertEquals("20260706", formatDateYYYYMMDD(entries[1].timestamp))
-        assertEquals(23, getHourOfDay(entries[1].timestamp))
-        assertEquals(59, getMinuteOfHour(entries[1].timestamp))
+        val midnight = parseDateToMillis("2026-07-07")!!
+        assertEquals(midnight, entries[1].timestamp)
 
         assertEquals(Action.CLOCK_IN, entries[2].button_id)
-        assertEquals("20260707", formatDateYYYYMMDD(entries[2].timestamp))
-        assertEquals(0, getHourOfDay(entries[2].timestamp))
-        assertEquals(0, getMinuteOfHour(entries[2].timestamp))
+        assertEquals(midnight, entries[2].timestamp)
 
         assertEquals(Action.CLOCK_OUT, entries[3].button_id)
         assertEquals(tuesday, entries[3].timestamp)
@@ -370,6 +367,50 @@ class TimeTaggingViewModelTest {
         assertEquals(2, sessions.size)
         // Both sessions should have duration
         assertTrue(sessions.all { it.durationMillis > 0 })
+    }
+
+    @Test
+    fun crossDayClockingSplitsAtMidnightExactly24h() {
+        val clockIn = parseDateToMillis("2026-07-06")!! + 22 * 3600 * 1000L  // Mon 22:00
+        val clockOut = parseDateToMillis("2026-07-07")!! + 2 * 3600 * 1000L  // Tue 02:00
+
+        viewModel.insertEntry(Action.CLOCK_IN, clockIn)
+        Thread.sleep(200)
+        viewModel.insertEntry(Action.CLOCK_OUT, clockOut)
+        Thread.sleep(500)
+
+        val entries = viewModel.entries.value.sortedBy { it.timestamp }
+        // Should split at midnight:
+        // 1. Mon 22:00 IN
+        // 2. Tue 00:00 OUT (Exactly midnight)
+        // 3. Tue 00:00 IN (Exactly midnight)
+        // 4. Tue 02:00 OUT
+
+        assertEquals(4, entries.size)
+        assertEquals(Action.CLOCK_OUT, entries[1].button_id)
+        val midnight = parseDateToMillis("2026-07-07")!!
+        assertEquals(midnight, entries[1].timestamp)
+        assertEquals(Action.CLOCK_IN, entries[2].button_id)
+        assertEquals(midnight, entries[2].timestamp)
+
+        val sessions = viewModel.sessions.value
+        assertEquals(2, sessions.size)
+        // First session: 22:00 to 24:00 (2h)
+        assertEquals(2 * 3600 * 1000L, sessions.find { it.clockIn?.timestamp == clockIn }?.durationMillis)
+    }
+
+    @Test
+    fun sessionEndingAtMidnightPairsWithStartDay() {
+        val start = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L // 09:00
+        val end = parseDateToMillis("2026-07-07")!! // 00:00 next day (Midnight)
+
+        db.insertEntryBlocking(Action.CLOCK_IN, start)
+        db.insertEntryBlocking(Action.CLOCK_OUT, end)
+        Thread.sleep(200)
+
+        val sessions = viewModel.sessions.value
+        assertEquals(1, sessions.size, "Should pair because end is exactly midnight of next day")
+        assertEquals(15 * 3600 * 1000L, sessions[0].durationMillis)
     }
 
     @Test
@@ -520,7 +561,7 @@ class TimeTaggingViewModelTest {
 
         // Delete only first day (Jul 1)
         val start = parseDateToMillis("2026-07-01")!!
-        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+        val end = start + 24 * 3600 * 1000L
 
         runBlocking { db.deleteEntriesInRange(start, end) }
 
@@ -538,7 +579,7 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.ONCL, base + 1000L)
 
         val start = parseDateToMillis("2026-07-01")!!
-        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+        val end = start + 24 * 3600 * 1000L
 
         val deleted = runBlocking { db.deleteEntriesInRange(start, end) }
         assertEquals(3L, deleted)
@@ -551,7 +592,7 @@ class TimeTaggingViewModelTest {
 
         // Delete a range with no entries
         val start = parseDateToMillis("2026-08-01")!!
-        val end = combineDateAndTime(parseDateToMillis("2026-08-31")!!, 23, 59) + 59999
+        val end = start + 31 * 24 * 3600 * 1000L
 
         val deleted = runBlocking { db.deleteEntriesInRange(start, end) }
         assertEquals(0L, deleted)
@@ -568,7 +609,7 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_IN, base + 24 * 3600 * 1000L) // Jul 2
 
         val start = parseDateToMillis("2026-07-01")!!
-        val end = combineDateAndTime(parseDateToMillis("2026-07-01")!!, 23, 59) + 59999
+        val end = start + 24 * 3600 * 1000L
 
         val count = runBlocking { db.countEntriesInRange(start, end) }
         assertEquals(2L, count)
@@ -588,7 +629,7 @@ class TimeTaggingViewModelTest {
         assertEquals(2, viewModel.entries.value.size)
 
         val start = parseDateToMillis("$testYear-07-01")!!
-        val end = combineDateAndTime(parseDateToMillis("$testYear-07-01")!!, 23, 59) + 59999
+        val end = start + 24 * 3600 * 1000L
         runBlocking { db.deleteEntriesInRange(start, end) }
         
         Thread.sleep(1000)

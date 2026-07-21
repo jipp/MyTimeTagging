@@ -105,7 +105,7 @@ class TimeTaggingViewModel(
                 } else 0L
                 
                 val end = if (year != null) {
-                    (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
+                    (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
                 } else Long.MAX_VALUE
 
                 databaseHelper.observeEntriesInRange(start, end)
@@ -185,24 +185,22 @@ class TimeTaggingViewModel(
             if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
                 var currentSplitTs: Long = lastCheckTs
                 if (timestamp > currentSplitTs) {
-                    while (!isSameDay(currentSplitTs, timestamp)) {
-                        val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
-                        val startOfNextDay = endOfDay + 1000
-                        databaseHelper.insertEntry(Action.CLOCK_OUT, endOfDay)
-                        databaseHelper.insertEntry(Action.CLOCK_IN, startOfNextDay)
-                        currentSplitTs = startOfNextDay
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        databaseHelper.insertEntry(Action.CLOCK_OUT, nextMidnight)
+                        databaseHelper.insertEntry(Action.CLOCK_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
                     }
                 }
             }
             if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
                 var currentSplitTs: Long = lastTravelTs
                 if (timestamp > currentSplitTs) {
-                    while (!isSameDay(currentSplitTs, timestamp)) {
-                        val endOfDay = (combineDateAndTime(currentSplitTs, 23, 59) + 59000) / 1000 * 1000
-                        val startOfNextDay = endOfDay + 1000
-                        databaseHelper.insertEntry(Action.TRAV_OUT, endOfDay)
-                        databaseHelper.insertEntry(Action.TRAV_IN, startOfNextDay)
-                        currentSplitTs = startOfNextDay
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        databaseHelper.insertEntry(Action.TRAV_OUT, nextMidnight)
+                        databaseHelper.insertEntry(Action.TRAV_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
                     }
                 }
             }
@@ -269,7 +267,7 @@ class TimeTaggingViewModel(
                     lastClockIn = entry
                 }
                 Action.CLOCK_OUT -> {
-                    if (lastClockIn != null && isSameDay(lastClockIn.timestamp, entry.timestamp)) {
+                    if (lastClockIn != null && isSameDayForSession(lastClockIn.timestamp, entry.timestamp)) {
                         sessionList.add(TimeSession(clockIn = lastClockIn, clockOut = entry))
                     } else {
                         if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
@@ -282,7 +280,7 @@ class TimeTaggingViewModel(
                     lastTravIn = entry
                 }
                 Action.TRAV_OUT -> {
-                    if (lastTravIn != null && isSameDay(lastTravIn.timestamp, entry.timestamp)) {
+                    if (lastTravIn != null && isSameDayForSession(lastTravIn.timestamp, entry.timestamp)) {
                         sessionList.add(TimeSession(clockIn = lastTravIn, clockOut = entry))
                     } else {
                         if (lastTravIn != null) sessionList.add(TimeSession(clockIn = lastTravIn))
@@ -331,7 +329,7 @@ class TimeTaggingViewModel(
             } else 0L
 
             val end = if (year != null) {
-                (parseDateToMillis("$year-12-31")?.let { combineDateAndTime(it, 23, 59) + 59999 }) ?: Long.MAX_VALUE
+                (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
             } else Long.MAX_VALUE
             
             val entriesInRange = databaseHelper.getEntriesInRange(start, end)
@@ -388,6 +386,14 @@ class TimeTaggingViewModel(
         val day1Start = dayStartMillis(millis1)
         val day2Start = dayStartMillis(millis2)
         return day1Start == day2Start
+    }
+
+    private fun isSameDayForSession(start: Long, end: Long): Boolean {
+        if (isSameDay(start, end)) return true
+        // If end is exactly midnight of the next day, it belongs to the previous day's session
+        val startDayStart = dayStartMillis(start)
+        if (end == startDayStart + 24 * 3600 * 1000L) return true
+        return false
     }
 
     private fun dayStartMillis(millis: Long): Long {

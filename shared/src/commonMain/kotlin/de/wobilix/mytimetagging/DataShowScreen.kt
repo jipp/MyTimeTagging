@@ -194,7 +194,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            text = if (session.clockOut != null) formatTime(session.clockOut.timestamp) else "-",
+                            text = if (session.clockOut != null) formatTimeWith24h(session.clockOut.timestamp, isEndOfSession = true) else "-",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

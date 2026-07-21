@@ -175,27 +175,21 @@ class UtilsTest {
     }
 
     @Test
-    fun endOfMonthMillisIsLastDay() {
+    fun endOfMonthMillisIsStartOfNextMonth() {
         val endOfMonth = endOfMonthMillis()
         val cal = java.util.Calendar.getInstance()
         cal.timeInMillis = endOfMonth
         
-        val startCal = java.util.Calendar.getInstance()
-        startCal.timeInMillis = startOfMonthMillis()
-        
-        assertEquals(startCal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.YEAR))
-        assertEquals(startCal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.MONTH))
-        
-        val day = cal.get(java.util.Calendar.DAY_OF_MONTH)
-        assertTrue(day >= 28, "Expected last day of month (>= 28), got $day")
+        // Should be the 1st day of a month
+        assertEquals(1, cal.get(java.util.Calendar.DAY_OF_MONTH), "Expected 1st day of next month")
     }
 
     @Test
-    fun endOfMonthMillisIsEndOfDay() {
+    fun endOfMonthMillisIsMidnight() {
         val endOfMonth = endOfMonthMillis()
-        // Should be at 23:59:xx
-        assertEquals(23, getHourOfDay(endOfMonth))
-        assertEquals(59, getMinuteOfHour(endOfMonth))
+        // Should be at 00:00:00
+        assertEquals(0, getHourOfDay(endOfMonth))
+        assertEquals(0, getMinuteOfHour(endOfMonth))
     }
 
     @Test

@@ -78,6 +78,19 @@ actual fun formatTime(millis: Long): String {
     return timeOnlyFormatter.stringFromDate(date)
 }
 
+actual fun formatTimeWith24h(millis: Long, isEndOfSession: Boolean): String {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar.currentCalendar
+    val hour = calendar.component(NSCalendarUnitHour, fromDate = date)
+    val minute = calendar.component(NSCalendarUnitMinute, fromDate = date)
+
+    return if (isEndOfSession && hour == 0L && minute == 0L && millis > 0) {
+        "24:00"
+    } else {
+        formatTime(millis)
+    }
+}
+
 actual fun formatDate(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     return dateOnlyFormatter.stringFromDate(date)
@@ -375,12 +388,12 @@ actual fun endOfMonthMillis(): Long {
     val components = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = now)
     val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = now).useContents { length.toInt() }
     components.setDay(daysInMonth.toLong())
-    components.setHour(23L)
-    components.setMinute(59L)
-    components.setSecond(59L)
-    components.setNanosecond(999000000L)
-    val endOfMonth = calendar.dateFromComponents(components) ?: return currentTimeMillis()
-    return (endOfMonth.timeIntervalSince1970 * 1000).toLong()
+    components.setHour(0L)
+    components.setMinute(0L)
+    components.setSecond(0L)
+    components.setNanosecond(0L)
+    val startOfLastDay = calendar.dateFromComponents(components) ?: return currentTimeMillis()
+    return (startOfLastDay.timeIntervalSince1970 * 1000).toLong() + 24 * 3600 * 1000L
 }
 
 actual fun getWeekOfYear(millis: Long): Int {
