@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -81,31 +82,71 @@ fun App(deps: AppDependencies) {
             navigationSuiteItems = {
                 item(
                     icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
-                    label = { Text(stringResource(Res.string.nav_data_input)) },
+                    label = { 
+                        Text(
+                            stringResource(Res.string.nav_data_input),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        ) 
+                    },
                     selected = currentScreen == Screen.DataInput,
                     onClick = { appViewModel.navigateTo(Screen.DataInput) }
                 )
                 item(
                     icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
-                    label = { Text(stringResource(Res.string.nav_show_data)) },
+                    label = { 
+                        Text(
+                            stringResource(Res.string.nav_show_data),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        ) 
+                    },
                     selected = currentScreen == Screen.ShowData,
                     onClick = { appViewModel.navigateTo(Screen.ShowData) }
                 )
                 item(
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    label = { Text(stringResource(Res.string.nav_edit_data)) },
+                    label = { 
+                        Text(
+                            stringResource(Res.string.nav_edit_data),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        ) 
+                    },
                     selected = currentScreen == Screen.EditData,
                     onClick = { appViewModel.navigateTo(Screen.EditData) }
                 )
                 item(
                     icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
-                    label = { Text(stringResource(Res.string.nav_statistics)) },
+                    label = { 
+                        Text(
+                            stringResource(Res.string.nav_statistics),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                            ) 
+                    },
                     selected = currentScreen == Screen.Statistics,
                     onClick = { appViewModel.navigateTo(Screen.Statistics) }
                 )
                 item(
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text(stringResource(Res.string.nav_settings)) },
+                    label = { 
+                        Text(
+                            stringResource(Res.string.nav_settings),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        ) 
+                    },
                     selected = false,
                     onClick = { appViewModel.setShowSettingsDialog(true) }
                 )
