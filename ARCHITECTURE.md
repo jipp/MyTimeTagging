@@ -63,6 +63,9 @@ tools/
   - Action tracking: `lastCheckAction` and `lastTravelAction` StateFlows drive button enablement in DataInput.
   - Session pairing: Clock-in/clock-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
   - Background Sync: UI foreground observation (ON_RESUME) to stay in sync with external processes.
+- **Adaptive UI Architecture**: Uses `LocalPlatform` (CompositionLocal) to detect the runtime platform (`Android`, `IOS`, or `Desktop`) and adapt styling.
+  - iOS Design: HIG-compliant with 12dp corner radii and surface-colored top bars.
+  - Android Design: Material 3 standard with large corner radii and primary-colored app bars.
 - `AppDependencies` — simple DI container, created per platform entry point
 - Screens receive ViewModel, collect StateFlows, call ViewModel methods for actions
 - `Action` object — constants for button IDs, used everywhere instead of magic strings
@@ -124,6 +127,7 @@ tools/
   - iOS: `Documents/MyTimeTagging/`
 
 ### Platform expect/actual
+- `getPlatformType(): PlatformType` — returns `Android`, `IOS`, or `Desktop`
 - `currentTimeMillis(): Long`
 - `startOfTodayMillis(): Long`
 - `startOfMonthMillis(): Long` — 1st of current month at 00:00:00.000

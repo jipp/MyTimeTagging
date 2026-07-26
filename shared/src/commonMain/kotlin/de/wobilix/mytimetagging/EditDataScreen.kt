@@ -164,7 +164,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                 title = { Text(stringResource(Res.string.delete_confirm_title)) },
                 text = {
                     Text(stringResource(Res.string.delete_confirm_message,
-                        getActionLabel(entryToDelete.button_id),
+                        getActionLabel(entryToDelete.button_id, detailed = true),
                         formatTimestamp(entryToDelete.timestamp)
                     ))
                 },
@@ -286,7 +286,7 @@ private fun EntryDialog(
                     onExpandedChange = { actionMenuExpanded = it }
                 ) {
                     OutlinedTextField(
-                        value = getActionLabel(editAction),
+                        value = getActionLabel(editAction, detailed = true),
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(Res.string.label_action)) },
@@ -298,7 +298,7 @@ private fun EntryDialog(
                     ) {
                         Action.all.forEach { action ->
                             DropdownMenuItem(
-                                text = { Text(getActionLabel(action)) },
+                                text = { Text(getActionLabel(action, detailed = true)) },
                                 onClick = { editAction = action; actionMenuExpanded = false }
                             )
                         }

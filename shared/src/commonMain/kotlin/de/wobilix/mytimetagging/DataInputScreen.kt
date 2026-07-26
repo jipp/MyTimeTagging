@@ -23,8 +23,7 @@ import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun Modifier.bouncyClick(): Modifier {
-    val interactionSource = remember { MutableInteractionSource() }
+fun Modifier.bouncyClick(interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }): Modifier {
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.95f else 1f,
@@ -40,6 +39,7 @@ fun Modifier.bouncyClick(): Modifier {
 
 @Composable
 fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
+    val platform = LocalPlatform.current
     val haptic = rememberHapticEngine()
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
     val lastTravelAction by viewModel.lastTravelAction.collectAsState()
@@ -47,16 +47,23 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
     val illUsedToday by viewModel.illUsedToday.collectAsState()
     val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
 
+    val checkInInteractionSource = remember { MutableInteractionSource() }
+    val checkOutInteractionSource = remember { MutableInteractionSource() }
     val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CLOCK_OUT
     val checkOutEnabled = lastCheckAction == Action.CLOCK_IN
 
+    val travInInteractionSource = remember { MutableInteractionSource() }
+    val travOutInteractionSource = remember { MutableInteractionSource() }
     val travInEnabled = lastTravelAction == null || lastTravelAction == Action.TRAV_OUT
     val travOutEnabled = lastTravelAction == Action.TRAV_IN
 
+    val screenPadding = if (platform == PlatformType.IOS) 20.dp else 16.dp
+    val cardSpacing = if (platform == PlatformType.IOS) 12.dp else 16.dp
+
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(screenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(cardSpacing),
     ) {
         // Main Work Session Card
         GlassSurface(
@@ -82,7 +89,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                         viewModel.insertEntry(Action.CLOCK_IN)
                     },
                     enabled = checkInEnabled,
-                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(),
+                    interactionSource = checkInInteractionSource,
+                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(checkInInteractionSource),
                     shape = MaterialTheme.shapes.large,
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
@@ -97,7 +105,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                         viewModel.insertEntry(Action.CLOCK_OUT)
                     },
                     enabled = checkOutEnabled,
-                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(),
+                    interactionSource = checkOutInteractionSource,
+                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(checkOutInteractionSource),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -139,7 +148,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                             viewModel.insertEntry(Action.TRAV_IN)
                         },
                         enabled = travInEnabled,
-                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(),
+                        interactionSource = travInInteractionSource,
+                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(travInInteractionSource),
                         shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -153,7 +163,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                             viewModel.insertEntry(Action.TRAV_OUT)
                         },
                         enabled = travOutEnabled,
-                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(),
+                        interactionSource = travOutInteractionSource,
+                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(travOutInteractionSource),
                         shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -228,18 +239,28 @@ private fun SpecialActionButton(
     iconColor: Color = contentColor
 ) {
     val haptic = rememberHapticEngine()
+    val interactionSource = remember { MutableInteractionSource() }
+
     GlassSurface(
-        modifier = modifier.height(80.dp).bouncyClick().clickable(enabled = enabled, onClick = {
-            haptic.confirm()
-            onClick()
-        }),
+        modifier = modifier.height(80.dp),
         shape = MaterialTheme.shapes.large,
         darkTheme = darkTheme
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .bouncyClick(interactionSource)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    indication = null, // Indication handled by GlassSurface or bouncyClick scale
+                    onClick = {
+                        haptic.confirm()
+                        onClick()
+                    }
+                )
         ) {
             Icon(
                 icon,

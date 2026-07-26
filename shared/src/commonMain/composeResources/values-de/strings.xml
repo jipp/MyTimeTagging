@@ -16,6 +16,7 @@
     <string name="action_vacation">Urlaub</string>
     <string name="action_trav_in">Reise Start</string>
     <string name="action_trav_out">Reise Ende</string>
+    <string name="label_travel">Reise</string>
     <string name="label_action">Aktion</string>
     <string name="label_clock_in">Kommen</string>
     <string name="label_clock_out">Gehen</string>

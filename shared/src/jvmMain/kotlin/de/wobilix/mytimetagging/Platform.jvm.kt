@@ -9,6 +9,8 @@ import java.util.Date
 import java.util.Locale
 import javax.swing.SwingUtilities
 
+actual fun getPlatformType(): PlatformType = PlatformType.Desktop
+
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
 actual fun startOfTodayMillis(): Long {

@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
 
 // Professional "Modern Enterprise" Palette
 internal val LightColors = lightColorScheme(
@@ -60,7 +61,7 @@ internal val DarkColors = darkColorScheme(
     outline = Color(0x4DEBEBF5) // Separator Dark
 )
 
-private val AppShapes = Shapes(
+internal val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
@@ -72,15 +73,22 @@ private val AppShapes = Shapes(
 expect fun provideColorScheme(darkTheme: Boolean): ColorScheme
 
 @Composable
+expect fun provideShapes(): Shapes
+
+@Composable
 fun MyTimeTaggingTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val platform = getPlatformType()
     val colorScheme = provideColorScheme(darkTheme)
+    val shapes = provideShapes()
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        shapes = AppShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalPlatform provides platform) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            shapes = shapes,
+            content = content
+        )
+    }
 }

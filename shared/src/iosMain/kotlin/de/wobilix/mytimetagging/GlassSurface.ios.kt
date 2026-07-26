@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.interop.UIKitView
+import androidx.compose.ui.viewinterop.UIKitView
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIBlurEffect
@@ -47,7 +48,11 @@ actual fun GlassSurface(
                     // Subtle magnification for optical lensing
                     scaleX = 1.01f
                     scaleY = 1.01f
-                }
+                },
+            properties = UIKitInteropProperties(
+                interactionMode = null,
+                isNativeAccessibilityEnabled = false
+            )
         )
 
         Box(

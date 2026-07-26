@@ -18,6 +18,8 @@ import androidx.core.net.toUri
 
 var appContext: Context? = null
 
+actual fun getPlatformType(): PlatformType = PlatformType.Android
+
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
 actual fun startOfTodayMillis(): Long {

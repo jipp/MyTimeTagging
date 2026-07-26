@@ -7,3 +7,8 @@ import androidx.compose.runtime.Composable
 actual fun provideColorScheme(darkTheme: Boolean): ColorScheme {
     return if (darkTheme) DarkColors else LightColors
 }
+
+@Composable
+actual fun provideShapes(): Shapes {
+    return AppShapes
+}

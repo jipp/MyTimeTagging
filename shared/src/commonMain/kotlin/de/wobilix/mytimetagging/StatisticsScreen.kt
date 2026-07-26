@@ -28,6 +28,7 @@ data class MonthStats(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel, darkTheme: Boolean) {
+    val platform = LocalPlatform.current
     val entries by viewModel.entries.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
@@ -46,7 +47,9 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
         sessions.filter { it.clockIn?.button_id == Action.TRAV_IN }.sumOf { it.effectiveDurationMillis(deductLunch) }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+    val screenPadding = if (platform == PlatformType.IOS) 16.dp else 8.dp
+
+    Column(modifier = Modifier.fillMaxSize().padding(screenPadding)) {
         // Overall summary card
         GlassSurface(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),

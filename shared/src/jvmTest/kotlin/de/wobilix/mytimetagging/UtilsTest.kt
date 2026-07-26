@@ -58,6 +58,11 @@ class UtilsTest {
     }
 
     @Test
+    fun getPlatformTypeReturnsDesktop() {
+        assertEquals(PlatformType.Desktop, getPlatformType())
+    }
+
+    @Test
     fun actionConstants() {
         assertEquals("clock-in", Action.CLOCK_IN)
         assertEquals("clock-out", Action.CLOCK_OUT)

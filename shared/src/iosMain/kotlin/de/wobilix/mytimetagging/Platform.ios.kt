@@ -7,6 +7,8 @@ import platform.darwin.NSObject
 import kotlinx.cinterop.*
 import kotlinx.coroutines.CompletableDeferred
 
+actual fun getPlatformType(): PlatformType = PlatformType.IOS
+
 actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 
 // Cached NSDateFormatter instances — NSDateFormatter is expensive to create (~50-100μs each)

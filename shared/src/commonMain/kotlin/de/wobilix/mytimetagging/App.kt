@@ -12,7 +12,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,11 +69,24 @@ fun App(deps: AppDependencies) {
         ThemeMode.System -> isSystemInDarkTheme()
     }
 
+    val platform = remember { getPlatformType() }
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val isExpanded = adaptiveInfo.windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.EXPANDED
+    val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
     LaunchedEffect(isExpanded) {
         appViewModel.setExpanded(isExpanded)
+    }
+
+    val appBarContainerColor = if (platform == PlatformType.IOS) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
+    val appBarContentColor = if (platform == PlatformType.IOS) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onPrimary
     }
 
     MyTimeTaggingTheme(darkTheme = darkTheme) {
@@ -211,11 +224,11 @@ fun App(deps: AppDependencies) {
                                 YearSelector(viewModel)
                             }
                         },
-                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                            actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = appBarContainerColor,
+                            titleContentColor = appBarContentColor,
+                            navigationIconContentColor = appBarContentColor,
+                            actionIconContentColor = appBarContentColor
                         )
                     )
                 },
@@ -327,15 +340,15 @@ fun InfoDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-fun getActionLabel(actionId: String): String {
+fun getActionLabel(actionId: String, detailed: Boolean = false): String {
     return when (actionId) {
         Action.CLOCK_IN -> stringResource(Res.string.action_clock_in)
         Action.CLOCK_OUT -> stringResource(Res.string.action_clock_out)
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
         Action.VAC -> stringResource(Res.string.action_vacation)
-        Action.TRAV_IN -> stringResource(Res.string.action_trav_in)
-        Action.TRAV_OUT -> stringResource(Res.string.action_trav_out)
+        Action.TRAV_IN -> if (detailed) stringResource(Res.string.action_trav_in) else stringResource(Res.string.label_travel)
+        Action.TRAV_OUT -> if (detailed) stringResource(Res.string.action_trav_out) else stringResource(Res.string.label_travel)
         else -> actionId
     }
 }
