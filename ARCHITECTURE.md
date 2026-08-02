@@ -22,7 +22,7 @@ shared/src/
 │   ├── DatabaseHelper.kt         # SQLDelight wrapper (async suspend + blocking + importJson)
 │   ├── Settings.kt               # expect class for persistent key-value storage
 │   ├── Platform.kt               # expect declarations (time, formatting, file picker, isWeekday, week, month)
-│   └── DriverFactory.kt          # expect SqlDriver factory
+  └── DriverFactory.kt          # expect SqlDriver factory
 ├── commonMain/sqldelight/.../db/
 │   └── TimeEntry.sq              # Schema + queries (CHECK constraint on button_id)
 ├── commonMain/composeResources/
@@ -64,6 +64,7 @@ tools/
   - Session pairing: Clock-in/clock-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
   - Background Sync: UI foreground observation (ON_RESUME) to stay in sync with external processes.
 - **Adaptive UI Architecture**: Uses `LocalPlatform` (CompositionLocal) to detect the runtime platform (`Android`, `IOS`, or `Desktop`) and adapt styling.
+  - Supporting Pane: Implements a secondary pane for large screens (tablets/desktops) in `App.kt` that displays a live Stats Overview (Total Hours, ONCL/ILL/VAC tallies).
   - iOS Design: HIG-compliant with 12dp corner radii and surface-colored top bars.
   - Android Design: Material 3 standard with large corner radii and primary-colored app bars.
 - `AppDependencies` — simple DI container, created per platform entry point

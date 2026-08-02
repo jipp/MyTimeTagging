@@ -18,11 +18,6 @@ private val timestampFormatter = NSDateFormatter().apply {
     locale = NSLocale.currentLocale
 }
 
-private val isoFormatter = NSDateFormatter().apply {
-    dateFormat = "yyyy-MM-dd HH:mm:ss"
-    locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
-}
-
 private val exportFormatter = NSDateFormatter().apply {
     dateFormat = "dd.MM.yyyy, HH:mm"
     locale = NSLocale.localeWithLocaleIdentifier("en_US_POSIX")
@@ -63,11 +58,6 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     return timestampFormatter.stringFromDate(date)
-}
-
-actual fun formatTimestampISO(millis: Long): String {
-    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
-    return isoFormatter.stringFromDate(date)
 }
 
 actual fun formatTimestampExport(millis: Long): String {

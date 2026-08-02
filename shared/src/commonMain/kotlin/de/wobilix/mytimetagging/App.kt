@@ -1,6 +1,5 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -52,6 +51,11 @@ fun App(deps: AppDependencies) {
     val showBulkDeleteDialog by appViewModel.showBulkDeleteDialog.collectAsState()
     val snackbarMessage by appViewModel.snackbarMessage.collectAsState()
     val shouldShowSupportingPane by appViewModel.shouldShowSupportingPane.collectAsState()
+
+    val entries by viewModel.entries.collectAsState()
+    val sessions by viewModel.sessions.collectAsState()
+    val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
+    val durationFormat by settingsViewModel.durationFormat.collectAsState()
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -105,7 +109,7 @@ fun App(deps: AppDependencies) {
                         ) 
                     },
                     selected = currentScreen == Screen.DataInput,
-                    onClick = { appViewModel.navigateTo(Screen.DataInput) }
+                    onClick = { appViewModel.navigateTo(Screen.DataInput) },
                 )
                 item(
                     icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
@@ -119,7 +123,7 @@ fun App(deps: AppDependencies) {
                         ) 
                     },
                     selected = currentScreen == Screen.ShowData,
-                    onClick = { appViewModel.navigateTo(Screen.ShowData) }
+                    onClick = { appViewModel.navigateTo(Screen.ShowData) },
                 )
                 item(
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -133,7 +137,7 @@ fun App(deps: AppDependencies) {
                         ) 
                     },
                     selected = currentScreen == Screen.EditData,
-                    onClick = { appViewModel.navigateTo(Screen.EditData) }
+                    onClick = { appViewModel.navigateTo(Screen.EditData) },
                 )
                 item(
                     icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
@@ -147,7 +151,7 @@ fun App(deps: AppDependencies) {
                             ) 
                     },
                     selected = currentScreen == Screen.Statistics,
-                    onClick = { appViewModel.navigateTo(Screen.Statistics) }
+                    onClick = { appViewModel.navigateTo(Screen.Statistics) },
                 )
                 item(
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
@@ -161,7 +165,7 @@ fun App(deps: AppDependencies) {
                         ) 
                     },
                     selected = false,
-                    onClick = { appViewModel.setShowSettingsDialog(true) }
+                    onClick = { appViewModel.setShowSettingsDialog(show = true) },
                 )
             }
         ) {
@@ -177,7 +181,7 @@ fun App(deps: AppDependencies) {
                             )
                         },
                         navigationIcon = {
-                            IconButton(onClick = { appViewModel.setShowInfoDialog(true) }) {
+                            IconButton(onClick = { appViewModel.setShowInfoDialog(show = true) }) {
                                 Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
                             }
                         },
@@ -198,15 +202,16 @@ fun App(deps: AppDependencies) {
                                     }) {
                                         Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
-                                    IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(true) }) {
+                                    IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(show = true) }) {
                                         Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
                                     }
                                 }
                             }
                             if (currentScreen == Screen.ShowData) {
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        val entries = viewModel.getEntriesForExport()
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val entries = viewModel.getEntriesForExport()
                                         val format = settingsViewModel.exportFormat.value
                                         val content = buildExport(entries, format)
                                         val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
@@ -225,7 +230,7 @@ fun App(deps: AppDependencies) {
                                     Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
                                 }
                             }
-                            if (currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics) {
+                            if ((currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics)) {
                                 YearSelector(viewModel)
                             }
                         },
@@ -254,26 +259,48 @@ fun App(deps: AppDependencies) {
                     if (shouldShowSupportingPane) {
                         VerticalDivider()
                         Box(modifier = Modifier.width(350.dp).fillMaxHeight().padding(16.dp)) {
-                            // Secondary Pane content (e.g. quick stats or info)
+                            // Secondary Pane content: Quick Stats Overview
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Text(
                                     stringResource(Res.string.stats_overview),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                GlassSurface(modifier = Modifier.fillMaxWidth().height(200.dp), darkTheme = darkTheme) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                        Text("Quick Stats Placeholder", style = MaterialTheme.typography.bodyMedium)
+                                GlassSurface(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    darkTheme = darkTheme
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        val totalMillis = sessions.sumOf { it.effectiveDurationMillis(deductLunch) }
+                                        val oncl = entries.count { it.button_id == Action.ONCL }
+                                        val ill = entries.count { it.button_id == Action.ILL }
+                                        val vac = entries.count { it.button_id == Action.VAC }
+                                        
+                                        StatRow(stringResource(Res.string.stats_total_hours), formatDuration(totalMillis, durationFormat))
+                                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                        StatRow(getActionLabel(Action.ONCL), oncl.toString())
+                                        StatRow(getActionLabel(Action.ILL), ill.toString())
+                                        StatRow(getActionLabel(Action.VAC), vac.toString())
                                     }
                                 }
+                                
                                 Text(
-                                    "Recent Activity",
+                                    stringResource(Res.string.nav_statistics),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                GlassSurface(modifier = Modifier.fillMaxWidth().weight(1f), darkTheme = darkTheme) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                        Text("Activity Graph Placeholder", style = MaterialTheme.typography.bodyMedium)
+                                GlassSurface(
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    shape = MaterialTheme.shapes.medium,
+                                    darkTheme = darkTheme
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                                        Text(
+                                            stringResource(Res.string.stats_no_data).takeIf { entries.isEmpty() } ?: "Detailed view available in Statistics tab",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
                                     }
                                 }
                             }
@@ -282,17 +309,16 @@ fun App(deps: AppDependencies) {
                 }
 
                 if (showSettingsDialog) {
-                    SettingsDialog(
-                        settingsViewModel = settingsViewModel,
-                        onDismiss = { appViewModel.setShowSettingsDialog(false) }
-                    )
+                    SettingsDialog(settingsViewModel = settingsViewModel) {
+                        appViewModel.setShowSettingsDialog(show = false)
+                    }
                 }
 
                 if (showInfoDialog) {
                     InfoDialog(
-                        onDismiss = { appViewModel.setShowInfoDialog(false) },
+                        onDismiss = { appViewModel.setShowInfoDialog(show = false) },
                         onFeedback = {
-                            appViewModel.setShowInfoDialog(false)
+                            appViewModel.setShowInfoDialog(show = false)
                             feedbackViewModel.open()
                         }
                     )
@@ -360,6 +386,18 @@ fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.button_ok)) }
         }
     )
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable

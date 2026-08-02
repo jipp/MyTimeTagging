@@ -62,7 +62,7 @@ class TimeTaggingViewModel(
     private val _vacationCount = MutableStateFlow(0)
     val vacationCount: StateFlow<Int> = _vacationCount.asStateFlow()
 
-    private val _showAddDialogRequested = MutableStateFlow(false)
+    private val _showAddDialogRequested = MutableStateFlow(value = false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
 
     fun requestAddDialog() {
@@ -74,12 +74,12 @@ class TimeTaggingViewModel(
     }
 
     private val _showExpandedWeeks = MutableStateFlow(
-        parseExpandedWeeks(settings.getString("show_expanded_weeks", ""))
+        parseExpandedWeeks(settings.getString("show_expanded_weeks", "")),
     )
     val showExpandedWeeks: StateFlow<Map<String, Boolean>> = _showExpandedWeeks.asStateFlow()
 
     private val _editExpandedWeeks = MutableStateFlow(
-        parseExpandedWeeks(settings.getString("edit_expanded_weeks", ""))
+        parseExpandedWeeks(settings.getString("edit_expanded_weeks", "")),
     )
     val editExpandedWeeks: StateFlow<Map<String, Boolean>> = _editExpandedWeeks.asStateFlow()
 
@@ -92,7 +92,7 @@ class TimeTaggingViewModel(
             databaseHelper.observeDistinctYears().collect { years ->
                 val intYears = years.map { it.toInt() }
                 _availableYears.value = intYears
-                if (_selectedYear.value == null && intYears.isNotEmpty()) {
+                if ((_selectedYear.value == null) && intYears.isNotEmpty()) {
                     _selectedYear.value = intYears.first()
                 }
             }
@@ -301,8 +301,12 @@ class TimeTaggingViewModel(
                 }
             }
         }
-        if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
-        if (lastTravIn != null) sessionList.add(TimeSession(clockIn = lastTravIn))
+        if (lastClockIn != null) {
+            sessionList.add(TimeSession(clockIn = lastClockIn))
+        }
+        if (lastTravIn != null) {
+            sessionList.add(TimeSession(clockIn = lastTravIn))
+        }
         _sessions.value = sessionList
 
         // Update counts for the range
@@ -311,8 +315,8 @@ class TimeTaggingViewModel(
         _vacationCount.value = result.count { it.button_id == Action.VAC }
 
         // Group into weeks
-        _weekGroups.value = sessionList.asSequence()
-            .groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+        _weekGroups.value = sessionList.groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+            .asSequence()
             .map { (key, groupSessions) ->
                 WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
             }
@@ -392,8 +396,7 @@ class TimeTaggingViewModel(
         if (isSameDay(start, end)) return true
         // If end is exactly midnight of the next day, it belongs to the previous day's session
         val startDayStart = dayStartMillis(start)
-        if (end == startDayStart + 24 * 3600 * 1000L) return true
-        return false
+        return end == startDayStart + 24 * 3600 * 1000L
     }
 
     private fun dayStartMillis(millis: Long): Long {

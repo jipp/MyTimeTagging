@@ -14,16 +14,16 @@ class AppViewModel : ViewModel() {
     private val _currentScreen = MutableStateFlow(Screen.DataInput)
     val currentScreen: StateFlow<Screen> = _currentScreen.asStateFlow()
 
-    private val _showSettingsDialog = MutableStateFlow(false)
+    private val _showSettingsDialog = MutableStateFlow(value = false)
     val showSettingsDialog: StateFlow<Boolean> = _showSettingsDialog.asStateFlow()
 
-    private val _showInfoDialog = MutableStateFlow(false)
+    private val _showInfoDialog = MutableStateFlow(value = false)
     val showInfoDialog: StateFlow<Boolean> = _showInfoDialog.asStateFlow()
 
-    private val _showBulkDeleteDialog = MutableStateFlow(false)
+    private val _showBulkDeleteDialog = MutableStateFlow(value = false)
     val showBulkDeleteDialog: StateFlow<Boolean> = _showBulkDeleteDialog.asStateFlow()
 
-    private val _isExpanded = MutableStateFlow(false)
+    private val _isExpanded = MutableStateFlow(value = false)
     val isExpanded: StateFlow<Boolean> = _isExpanded.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
@@ -31,9 +31,9 @@ class AppViewModel : ViewModel() {
 
     val shouldShowSupportingPane: StateFlow<Boolean> = combine(
         currentScreen,
-        isExpanded
+        isExpanded,
     ) { screen, expanded ->
-        expanded && (screen == Screen.ShowData || screen == Screen.Statistics)
+        (expanded && (screen == Screen.ShowData || screen == Screen.Statistics))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,

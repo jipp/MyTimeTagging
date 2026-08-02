@@ -25,9 +25,6 @@ actual fun startOfTodayMillis(): Long {
 actual fun formatTimestamp(millis: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
 
-actual fun formatTimestampISO(millis: Long): String =
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(millis))
-
 actual fun formatTimestampExport(millis: Long): String =
     SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.ROOT).format(Date(millis))
 

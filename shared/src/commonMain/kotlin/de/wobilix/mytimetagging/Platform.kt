@@ -14,8 +14,6 @@ expect fun startOfTodayMillis(): Long
 
 expect fun formatTimestamp(millis: Long): String
 
-expect fun formatTimestampISO(millis: Long): String
-
 expect fun formatTimestampExport(millis: Long): String
 
 expect fun formatTime(millis: Long): String
@@ -53,10 +51,6 @@ expect fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long
 expect fun startOfMonthMillis(): Long
 
 expect fun endOfMonthMillis(): Long
-
-fun defaultStartDateMillis(): Long = parseDateToMillis("2026-01-01") ?: 0L
-
-fun defaultEndDateMillis(): Long = parseDateToMillis("2026-12-31")?.let { it + 24 * 3600 * 1000L } ?: 0L
 
 expect fun getWeekOfYear(millis: Long): Int
 
