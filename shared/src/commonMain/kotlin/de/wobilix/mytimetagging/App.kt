@@ -176,6 +176,11 @@ fun App(deps: AppDependencies) {
                                 fontWeight = FontWeight.Bold
                             )
                         },
+                        navigationIcon = {
+                            IconButton(onClick = { appViewModel.setShowInfoDialog(true) }) {
+                                Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
+                            }
+                        },
                         actions = {
                             if (currentScreen == Screen.EditData) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,7 +290,11 @@ fun App(deps: AppDependencies) {
 
                 if (showInfoDialog) {
                     InfoDialog(
-                        onDismiss = { appViewModel.setShowInfoDialog(false) }
+                        onDismiss = { appViewModel.setShowInfoDialog(false) },
+                        onFeedback = {
+                            appViewModel.setShowInfoDialog(false)
+                            feedbackViewModel.open()
+                        }
                     )
                 }
 
@@ -314,7 +323,7 @@ fun App(deps: AppDependencies) {
 }
 
 @Composable
-fun InfoDialog(onDismiss: () -> Unit) {
+fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.info_title)) },
@@ -331,6 +340,20 @@ fun InfoDialog(onDismiss: () -> Unit) {
                     stringResource(Res.string.about_app),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                Spacer(Modifier.height(16.dp))
+                
+                Button(
+                    onClick = onFeedback,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Icon(Icons.Default.Feedback, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.feedback_title))
+                }
             }
         },
         confirmButton = {
