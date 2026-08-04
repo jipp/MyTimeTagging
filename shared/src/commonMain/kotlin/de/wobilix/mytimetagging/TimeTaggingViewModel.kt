@@ -3,11 +3,19 @@ package de.wobilix.mytimetagging
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.wobilix.mytimetagging.db.TimeEntry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -16,51 +24,114 @@ class TimeTaggingViewModel(
     private val settings: Settings,
 ) : ViewModel() {
 
-    private val _entries = MutableStateFlow<List<TimeEntry>>(emptyList())
-    val entries: StateFlow<List<TimeEntry>> = _entries.asStateFlow()
-
-    private val _availableYears = MutableStateFlow<List<Int>>(emptyList())
-    val availableYears: StateFlow<List<Int>> = _availableYears.asStateFlow()
-
     private val _selectedYear = MutableStateFlow<Int?>(getYear(currentTimeMillis()))
     val selectedYear: StateFlow<Int?> = _selectedYear.asStateFlow()
 
-    private val _sessions = MutableStateFlow<List<TimeSession>>(emptyList())
-    val sessions: StateFlow<List<TimeSession>> = _sessions.asStateFlow()
+    private val _availableYears = databaseHelper.observeDistinctYears()
+        .map { years -> years.map { it.toInt() } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val availableYears: StateFlow<List<Int>> = _availableYears
 
-    private val _weekGroups = MutableStateFlow<List<WeekGroup>>(emptyList())
-    val weekGroups: StateFlow<List<WeekGroup>> = _weekGroups.asStateFlow()
+    val entries: StateFlow<List<TimeEntry>> = _selectedYear.flatMapLatest { year ->
+        val start = if (year != null) {
+            parseDateToMillis("$year-01-01") ?: 0L
+        } else 0L
 
-    private val _lastAction = MutableStateFlow<String?>(null)
-    val lastAction: StateFlow<String?> = _lastAction.asStateFlow()
+        val end = if (year != null) {
+            (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
+        } else Long.MAX_VALUE
 
-    private val _lastCheckAction = MutableStateFlow<String?>(null)
-    val lastCheckAction: StateFlow<String?> = _lastCheckAction.asStateFlow()
+        databaseHelper.observeEntriesInRange(start, end)
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val _lastCheckTimestamp = MutableStateFlow<Long?>(null)
+    val sessions: StateFlow<List<TimeSession>> = entries
+        .map { result -> mapEntriesToSessions(result) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val _lastTravelAction = MutableStateFlow<String?>(null)
-    val lastTravelAction: StateFlow<String?> = _lastTravelAction.asStateFlow()
+    val weekGroups: StateFlow<List<WeekGroup>> = sessions
+        .map { sessionList -> mapSessionsToWeekGroups(sessionList) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val _lastTravelTimestamp = MutableStateFlow<Long?>(null)
+    val lastAction: StateFlow<String?> = databaseHelper.observeLastEntry()
+        .map { it?.button_id }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _onclUsedToday = MutableStateFlow(value = false)
-    val onclUsedToday: StateFlow<Boolean> = _onclUsedToday.asStateFlow()
+    private val lastClockEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastClockAction()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _illUsedToday = MutableStateFlow(value = false)
-    val illUsedToday: StateFlow<Boolean> = _illUsedToday.asStateFlow()
+    val lastCheckAction: StateFlow<String?> = lastClockEntry.map { it?.button_id }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _vacationUsedToday = MutableStateFlow(value = false)
-    val vacationUsedToday: StateFlow<Boolean> = _vacationUsedToday.asStateFlow()
+    private val _lastCheckTimestamp = lastClockEntry.map { it?.timestamp }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _onclCount = MutableStateFlow(0)
-    val onclCount: StateFlow<Int> = _onclCount.asStateFlow()
+    private val lastTravelEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastTravelAction()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _illCount = MutableStateFlow(0)
-    val illCount: StateFlow<Int> = _illCount.asStateFlow()
+    val lastTravelAction: StateFlow<String?> = lastTravelEntry.map { it?.button_id }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _vacationCount = MutableStateFlow(0)
-    val vacationCount: StateFlow<Int> = _vacationCount.asStateFlow()
+    private val _lastTravelTimestamp = lastTravelEntry.map { it?.timestamp }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val todayEntries: StateFlow<List<TimeEntry>> = flow {
+        val todayStart = startOfTodayMillis()
+        val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+        emitAll(databaseHelper.observeEntriesForToday(todayStart, todayEnd))
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val onclUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ONCL } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val illUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ILL } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val vacationUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.VAC } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val onclCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.ONCL } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val illCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.ILL } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val vacationCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.VAC } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    private val _deductLunch = MutableStateFlow(settings.getString("deduct_lunch_break", "false").toBoolean())
+    val deductLunch: StateFlow<Boolean> = _deductLunch.asStateFlow()
+
+    fun setDeductLunch(enabled: Boolean) {
+        _deductLunch.value = enabled
+    }
+
+    val monthlyStats: StateFlow<List<MonthStats>> = combine(entries, sessions, deductLunch) { e, s, dl ->
+        computeMonthlyStats(e, s, dl)
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val totalWorkMillis: StateFlow<Long> = sessions.combine(deductLunch) { s, dl ->
+        s.sumOf { it.effectiveDurationMillis(dl) }
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
+    val totalWorkDays: StateFlow<Int> = monthlyStats.map { stats ->
+        stats.sumOf { it.workDays }
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val totalTravelMillis: StateFlow<Long> = sessions.combine(deductLunch) { s, dl ->
+        s.sumOf { if (it.clockIn?.button_id == Action.TRAV_IN) it.effectiveDurationMillis(dl) else 0L }
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 
     private val _showAddDialogRequested = MutableStateFlow(value = false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
@@ -84,173 +155,17 @@ class TimeTaggingViewModel(
     val editExpandedWeeks: StateFlow<Map<String, Boolean>> = _editExpandedWeeks.asStateFlow()
 
     init {
-        observeDatabase()
-    }
-
-    private fun observeDatabase() {
+        // Auto-select first year if none selected
         viewModelScope.launch {
-            databaseHelper.observeDistinctYears().collect { years ->
-                val intYears = years.map { it.toInt() }
-                _availableYears.value = intYears
-                if ((_selectedYear.value == null) && intYears.isNotEmpty()) {
-                    _selectedYear.value = intYears.first()
+            availableYears.collect { years ->
+                if (_selectedYear.value == null && years.isNotEmpty()) {
+                    _selectedYear.value = years.first()
                 }
             }
         }
-
-        viewModelScope.launch {
-            selectedYear.flatMapLatest { year ->
-                val start = if (year != null) {
-                    parseDateToMillis("$year-01-01") ?: 0L
-                } else 0L
-                
-                val end = if (year != null) {
-                    (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
-                } else Long.MAX_VALUE
-
-                databaseHelper.observeEntriesInRange(start, end)
-            }.collect { result ->
-                updateEntriesState(result)
-            }
-        }
-
-        // Observe last clock action (targeted query instead of full table scan)
-        viewModelScope.launch {
-            databaseHelper.observeLastClockAction().collect { entry ->
-                _lastCheckAction.value = entry?.button_id
-                _lastCheckTimestamp.value = entry?.timestamp
-            }
-        }
-
-        // Observe last travel action
-        viewModelScope.launch {
-            databaseHelper.observeLastTravelAction().collect { entry ->
-                _lastTravelAction.value = entry?.button_id
-                _lastTravelTimestamp.value = entry?.timestamp
-            }
-        }
-
-        // Observe today's entries for ONCL/ILL/VAC state and last action
-        viewModelScope.launch {
-            val todayStart = startOfTodayMillis()
-            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-            databaseHelper.observeEntriesForToday(todayStart, todayEnd).collect { todayEntries ->
-                _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
-                _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
-                _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
-            }
-        }
-
-        // Observe last action overall (single-row query, not full table scan)
-        viewModelScope.launch {
-            databaseHelper.observeLastEntry().collect { entry ->
-                _lastAction.value = entry?.button_id
-            }
-        }
     }
 
-    suspend fun importEntries(content: String, fileName: String = ""): Int {
-        // Try to extract year and month from filename for context if needed
-        val fileNameRegex = Regex("""(\d{4})(\d{2})""")
-        val fileNameMatch = fileNameRegex.find(fileName)
-        val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
-        val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
-
-        return databaseHelper.importData(content, fileName, contextYear, contextMonth)
-    }
-
-    fun setSelectedYear(year: Int?) {
-        _selectedYear.value = year
-    }
-
-    fun insertEntry(action: String, timestamp: Long = currentTimeMillis(), force: Boolean = false) {
-        viewModelScope.launch {
-            val normalizedAction = Action.normalize(action) ?: action
-            
-            // Check for valid state transitions for clock-in/out and travel-in/out
-            val lastCheck = _lastCheckAction.value
-            val lastCheckTs = _lastCheckTimestamp.value
-            val lastTravel = _lastTravelAction.value
-            val lastTravelTs = _lastTravelTimestamp.value
-
-            if (!force) {
-                if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
-                if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
-
-                if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
-                if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
-            }
-
-            // Handle midnight split for cross-day sessions
-            if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
-                var currentSplitTs: Long = lastCheckTs
-                if (timestamp > currentSplitTs) {
-                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
-                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
-                        databaseHelper.insertEntry(Action.CLOCK_OUT, nextMidnight)
-                        databaseHelper.insertEntry(Action.CLOCK_IN, nextMidnight)
-                        currentSplitTs = nextMidnight
-                    }
-                }
-            }
-            if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
-                var currentSplitTs: Long = lastTravelTs
-                if (timestamp > currentSplitTs) {
-                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
-                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
-                        databaseHelper.insertEntry(Action.TRAV_OUT, nextMidnight)
-                        databaseHelper.insertEntry(Action.TRAV_IN, nextMidnight)
-                        currentSplitTs = nextMidnight
-                    }
-                }
-            }
-
-            // Guard: ONCL, ILL, VAC are limited to once per calendar day
-            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
-                val todayStart = startOfTodayMillis()
-                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
-                if (todayEntries.any { it.button_id == normalizedAction }) {
-                    return@launch
-                }
-            }
-            // Truncate to second to maintain unified timestamp precision
-            val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.insertEntry(normalizedAction, truncatedTs)
-        }
-    }
-
-    fun deleteEntry(id: Long) {
-        viewModelScope.launch {
-            databaseHelper.deleteEntry(id)
-        }
-    }
-
-    fun deleteEntriesInRange(start: Long, end: Long) {
-        viewModelScope.launch {
-            databaseHelper.deleteEntriesInRange(start, end)
-        }
-    }
-
-    suspend fun countEntriesInRange(start: Long, end: Long): Long {
-        return databaseHelper.countEntriesInRange(start, end)
-    }
-
-    fun updateEntry(id: Long, action: String, timestamp: Long) {
-        viewModelScope.launch {
-            val normalizedAction = Action.normalize(action) ?: action
-            // Truncate to second
-            val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.updateEntry(id, normalizedAction, truncatedTs)
-        }
-    }
-
-    fun getEntriesForExport(): List<TimeEntry> = _entries.value
-
-    private fun updateEntriesState(result: List<TimeEntry>) {
-        _entries.value = result
-
-        // Group into sessions
+    private fun mapEntriesToSessions(result: List<TimeEntry>): List<TimeSession> {
         val sorted = result.sortedBy { it.timestamp }
         val sessionList = mutableListOf<TimeSession>()
         var lastClockIn: TimeEntry? = null
@@ -307,15 +222,11 @@ class TimeTaggingViewModel(
         if (lastTravIn != null) {
             sessionList.add(TimeSession(clockIn = lastTravIn))
         }
-        _sessions.value = sessionList
+        return sessionList
+    }
 
-        // Update counts for the range
-        _onclCount.value = result.count { it.button_id == Action.ONCL }
-        _illCount.value = result.count { it.button_id == Action.ILL }
-        _vacationCount.value = result.count { it.button_id == Action.VAC }
-
-        // Group into weeks
-        _weekGroups.value = sessionList.groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+    private fun mapSessionsToWeekGroups(sessionList: List<TimeSession>): List<WeekGroup> {
+        return sessionList.groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
             .asSequence()
             .map { (key, groupSessions) ->
                 WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
@@ -324,29 +235,100 @@ class TimeTaggingViewModel(
             .toList()
     }
 
-    fun refreshEntries() {
-        // This can be used for manual refresh if needed (e.g. external changes)
-        viewModelScope.launch {
-            val year = _selectedYear.value
-            val start = if (year != null) {
-                parseDateToMillis("$year-01-01") ?: 0L
-            } else 0L
+    suspend fun importEntries(content: String, fileName: String = ""): Int {
+        val fileNameRegex = Regex("""(\d{4})(\d{2})""")
+        val fileNameMatch = fileNameRegex.find(fileName)
+        val contextYear = fileNameMatch?.groupValues?.get(1)?.toInt()
+        val contextMonth = fileNameMatch?.groupValues?.get(2)?.toInt()
 
-            val end = if (year != null) {
-                (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
-            } else Long.MAX_VALUE
+        return databaseHelper.importData(content, fileName, contextYear, contextMonth)
+    }
+
+    fun setSelectedYear(year: Int?) {
+        _selectedYear.value = year
+    }
+
+    fun insertEntry(action: String, timestamp: Long = currentTimeMillis(), force: Boolean = false) {
+        viewModelScope.launch {
+            val normalizedAction = Action.normalize(action) ?: action
             
-            val entriesInRange = databaseHelper.getEntriesInRange(start, end)
-            updateEntriesState(entriesInRange)
-            
-            // Refresh global button states with targeted queries
-            val todayStart = startOfTodayMillis()
-            val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-            val todayEntries = databaseHelper.getEntriesInRange(todayStart, todayEnd)
-            _onclUsedToday.value = todayEntries.any { it.button_id == Action.ONCL }
-            _illUsedToday.value = todayEntries.any { it.button_id == Action.ILL }
-            _vacationUsedToday.value = todayEntries.any { it.button_id == Action.VAC }
+            val lastCheck = lastCheckAction.value
+            val lastCheckTs = _lastCheckTimestamp.value
+            val lastTravel = lastTravelAction.value
+            val lastTravelTs = _lastTravelTimestamp.value
+
+            if (!force) {
+                if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
+                if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
+
+                if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
+                if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
+            }
+
+            if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
+                var currentSplitTs: Long = lastCheckTs
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        databaseHelper.insertEntry(Action.CLOCK_OUT, nextMidnight)
+                        databaseHelper.insertEntry(Action.CLOCK_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
+                    }
+                }
+            }
+            if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
+                var currentSplitTs: Long = lastTravelTs
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        databaseHelper.insertEntry(Action.TRAV_OUT, nextMidnight)
+                        databaseHelper.insertEntry(Action.TRAV_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
+                    }
+                }
+            }
+
+            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = databaseHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction)
+                if (countToday > 0) return@launch
+            }
+            val truncatedTs = (timestamp / 1000) * 1000
+            databaseHelper.insertEntry(normalizedAction, truncatedTs)
         }
+    }
+
+    fun deleteEntry(id: Long) {
+        viewModelScope.launch {
+            databaseHelper.deleteEntry(id)
+        }
+    }
+
+    fun deleteEntriesInRange(start: Long, end: Long) {
+        viewModelScope.launch {
+            databaseHelper.deleteEntriesInRange(start, end)
+        }
+    }
+
+    suspend fun countEntriesInRange(start: Long, end: Long): Long {
+        return databaseHelper.countEntriesInRange(start, end)
+    }
+
+    fun updateEntry(id: Long, action: String, timestamp: Long) {
+        viewModelScope.launch {
+            val normalizedAction = Action.normalize(action) ?: action
+            val truncatedTs = (timestamp / 1000) * 1000
+            databaseHelper.updateEntry(id, normalizedAction, truncatedTs)
+        }
+    }
+
+    fun getEntriesForExport(): List<TimeEntry> = entries.value
+
+    fun refreshEntries() {
+        // Since we use reactive observations, this is mostly a no-op now for entries.
+        // But we can re-trigger today's calculation if needed by forcing a re-subscription or similar.
+        // Actually, for this app, the reactive flows are sufficient.
     }
 
     private fun parseExpandedWeeks(saved: String): Map<String, Boolean> {
@@ -380,13 +362,11 @@ class TimeTaggingViewModel(
     }
 
     private fun isFirstWeek(year: Int, week: Int): Boolean {
-        val lastWeek = _weekGroups.value.firstOrNull()
+        val lastWeek = weekGroups.value.firstOrNull()
         return lastWeek != null && lastWeek.year == year && lastWeek.week == week
     }
 
     private fun isSameDay(millis1: Long, millis2: Long): Boolean {
-        // Use startOfTodayMillis-style arithmetic: both timestamps fall on the same calendar day
-        // if they produce the same date components. We use the platform's day-start calculation.
         val day1Start = dayStartMillis(millis1)
         val day2Start = dayStartMillis(millis2)
         return day1Start == day2Start
@@ -394,7 +374,6 @@ class TimeTaggingViewModel(
 
     private fun isSameDayForSession(start: Long, end: Long): Boolean {
         if (isSameDay(start, end)) return true
-        // If end is exactly midnight of the next day, it belongs to the previous day's session
         val startDayStart = dayStartMillis(start)
         return end == startDayStart + 24 * 3600 * 1000L
     }
@@ -403,3 +382,4 @@ class TimeTaggingViewModel(
         return combineDateAndTime(millis, 0, 0)
     }
 }
+

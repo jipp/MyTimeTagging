@@ -22,7 +22,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import mytimetagging.shared.generated.resources.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,9 +54,12 @@ fun App(deps: AppDependencies) {
     val shouldShowSupportingPane by appViewModel.shouldShowSupportingPane.collectAsState()
 
     val entries by viewModel.entries.collectAsState()
-    val sessions by viewModel.sessions.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
+
+    LaunchedEffect(deductLunch) {
+        viewModel.setDeductLunch(deductLunch)
+    }
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -201,23 +206,24 @@ fun App(deps: AppDependencies) {
                                         onClick = {
                                             scope.launch {
                                                 val entries = viewModel.getEntriesForExport()
-                                        val format = settingsViewModel.exportFormat.value
-                                        val content = buildExport(entries, format)
-                                        val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
-                                        val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
-                                        val startDate = formatDateYYYYMMDD(start)
-                                        val endDate = formatDateYYYYMMDD(end)
-                                        val fileName = "mytimetagging_${startDate}_$endDate.${exportFileExtension(format)}"
-                                        val path = saveFileToExportFolder(fileName, content, settingsViewModel.exportFolder.value)
-                                        if (path != null) {
-                                            appViewModel.setSnackbarMessage(getString(Res.string.export_success, path))
-                                        } else {
-                                            appViewModel.setSnackbarMessage(getString(Res.string.export_cancelled))
+                                                val format = settingsViewModel.exportFormat.value
+                                                val content = withContext(Dispatchers.Default) { buildExport(entries, format) }
+                                                val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
+                                                val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
+                                                val startDate = formatDateYYYYMMDD(start)
+                                                val endDate = formatDateYYYYMMDD(end)
+                                                val fileName = "mytimetagging_${startDate}_$endDate.${exportFileExtension(format)}"
+                                                val path = saveFileToExportFolder(fileName, content, settingsViewModel.exportFolder.value)
+                                                if (path != null) {
+                                                    appViewModel.setSnackbarMessage(getString(Res.string.export_success, path))
+                                                } else {
+                                                    appViewModel.setSnackbarMessage(getString(Res.string.export_cancelled))
+                                                }
+                                            }
                                         }
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
                                     }
-                                }) {
-                                    Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
-                                }
                             }
                             if ((currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics)) {
                                 YearSelector(viewModel)
@@ -260,10 +266,10 @@ fun App(deps: AppDependencies) {
                                     shape = MaterialTheme.shapes.medium
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
-                                        val totalMillis = sessions.sumOf { it.effectiveDurationMillis(deductLunch) }
-                                        val oncl = entries.count { it.button_id == Action.ONCL }
-                                        val ill = entries.count { it.button_id == Action.ILL }
-                                        val vac = entries.count { it.button_id == Action.VAC }
+                                        val totalMillis by viewModel.totalWorkMillis.collectAsState()
+                                        val oncl by viewModel.onclCount.collectAsState()
+                                        val ill by viewModel.illCount.collectAsState()
+                                        val vac by viewModel.vacationCount.collectAsState()
                                         
                                         StatRow(stringResource(Res.string.stats_total_hours), formatDuration(totalMillis, durationFormat))
                                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)

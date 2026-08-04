@@ -15,23 +15,15 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
-    val entries by viewModel.entries.collectAsState()
-    val sessions by viewModel.sessions.collectAsState()
-    val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
+    val monthStats by viewModel.monthlyStats.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
 
-    val monthStats = remember(entries, sessions, deductLunch) {
-        computeMonthlyStats(entries, sessions, deductLunch)
-    }
-
-    val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
-    val totalWorkDays = remember(monthStats) { monthStats.sumOf { it.workDays } }
-    val totalOncl = remember(entries) { entries.count { it.button_id == Action.ONCL } }
-    val totalIll = remember(entries) { entries.count { it.button_id == Action.ILL } }
-    val totalVac = remember(entries) { entries.count { it.button_id == Action.VAC } }
-    val totalTrav = remember(sessions, deductLunch) {
-        sessions.filter { it.clockIn?.button_id == Action.TRAV_IN }.sumOf { it.effectiveDurationMillis(deductLunch) }
-    }
+    val totalMillis by viewModel.totalWorkMillis.collectAsState()
+    val totalWorkDays by viewModel.totalWorkDays.collectAsState()
+    val totalOncl by viewModel.onclCount.collectAsState()
+    val totalIll by viewModel.illCount.collectAsState()
+    val totalVac by viewModel.vacationCount.collectAsState()
+    val totalTrav by viewModel.totalTravelMillis.collectAsState()
 
     val screenPadding = 16.dp
 

@@ -32,7 +32,7 @@ internal fun computeMonthlyStats(
         val totalMillis = monthSessions.sumOf { it.effectiveDurationMillis(deductLunch) }
         val workDays = monthSessions
             .filter { it.clockIn != null && it.clockOut != null }
-            .map { formatDate(it.timestamp) }
+            .map { combineDateAndTime(it.timestamp, 0, 0) }
             .toSet()
             .size
         val onclCount = monthEntries.count { it.button_id == Action.ONCL }
