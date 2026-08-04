@@ -25,13 +25,23 @@ data class GitHubIssue(
     val labels: List<String>
 )
 
-class FeedbackRepository(private val client: HttpClient) {
-
+interface FeedbackRepository {
     suspend fun submitFeedback(
         category: FeedbackCategory,
         description: String,
         metadata: String,
         email: String = ""
+    ): Result<Unit>
+    fun close()
+}
+
+class GitHubFeedbackRepository(private val client: HttpClient) : FeedbackRepository {
+
+    override suspend fun submitFeedback(
+        category: FeedbackCategory,
+        description: String,
+        metadata: String,
+        email: String
     ): Result<Unit> {
         val repo = BuildKonfig.GITHUB_REPO
         val token = BuildKonfig.GITHUB_TOKEN
@@ -88,7 +98,7 @@ class FeedbackRepository(private val client: HttpClient) {
         }
     }
 
-    fun close() {
+    override fun close() {
         client.close()
     }
 }

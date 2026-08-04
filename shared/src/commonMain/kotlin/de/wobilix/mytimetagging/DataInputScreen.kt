@@ -38,8 +38,7 @@ fun Modifier.bouncyClick(interactionSource: MutableInteractionSource = remember 
 }
 
 @Composable
-fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
-    val platform = LocalPlatform.current
+fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val haptic = rememberHapticEngine()
     val lastCheckAction by viewModel.lastCheckAction.collectAsState()
     val lastTravelAction by viewModel.lastTravelAction.collectAsState()
@@ -57,8 +56,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
     val travInEnabled = lastTravelAction == null || lastTravelAction == Action.TRAV_OUT
     val travOutEnabled = lastTravelAction == Action.TRAV_IN
 
-    val screenPadding = if (platform == PlatformType.IOS) 20.dp else 16.dp
-    val cardSpacing = if (platform == PlatformType.IOS) 12.dp else 16.dp
+    val screenPadding = 16.dp
+    val cardSpacing = 16.dp
 
     Column(
         modifier = Modifier.fillMaxSize().padding(screenPadding),
@@ -68,8 +67,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
         // Main Work Session Card
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            darkTheme = darkTheme
+            shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -124,8 +122,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
         // Travel Actions Card
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            darkTheme = darkTheme
+            shape = MaterialTheme.shapes.large
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -194,9 +191,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                 icon = Icons.Default.Bolt,
                 enabled = !onclUsedToday,
                 onClick = { viewModel.insertEntry(Action.ONCL) },
-                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 iconColor = MaterialTheme.colorScheme.primary
             )
@@ -205,9 +200,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                 icon = Icons.Default.MedicalServices,
                 enabled = !illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
-                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 iconColor = MaterialTheme.colorScheme.primary
             )
@@ -216,9 +209,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel, darkTheme: Boolean) {
                 icon = Icons.Default.BeachAccess,
                 enabled = !vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
-                darkTheme = darkTheme,
                 modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 iconColor = MaterialTheme.colorScheme.primary
             )
@@ -232,9 +223,7 @@ private fun SpecialActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
-    darkTheme: Boolean,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconColor: Color = contentColor
 ) {
@@ -243,8 +232,7 @@ private fun SpecialActionButton(
 
     GlassSurface(
         modifier = modifier.height(80.dp),
-        shape = MaterialTheme.shapes.large,
-        darkTheme = darkTheme
+        shape = MaterialTheme.shapes.large
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

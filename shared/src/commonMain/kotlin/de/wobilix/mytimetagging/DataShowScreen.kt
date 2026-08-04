@@ -1,6 +1,5 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -13,14 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel, darkTheme: Boolean) {
+fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
     val weekGroups by viewModel.weekGroups.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val onclCount by viewModel.onclCount.collectAsState()
@@ -110,7 +107,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
 
                     if (isExpanded) {
                         items(group.sessions, key = { it.id }) { session ->
-                            SessionCardInGrid(session, deductLunch, durationFormat, darkTheme)
+                            SessionCardInGrid(session, deductLunch, durationFormat)
                         }
                     }
                 }
@@ -126,9 +123,9 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
 }
 
 @Composable
-private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat, darkTheme: Boolean) {
+private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat) {
     var isPressed by remember { mutableStateOf(false) }
-    val cornerRadius by animateDpAsState(targetValue = if (isPressed) 28.dp else 16.dp)
+    val cardShape = if (isPressed) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large
     
     GlassSurface(
         modifier = Modifier
@@ -142,8 +139,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                     }
                 )
             },
-        shape = RoundedCornerShape(cornerRadius),
-        darkTheme = darkTheme
+        shape = cardShape
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
@@ -166,7 +162,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                val isDark = isSystemInDarkTheme()
+                val isDark = LocalDarkTheme.current
                 val labelWeight = if (isDark) FontWeight.SemiBold else FontWeight.Normal
                 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

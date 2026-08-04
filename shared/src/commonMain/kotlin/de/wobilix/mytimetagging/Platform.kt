@@ -1,12 +1,8 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.runtime.staticCompositionLocalOf
-
 enum class PlatformType { Android, IOS, Desktop }
 
 expect fun getPlatformType(): PlatformType
-
-val LocalPlatform = staticCompositionLocalOf<PlatformType> { error("No PlatformType provided") }
 
 expect fun currentTimeMillis(): Long
 

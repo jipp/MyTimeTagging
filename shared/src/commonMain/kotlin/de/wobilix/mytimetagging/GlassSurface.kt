@@ -1,14 +1,23 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 
 @Composable
-expect fun GlassSurface(
+fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
-)
+) {
+    Surface(
+        modifier = modifier,
+        shape = shape ?: MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+        content = content
+    )
+}

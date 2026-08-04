@@ -1,6 +1,5 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +35,7 @@ fun App(deps: AppDependencies) {
     val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
     val appViewModel = viewModel { AppViewModel() }
     val feedbackViewModel = viewModel {
-        FeedbackViewModel(FeedbackRepository(FeedbackViewModel.createHttpClient()))
+        FeedbackViewModel(GitHubFeedbackRepository(FeedbackViewModel.createHttpClient()))
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -73,7 +72,6 @@ fun App(deps: AppDependencies) {
         ThemeMode.System -> isSystemInDarkTheme()
     }
 
-    val platform = remember { getPlatformType() }
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
@@ -81,19 +79,10 @@ fun App(deps: AppDependencies) {
         appViewModel.setExpanded(isExpanded)
     }
 
-    val appBarContainerColor = if (platform == PlatformType.IOS) {
-        MaterialTheme.colorScheme.surface
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-
-    val appBarContentColor = if (platform == PlatformType.IOS) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onPrimary
-    }
-
     MyTimeTaggingTheme(darkTheme = darkTheme) {
+        val appBarContainerColor = MaterialTheme.colorScheme.primary
+        val appBarContentColor = MaterialTheme.colorScheme.onPrimary
+
         PlatformAppContainer {
             NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -248,10 +237,10 @@ fun App(deps: AppDependencies) {
                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                         key(currentScreen) {
                             when (currentScreen) {
-                                Screen.DataInput -> DataInputScreen(viewModel, darkTheme)
-                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel, darkTheme)
+                                Screen.DataInput -> DataInputScreen(viewModel)
+                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
                                 Screen.EditData -> EditDataScreen(viewModel)
-                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel, darkTheme)
+                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
                             }
                         }
                     }
@@ -268,8 +257,7 @@ fun App(deps: AppDependencies) {
                                 )
                                 GlassSurface(
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                    shape = MaterialTheme.shapes.medium,
-                                    darkTheme = darkTheme
+                                    shape = MaterialTheme.shapes.medium
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         val totalMillis = sessions.sumOf { it.effectiveDurationMillis(deductLunch) }
@@ -292,8 +280,7 @@ fun App(deps: AppDependencies) {
                                 )
                                 GlassSurface(
                                     modifier = Modifier.fillMaxWidth().weight(1f),
-                                    shape = MaterialTheme.shapes.medium,
-                                    darkTheme = darkTheme
+                                    shape = MaterialTheme.shapes.medium
                                 ) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(16.dp)) {
                                         Text(

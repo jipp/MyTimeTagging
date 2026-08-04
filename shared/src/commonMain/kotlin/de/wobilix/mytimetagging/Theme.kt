@@ -4,9 +4,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.CompositionLocalProvider
+
+val LocalDarkTheme = staticCompositionLocalOf { false }
 
 // Professional "Modern Enterprise" Palette
 internal val LightColors = lightColorScheme(
@@ -65,29 +68,29 @@ internal val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(24.dp), // Unified large corners for Expressive look
     extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
-expect fun provideColorScheme(darkTheme: Boolean): ColorScheme
+fun provideColorScheme(darkTheme: Boolean): ColorScheme = if (darkTheme) DarkColors else LightColors
 
 @Composable
-expect fun provideShapes(): Shapes
+fun provideShapes(): Shapes = AppShapes
 
 @Composable
 fun MyTimeTaggingTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val platform = getPlatformType()
     val colorScheme = provideColorScheme(darkTheme)
     val shapes = provideShapes()
 
-    CompositionLocalProvider(LocalPlatform provides platform) {
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = shapes,
+            typography = AppTypography,
             content = content
         )
     }
