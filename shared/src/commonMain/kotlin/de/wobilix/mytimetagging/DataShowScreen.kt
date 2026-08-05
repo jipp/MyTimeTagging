@@ -142,7 +142,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
         shape = cardShape
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
+            LocalContentColor provides MaterialTheme.colorScheme.onSurface
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
