@@ -23,6 +23,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
     val onclCount by viewModel.onclCount.collectAsState()
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
+    val flxCount by viewModel.flxCount.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
     val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
@@ -50,6 +51,11 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_vacation),
                 count = vacationCount,
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                label = stringResource(Res.string.action_flx),
+                count = flxCount,
                 modifier = Modifier.weight(1f)
             )
         }

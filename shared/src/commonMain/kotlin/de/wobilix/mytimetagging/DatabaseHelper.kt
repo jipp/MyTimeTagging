@@ -236,4 +236,8 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
     fun countTodayByActionBlocking(todayStart: Long, todayEnd: Long, action: String): Long {
         return queries.selectTodayByAction(todayStart, todayEnd, action).executeAsOne()
     }
+
+    fun countExclusiveActionsTodayBlocking(todayStart: Long, todayEnd: Long): Long {
+        return queries.countExclusiveActionsToday(todayStart, todayEnd).executeAsOne()
+    }
 }

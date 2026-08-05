@@ -8,6 +8,7 @@ data class MonthStats(
     val onclCount: Int,
     val illCount: Int,
     val vacCount: Int,
+    val flxCount: Int,
     val travMillis: Long
 ) {
     val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
@@ -38,11 +39,12 @@ internal fun computeMonthlyStats(
         val onclCount = monthEntries.count { it.button_id == Action.ONCL }
         val illCount = monthEntries.count { it.button_id == Action.ILL }
         val vacCount = monthEntries.count { it.button_id == Action.VAC }
+        val flxCount = monthEntries.count { it.button_id == Action.FLX }
         val travMillis = monthSessions
             .filter { it.clockIn?.button_id == Action.TRAV_IN }
             .sumOf { it.effectiveDurationMillis(deductLunch) }
 
-        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, travMillis)
+        MonthStats(year, month, totalMillis, workDays, onclCount, illCount, vacCount, flxCount, travMillis)
     }
 }
 

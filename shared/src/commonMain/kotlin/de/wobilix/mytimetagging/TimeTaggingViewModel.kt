@@ -97,6 +97,13 @@ class TimeTaggingViewModel(
     val vacationUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.VAC } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    val flxUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.FLX } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val exclusiveActionUsedToday: StateFlow<Boolean> = todayEntries.map { entries ->
+        entries.any { it.button_id == Action.ILL || it.button_id == Action.VAC || it.button_id == Action.FLX }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val onclCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.ONCL } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -104,6 +111,9 @@ class TimeTaggingViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     val vacationCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.VAC } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val flxCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.FLX } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private val _deductLunch = MutableStateFlow(settings.getString("deduct_lunch_break", "false").toBoolean())
@@ -172,7 +182,7 @@ class TimeTaggingViewModel(
         var lastTravIn: TimeEntry? = null
 
         for (entry in sorted) {
-            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VAC) {
+            if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VAC || entry.button_id == Action.FLX) {
                 sessionList.add(TimeSession(singleEntry = entry))
                 continue
             }
@@ -288,10 +298,17 @@ class TimeTaggingViewModel(
                 }
             }
 
-            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
+            if (normalizedAction == Action.ONCL) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
                 val countToday = databaseHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction)
+                if (countToday > 0) return@launch
+            }
+
+            if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = databaseHelper.countExclusiveActionsTodayBlocking(todayStart, todayEnd)
                 if (countToday > 0) return@launch
             }
             val truncatedTs = (timestamp / 1000) * 1000

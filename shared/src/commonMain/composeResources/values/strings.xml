@@ -14,6 +14,7 @@
     <string name="action_oncl">On-call</string>
     <string name="action_ill">Ill</string>
     <string name="action_vacation">Vacation</string>
+    <string name="action_flx">Flex</string>
     <string name="action_trav_in">Travel Start</string>
     <string name="action_trav_out">Travel End</string>
     <string name="label_travel">Travel</string>

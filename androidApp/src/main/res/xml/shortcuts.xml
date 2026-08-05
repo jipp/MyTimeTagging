@@ -68,6 +68,45 @@
         </intent>
     </shortcut>
     <shortcut
+        android:shortcutId="flx"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_flx"
+        android:shortcutLongLabel="@string/shortcut_flx">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="FLX" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="trav_in"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_trav_in"
+        android:shortcutLongLabel="@string/shortcut_trav_in">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="TRAV-in" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="trav_out"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_trav_out"
+        android:shortcutLongLabel="@string/shortcut_trav_out">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="TRAV-out" />
+        </intent>
+    </shortcut>
+    <shortcut
         android:shortcutId="export"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"

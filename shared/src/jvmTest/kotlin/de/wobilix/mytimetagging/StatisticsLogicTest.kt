@@ -63,11 +63,13 @@ class StatisticsLogicTest {
         val t1 = parseTimestamp("2026-06-15 09:00", null, null)!!
         val t2 = parseTimestamp("2026-06-16 09:00", null, null)!!
         val t3 = parseTimestamp("2026-06-17 09:00", null, null)!!
+        val t4 = parseTimestamp("2026-06-18 09:00", null, null)!!
         
         val entries = listOf(
             TimeEntry(1, Action.ONCL, t1),
             TimeEntry(2, Action.ILL, t2),
-            TimeEntry(3, Action.VAC, t3)
+            TimeEntry(3, Action.VAC, t3),
+            TimeEntry(4, Action.FLX, t4)
         )
         
         val stats = computeMonthlyStats(entries, emptyList(), false)
@@ -77,6 +79,7 @@ class StatisticsLogicTest {
         assertEquals(1, june.onclCount)
         assertEquals(1, june.illCount)
         assertEquals(1, june.vacCount)
+        assertEquals(1, june.flxCount)
         assertEquals(0, june.workDays)
     }
 

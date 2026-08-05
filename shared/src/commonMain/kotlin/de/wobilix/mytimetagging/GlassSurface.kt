@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.dp
 fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
+    color: androidx.compose.ui.graphics.Color? = null,
     content: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier,
         shape = shape ?: MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+        color = color ?: MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
         content = content
     )
 }

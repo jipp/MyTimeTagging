@@ -39,8 +39,8 @@ TYPE_MAPPING = {
 }
 
 # Types that are conditionally mapped based on hours
-# 7.6h (full day) = VAC, otherwise = work
-CONDITIONAL_VAC_TYPES = {"Take out of flex-XFLX"}
+# 7.6h (full day) = FLX, otherwise = work
+CONDITIONAL_FLX_TYPES = {"Take out of flex-XFLX"}
 
 
 def parse_excel(filepath: str):
@@ -82,10 +82,10 @@ def parse_excel(filepath: str):
         if not mapped:
             # Check conditional types
             att_str = str(att_type).strip()
-            if att_str in CONDITIONAL_VAC_TYPES:
+            if att_str in CONDITIONAL_FLX_TYPES:
                 hours = row[col_hours] if col_hours is not None else None
                 if hours and float(hours) >= 7.6:
-                    mapped = "VAC"
+                    mapped = "FLX"
                 else:
                     continue  # partial flex withdrawal, ignore
             else:

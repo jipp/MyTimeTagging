@@ -65,6 +65,7 @@ import mytimetagging.shared.generated.resources.Res
 import mytimetagging.shared.generated.resources.about_app
 import mytimetagging.shared.generated.resources.action_clock_in
 import mytimetagging.shared.generated.resources.action_clock_out
+import mytimetagging.shared.generated.resources.action_flx
 import mytimetagging.shared.generated.resources.action_ill
 import mytimetagging.shared.generated.resources.action_oncl
 import mytimetagging.shared.generated.resources.action_trav_in
@@ -336,12 +337,14 @@ fun App(deps: AppDependencies) {
                                         val oncl by viewModel.onclCount.collectAsState()
                                         val ill by viewModel.illCount.collectAsState()
                                         val vac by viewModel.vacationCount.collectAsState()
+                                        val flx by viewModel.flxCount.collectAsState()
                                         
                                         StatRow(stringResource(Res.string.stats_total_hours), formatDuration(totalMillis, durationFormat))
                                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                                         StatRow(getActionLabel(Action.ONCL), oncl.toString())
                                         StatRow(getActionLabel(Action.ILL), ill.toString())
                                         StatRow(getActionLabel(Action.VAC), vac.toString())
+                                        StatRow(getActionLabel(Action.FLX), flx.toString())
                                     }
                                 }
                                 
@@ -467,6 +470,7 @@ fun getActionLabel(actionId: String, detailed: Boolean = false): String {
         Action.ONCL -> stringResource(Res.string.action_oncl)
         Action.ILL -> stringResource(Res.string.action_ill)
         Action.VAC -> stringResource(Res.string.action_vacation)
+        Action.FLX -> stringResource(Res.string.action_flx)
         Action.TRAV_IN -> if (detailed) stringResource(Res.string.action_trav_in) else stringResource(Res.string.label_travel)
         Action.TRAV_OUT -> if (detailed) stringResource(Res.string.action_trav_out) else stringResource(Res.string.label_travel)
         else -> actionId

@@ -23,6 +23,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
     val totalOncl by viewModel.onclCount.collectAsState()
     val totalIll by viewModel.illCount.collectAsState()
     val totalVac by viewModel.vacationCount.collectAsState()
+    val totalFlx by viewModel.flxCount.collectAsState()
     val totalTrav by viewModel.totalTravelMillis.collectAsState()
 
     val screenPadding = 16.dp
@@ -77,6 +78,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                     StatChip(getActionLabel(Action.ONCL), totalOncl.toString(), MaterialTheme.colorScheme.primary)
                     StatChip(getActionLabel(Action.ILL), totalIll.toString(), MaterialTheme.colorScheme.primary)
                     StatChip(getActionLabel(Action.VAC), totalVac.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.FLX), totalFlx.toString(), MaterialTheme.colorScheme.primary)
                     StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.primary)
                 }
             }
@@ -128,11 +130,12 @@ private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallStat(stringResource(Res.string.stats_days_short), stats.workDays.toString())
                 SmallStat(getActionLabel(Action.ONCL), stats.onclCount.toString())
                 SmallStat(getActionLabel(Action.ILL), stats.illCount.toString())
                 SmallStat(getActionLabel(Action.VAC), stats.vacCount.toString())
+                SmallStat(getActionLabel(Action.FLX), stats.flxCount.toString())
                 SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat))
             }
         }

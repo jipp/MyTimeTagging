@@ -7,6 +7,9 @@
     <string name="shortcut_oncl">ONCL</string>
     <string name="shortcut_ill">ILL</string>
     <string name="shortcut_vac">VAC</string>
+    <string name="shortcut_flx">FLX</string>
+    <string name="shortcut_trav_in">Travel Start</string>
+    <string name="shortcut_trav_out">Travel End</string>
     <string name="shortcut_export_short">export</string>
     <string name="shortcut_export_long">export current month</string>
 </resources>

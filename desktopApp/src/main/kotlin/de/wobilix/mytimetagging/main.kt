@@ -34,11 +34,20 @@ fun main(args: Array<String>) {
                 return
             }
 
-            if (normalizedAction == Action.ONCL || normalizedAction == Action.ILL || normalizedAction == Action.VAC) {
+            if (normalizedAction == Action.ONCL) {
                 val todayStart = startOfTodayMillis()
                 val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
                 if (dbHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction) > 0) {
                     println("Error: $normalizedAction already used today")
+                    return
+                }
+            }
+
+            if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
+                val todayStart = startOfTodayMillis()
+                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
+                if (dbHelper.countExclusiveActionsTodayBlocking(todayStart, todayEnd) > 0) {
+                    println("Error: Special action (ILL/VAC/FLX) already used today")
                     return
                 }
             }

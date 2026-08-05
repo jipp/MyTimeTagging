@@ -41,6 +41,12 @@ class ActionNormalizationTest {
     }
 
     @Test
+    fun normalizeFlex() {
+        assertEquals(Action.FLX, Action.normalize("flx"))
+        assertEquals(Action.FLX, Action.normalize("FLEX"))
+    }
+
+    @Test
     fun normalizeTravel() {
         assertEquals(Action.TRAV_IN, Action.normalize("trav"))
         assertEquals(Action.TRAV_IN, Action.normalize("travel"))

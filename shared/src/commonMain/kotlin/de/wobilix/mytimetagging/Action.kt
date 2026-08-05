@@ -6,10 +6,11 @@ object Action {
     const val ONCL = "ONCL"
     const val ILL = "ILL"
     const val VAC = "VAC"
+    const val FLX = "FLX"
     const val TRAV_IN = "TRAV-in"
     const val TRAV_OUT = "TRAV-out"
 
-    val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, TRAV_IN, TRAV_OUT)
+    val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, FLX, TRAV_IN, TRAV_OUT)
 
     /**
      * Normalizes a raw string action (e.g. from CLI, Intent or JSON) into a standard action ID.
@@ -22,6 +23,7 @@ object Action {
             "oncl", "on-call" -> ONCL
             "ill", "sick" -> ILL
             "vac", "vacation" -> VAC
+            "flx", "flex" -> FLX
             "trav", "travel", "trav-in" -> TRAV_IN
             "trav-out" -> TRAV_OUT
             "export" -> "export"

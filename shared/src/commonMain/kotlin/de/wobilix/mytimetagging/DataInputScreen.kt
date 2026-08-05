@@ -45,6 +45,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val onclUsedToday by viewModel.onclUsedToday.collectAsState()
     val illUsedToday by viewModel.illUsedToday.collectAsState()
     val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
+    val flxUsedToday by viewModel.flxUsedToday.collectAsState()
+    val exclusiveActionUsedToday by viewModel.exclusiveActionUsedToday.collectAsState()
 
     val checkInInteractionSource = remember { MutableInteractionSource() }
     val checkOutInteractionSource = remember { MutableInteractionSource() }
@@ -190,6 +192,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 label = stringResource(Res.string.action_oncl),
                 icon = Icons.Default.Bolt,
                 enabled = !onclUsedToday,
+                checked = onclUsedToday,
                 onClick = { viewModel.insertEntry(Action.ONCL) },
                 modifier = Modifier.weight(1f),
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -198,7 +201,8 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_ill),
                 icon = Icons.Default.MedicalServices,
-                enabled = !illUsedToday,
+                enabled = !exclusiveActionUsedToday,
+                checked = illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
                 modifier = Modifier.weight(1f),
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -207,8 +211,19 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_vacation),
                 icon = Icons.Default.BeachAccess,
-                enabled = !vacationUsedToday,
+                enabled = !exclusiveActionUsedToday,
+                checked = vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
+                modifier = Modifier.weight(1f),
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                iconColor = MaterialTheme.colorScheme.primary
+            )
+            SpecialActionButton(
+                label = stringResource(Res.string.action_flx),
+                icon = Icons.Default.CalendarToday,
+                enabled = !exclusiveActionUsedToday,
+                checked = flxUsedToday,
+                onClick = { viewModel.insertEntry(Action.FLX) },
                 modifier = Modifier.weight(1f),
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 iconColor = MaterialTheme.colorScheme.primary
@@ -222,6 +237,7 @@ private fun SpecialActionButton(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
+    checked: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -229,10 +245,13 @@ private fun SpecialActionButton(
 ) {
     val haptic = rememberHapticEngine()
     val interactionSource = remember { MutableInteractionSource() }
+    val baseColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+    val color = if (checked) iconColor.copy(alpha = 0.12f) else baseColor
 
     GlassSurface(
         modifier = modifier.height(80.dp),
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        color = color
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

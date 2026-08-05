@@ -2,7 +2,7 @@ CREATE TABLE TimeEntry (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     button_id TEXT NOT NULL,
     timestamp INTEGER NOT NULL,
-    CHECK(button_id IN ('ONCL', 'clock-in', 'clock-out', 'ILL', 'VAC', 'TRAV-in', 'TRAV-out')),
+    CHECK(button_id IN ('ONCL', 'clock-in', 'clock-out', 'ILL', 'VAC', 'FLX', 'TRAV-in', 'TRAV-out')),
     UNIQUE(button_id, timestamp)
 );
 
@@ -41,3 +41,6 @@ SELECT * FROM TimeEntry WHERE button_id IN ('TRAV-in', 'TRAV-out') ORDER BY time
 
 selectTodayByAction:
 SELECT COUNT(*) FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? AND button_id = ?;
+
+countExclusiveActionsToday:
+SELECT COUNT(*) FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? AND button_id IN ('ILL', 'VAC', 'FLX');

@@ -17,6 +17,7 @@
 "action_oncl" = "ONCL";
 "action_ill" = "ILL";
 "action_vacation" = "VAC";
+"action_flx" = "FLX";
 "action_travel_start" = "TRAV-in";
 "action_travel_end" = "TRAV-out";
 "action_export" = "export";
@@ -26,6 +27,7 @@
 "result_export_failed" = "Export failed";
 "result_stamped" = "Successfully stamped: %@";
 "result_already_used_today" = "%@ already used today";
+"result_special_action_already_used_today" = "A special action (ILL/VAC/FLX) was already used today.";
 
 /* Shortcut */
 "shortcut_title" = "Stamp Time";

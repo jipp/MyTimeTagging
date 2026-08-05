@@ -9,6 +9,7 @@ enum ActionType: String, AppEnum {
     case oncl = "ONCL"
     case ill = "ILL"
     case vac = "VAC"
+    case flx = "FLX"
     case travelStart = "TRAV-in"
     case travelEnd = "TRAV-out"
     case export = "export"
@@ -20,6 +21,7 @@ enum ActionType: String, AppEnum {
         .oncl: DisplayRepresentation(title: "action_oncl"),
         .ill: DisplayRepresentation(title: "action_ill"),
         .vac: DisplayRepresentation(title: "action_vacation"),
+        .flx: DisplayRepresentation(title: "action_flx"),
         .travelStart: DisplayRepresentation(title: "action_travel_start"),
         .travelEnd: DisplayRepresentation(title: "action_travel_end"),
         .export: DisplayRepresentation(title: "action_export")
@@ -63,14 +65,24 @@ struct StampTimeIntent: AppIntent {
             }
         }
 
-        // ONCL/ILL/VACATION: enforce once per day
-        if action == .oncl || action == .ill || action == .vac {
+        // ONCL: enforce once per day
+        if action == .oncl {
             let todayStart = Platform_iosKt.startOfTodayMillis()
             let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
             let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
             let alreadyUsed = todayEntries.contains { $0.button_id == action.rawValue }
             if alreadyUsed {
                 return .result(value: String(format: String(localized: "result_already_used_today"), action.rawValue))
+            }
+        }
+
+        // ILL/VACATION/FLX: mutually exclusive once per day
+        if action == .ill || action == .vac || action == .flx {
+            let todayStart = Platform_iosKt.startOfTodayMillis()
+            let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
+            let count = dbHelper.countExclusiveActionsTodayBlocking(todayStart: todayStart, todayEnd: todayEnd)
+            if count > 0 {
+                return .result(value: String(localized: "result_special_action_already_used_today"))
             }
         }
 

@@ -146,7 +146,8 @@ class TimeTaggingViewModelTest {
             [
                 {"action":"ONCL","timestamp":"01.07.2026, 07:00"},
                 {"action":"ILL","timestamp":"02.07.2026, 07:00"},
-                {"action":"Vacation","timestamp":"03.07.2026, 07:00"}
+                {"action":"Vacation","timestamp":"03.07.2026, 07:00"},
+                {"action":"Flex","timestamp":"04.07.2026, 07:00"}
             ]
         """.trimIndent()
 
@@ -155,10 +156,11 @@ class TimeTaggingViewModelTest {
         }
 
         val entries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
-        assertEquals(3, entries.size)
+        assertEquals(4, entries.size)
         assertTrue(entries.any { it.button_id == Action.ONCL })
         assertTrue(entries.any { it.button_id == Action.ILL })
         assertTrue(entries.any { it.button_id == Action.VAC })
+        assertTrue(entries.any { it.button_id == Action.FLX })
     }
 
     @Test
@@ -213,6 +215,11 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
+    fun flxUsedTodayInitiallyFalse() {
+        assertFalse(viewModel.flxUsedToday.value)
+    }
+
+    @Test
     fun onclUsedTodayTrueAfterInsert() {
         viewModel.insertEntry(Action.ONCL, currentTimeMillis())
         Thread.sleep(200)
@@ -231,6 +238,13 @@ class TimeTaggingViewModelTest {
         viewModel.insertEntry(Action.VAC, currentTimeMillis())
         Thread.sleep(200)
         assertTrue(viewModel.vacationUsedToday.value)
+    }
+
+    @Test
+    fun flxUsedTodayTrueAfterInsert() {
+        viewModel.insertEntry(Action.FLX, currentTimeMillis())
+        Thread.sleep(200)
+        assertTrue(viewModel.flxUsedToday.value)
     }
 
     @Test
@@ -488,6 +502,43 @@ class TimeTaggingViewModelTest {
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(1, allEntries.count { it.button_id == Action.VAC })
+    }
+
+    @Test
+    fun flxGuardBlocksSecondInsertSameDay() {
+        val now = currentTimeMillis()
+        viewModel.insertEntry(Action.FLX, now)
+        Thread.sleep(200)
+
+        viewModel.insertEntry(Action.FLX, now + 60_000L)
+        Thread.sleep(200)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(1, allEntries.count { it.button_id == Action.FLX })
+    }
+
+    @Test
+    fun specialActionsAreMutuallyExclusive() {
+        val now = currentTimeMillis()
+        // Insert VAC
+        viewModel.insertEntry(Action.VAC, now)
+        Thread.sleep(200)
+        assertTrue(viewModel.vacationUsedToday.value)
+        assertTrue(viewModel.exclusiveActionUsedToday.value)
+
+        // Attempt to insert ILL on the same day - should be blocked
+        viewModel.insertEntry(Action.ILL, now + 1000L)
+        Thread.sleep(200)
+        assertFalse(viewModel.illUsedToday.value)
+
+        // Attempt to insert FLX on the same day - should be blocked
+        viewModel.insertEntry(Action.FLX, now + 2000L)
+        Thread.sleep(200)
+        assertFalse(viewModel.flxUsedToday.value)
+
+        val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
+        assertEquals(1, allEntries.size)
+        assertEquals(Action.VAC, allEntries[0].button_id)
     }
 
     @Test
