@@ -299,20 +299,24 @@ class TimeTaggingViewModel(
             }
 
             if (normalizedAction == Action.ONCL) {
-                val todayStart = startOfTodayMillis()
-                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                val countToday = databaseHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction)
+                val targetDayStart = dayStartMillis(timestamp)
+                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = databaseHelper.countTodayByActionBlocking(targetDayStart, targetDayEnd, normalizedAction)
                 if (countToday > 0) return@launch
             }
 
             if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
-                val todayStart = startOfTodayMillis()
-                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                val countToday = databaseHelper.countExclusiveActionsTodayBlocking(todayStart, todayEnd)
+                val targetDayStart = dayStartMillis(timestamp)
+                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = databaseHelper.countExclusiveActionsTodayBlocking(targetDayStart, targetDayEnd)
                 if (countToday > 0) return@launch
             }
-            val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.insertEntry(normalizedAction, truncatedTs)
+            val finalTs = if (normalizedAction in Action.specialActions) {
+                dayStartMillis(timestamp)
+            } else {
+                (timestamp / 1000) * 1000
+            }
+            databaseHelper.insertEntry(normalizedAction, finalTs)
         }
     }
 
@@ -335,8 +339,12 @@ class TimeTaggingViewModel(
     fun updateEntry(id: Long, action: String, timestamp: Long) {
         viewModelScope.launch {
             val normalizedAction = Action.normalize(action) ?: action
-            val truncatedTs = (timestamp / 1000) * 1000
-            databaseHelper.updateEntry(id, normalizedAction, truncatedTs)
+            val finalTs = if (normalizedAction in Action.specialActions) {
+                dayStartMillis(timestamp)
+            } else {
+                (timestamp / 1000) * 1000
+            }
+            databaseHelper.updateEntry(id, normalizedAction, finalTs)
         }
     }
 
@@ -393,10 +401,6 @@ class TimeTaggingViewModel(
         if (isSameDay(start, end)) return true
         val startDayStart = dayStartMillis(start)
         return end == startDayStart + 24 * 3600 * 1000L
-    }
-
-    private fun dayStartMillis(millis: Long): Long {
-        return combineDateAndTime(millis, 0, 0)
     }
 }
 

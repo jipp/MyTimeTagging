@@ -126,12 +126,18 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
             val rawAction = match.groupValues[2]
             val action = Action.normalize(rawAction) ?: rawAction
             val ts = parseTimestamp(match.groupValues[1], contextYear, contextMonth)
-            ts?.let { action to (it / 1000) * 1000 }
+            ts?.let {
+                val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
+                action to finalTs
+            }
         } + actionFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[1]
             val action = Action.normalize(rawAction) ?: rawAction
             val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
-            ts?.let { action to (it / 1000) * 1000 }
+            ts?.let {
+                val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
+                action to finalTs
+            }
         }).filterNotNull().distinct().toList()
 
         if (toImport.isEmpty()) return 0
@@ -178,7 +184,10 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
                 val rawAction = parts[actionIdx].trim()
                 val action = Action.normalize(rawAction) ?: rawAction
                 val ts = parseTimestamp(parts[timestampIdx].trim(), contextYear, contextMonth)
-                ts?.let { action to (it / 1000) * 1000 }
+                ts?.let {
+                    val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
+                    action to finalTs
+                }
             } else {
                 null
             }

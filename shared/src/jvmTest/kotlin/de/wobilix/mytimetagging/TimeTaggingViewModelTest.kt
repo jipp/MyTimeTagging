@@ -287,6 +287,19 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
+    fun specialActionsSavedAtMidnight() {
+        val now = currentTimeMillis()
+        val midnight = dayStartMillis(now)
+        
+        viewModel.insertEntry(Action.ONCL, now)
+        Thread.sleep(200)
+        
+        val entries = viewModel.entries.value
+        val onclEntry = entries.first { it.button_id == Action.ONCL }
+        assertEquals(midnight, onclEntry.timestamp)
+    }
+
+    @Test
     fun weekExpansionStatePersists() {
         viewModel.toggleShowWeekExpansion(2026, 1)
         val showState = viewModel.showExpandedWeeks.value["2026-1"]

@@ -182,7 +182,10 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                         Text(
                             text = when {
                                 session.clockIn != null -> formatTime(session.clockIn.timestamp)
-                                session.singleEntry != null -> formatTime(session.singleEntry.timestamp)
+                                session.singleEntry != null -> {
+                                    if (session.singleEntry.button_id in Action.specialActions) "-"
+                                    else formatTime(session.singleEntry.timestamp)
+                                }
                                 else -> "-"
                             },
                             style = MaterialTheme.typography.bodyMedium

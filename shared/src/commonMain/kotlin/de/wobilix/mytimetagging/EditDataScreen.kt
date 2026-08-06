@@ -320,23 +320,29 @@ private fun EntryDialog(
                 )
 
                 // Time picker button
-                OutlinedTextField(
-                    value = "${selectedHour.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(Res.string.label_time)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        IconButton(onClick = { showTimePicker = true }) {
-                            Icon(Icons.Default.AccessTime, contentDescription = stringResource(Res.string.label_time))
+                if (editAction !in Action.specialActions) {
+                    OutlinedTextField(
+                        value = "${selectedHour.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(Res.string.label_time)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = { showTimePicker = true }) {
+                                Icon(Icons.Default.AccessTime, contentDescription = stringResource(Res.string.label_time))
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                val combined = combineDateAndTime(selectedDateMillis, selectedHour, selectedMinute)
+                val combined = if (editAction in Action.specialActions) {
+                    dayStartMillis(selectedDateMillis)
+                } else {
+                    combineDateAndTime(selectedDateMillis, selectedHour, selectedMinute)
+                }
                 onSave(editAction, combined)
             }) { Text(stringResource(Res.string.button_save)) }
         },

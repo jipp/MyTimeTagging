@@ -12,6 +12,8 @@ object Action {
 
     val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, FLX, TRAV_IN, TRAV_OUT)
 
+    val specialActions = setOf(ONCL, ILL, VAC, FLX)
+
     /**
      * Normalizes a raw string action (e.g. from CLI, Intent or JSON) into a standard action ID.
      * This is strictly non-localized and only accepts technical identifiers.
