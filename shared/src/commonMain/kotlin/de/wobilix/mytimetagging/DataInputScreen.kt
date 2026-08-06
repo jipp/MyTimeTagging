@@ -48,15 +48,11 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val flxUsedToday by viewModel.flxUsedToday.collectAsState()
     val exclusiveActionUsedToday by viewModel.exclusiveActionUsedToday.collectAsState()
 
-    val checkInInteractionSource = remember { MutableInteractionSource() }
-    val checkOutInteractionSource = remember { MutableInteractionSource() }
-    val checkInEnabled = lastCheckAction == null || lastCheckAction == Action.CLOCK_OUT
-    val checkOutEnabled = lastCheckAction == Action.CLOCK_IN
+    val clockInteractionSource = remember { MutableInteractionSource() }
+    val isClockedIn = lastCheckAction == Action.CLOCK_IN
 
-    val travInInteractionSource = remember { MutableInteractionSource() }
-    val travOutInteractionSource = remember { MutableInteractionSource() }
-    val travInEnabled = lastTravelAction == null || lastTravelAction == Action.TRAV_OUT
-    val travOutEnabled = lastTravelAction == Action.TRAV_IN
+    val travelInteractionSource = remember { MutableInteractionSource() }
+    val isTraveling = lastTravelAction == Action.TRAV_IN
 
     val screenPadding = 16.dp
     val cardSpacing = 16.dp
@@ -86,37 +82,31 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                 Button(
                     onClick = {
                         haptic.confirm()
-                        viewModel.insertEntry(Action.CLOCK_IN)
+                        viewModel.insertEntry(if (isClockedIn) Action.CLOCK_OUT else Action.CLOCK_IN)
                     },
-                    enabled = checkInEnabled,
-                    interactionSource = checkInInteractionSource,
-                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(checkInInteractionSource),
+                    interactionSource = clockInteractionSource,
+                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(clockInteractionSource),
                     shape = MaterialTheme.shapes.large,
+                    colors = if (isClockedIn) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Icon(
+                        if (isClockedIn) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        contentDescription = null
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.action_clock_in), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-
-                Button(
-                    onClick = {
-                        haptic.confirm()
-                        viewModel.insertEntry(Action.CLOCK_OUT)
-                    },
-                    enabled = checkOutEnabled,
-                    interactionSource = checkOutInteractionSource,
-                    modifier = Modifier.fillMaxWidth().height(64.dp).bouncyClick(checkOutInteractionSource),
-                    shape = MaterialTheme.shapes.large,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-                ) {
-                    Icon(Icons.Default.Stop, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.action_clock_out), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(if (isClockedIn) Res.string.action_clock_out else Res.string.action_clock_in),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -137,39 +127,26 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FilledTonalButton(
-                        onClick = {
-                            haptic.confirm()
-                            viewModel.insertEntry(Action.TRAV_IN)
-                        },
-                        enabled = travInEnabled,
-                        interactionSource = travInInteractionSource,
-                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(travInInteractionSource),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.action_trav_in), fontSize = 13.sp)
-                    }
 
-                    FilledTonalButton(
-                        onClick = {
-                            haptic.confirm()
-                            viewModel.insertEntry(Action.TRAV_OUT)
-                        },
-                        enabled = travOutEnabled,
-                        interactionSource = travOutInteractionSource,
-                        modifier = Modifier.weight(1f).height(52.dp).bouncyClick(travOutInteractionSource),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.action_trav_out), fontSize = 13.sp)
-                    }
+                FilledTonalButton(
+                    onClick = {
+                        haptic.confirm()
+                        viewModel.insertEntry(if (isTraveling) Action.TRAV_OUT else Action.TRAV_IN)
+                    },
+                    interactionSource = travelInteractionSource,
+                    modifier = Modifier.fillMaxWidth().height(52.dp).bouncyClick(travelInteractionSource),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(
+                        if (isTraveling) Icons.Default.Home else Icons.Default.DirectionsCar,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(if (isTraveling) Res.string.action_trav_out else Res.string.action_trav_in),
+                        fontSize = 13.sp
+                    )
                 }
             }
         }
