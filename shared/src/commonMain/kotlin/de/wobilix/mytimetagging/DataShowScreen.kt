@@ -181,7 +181,10 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                         )
                         Text(
                             text = when {
-                                session.clockIn != null -> formatTime(session.clockIn.timestamp)
+                                session.clockIn != null -> {
+                                    if (session.clockIn.button_id in Action.specialActions) "-"
+                                    else formatTime(session.clockIn.timestamp)
+                                }
                                 session.singleEntry != null -> {
                                     if (session.singleEntry.button_id in Action.specialActions) "-"
                                     else formatTime(session.singleEntry.timestamp)
@@ -199,7 +202,9 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            text = if (session.clockOut != null) formatTimeWith24h(session.clockOut.timestamp, isEndOfSession = true) else "-",
+                            text = if (session.clockOut != null && session.clockOut.button_id !in Action.specialActions) {
+                                formatTimeWith24h(session.clockOut.timestamp, isEndOfSession = true)
+                            } else "-",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

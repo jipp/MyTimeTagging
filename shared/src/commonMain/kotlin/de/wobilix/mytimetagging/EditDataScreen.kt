@@ -165,7 +165,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                 text = {
                     Text(stringResource(Res.string.delete_confirm_message,
                         getActionLabel(entryToDelete.button_id, detailed = true),
-                        formatTimestamp(entryToDelete.timestamp)
+                        if (entryToDelete.button_id in Action.specialActions) formatDate(entryToDelete.timestamp) else formatTimestamp(entryToDelete.timestamp)
                     ))
                 },
                 confirmButton = {
@@ -239,7 +239,7 @@ private fun EditEntryCell(
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = formatTimeWith24h(entry.timestamp, isEndOfSession = entry.button_id == Action.CLOCK_OUT || entry.button_id == Action.TRAV_OUT),
+                text = if (entry.button_id in Action.specialActions) "-" else formatTimeWith24h(entry.timestamp, isEndOfSession = entry.button_id == Action.CLOCK_OUT || entry.button_id == Action.TRAV_OUT),
                 style = MaterialTheme.typography.bodySmall
             )
         } else {
