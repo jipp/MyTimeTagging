@@ -242,6 +242,34 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         return queries.selectLastTravelAction().executeAsOneOrNull()
     }
 
+    fun resolveToggleBlocking(action: String): String {
+        return when (action) {
+            Action.CLOCK_TOGGLE -> {
+                val last = getLastClockActionBlocking()
+                if (last?.button_id == Action.CLOCK_IN) Action.CLOCK_OUT else Action.CLOCK_IN
+            }
+            Action.TRAV_TOGGLE -> {
+                val last = getLastTravelActionBlocking()
+                if (last?.button_id == Action.TRAV_IN) Action.TRAV_OUT else Action.TRAV_IN
+            }
+            else -> action
+        }
+    }
+
+    suspend fun resolveToggle(action: String): String = withContext(Dispatchers.IO) {
+        when (action) {
+            Action.CLOCK_TOGGLE -> {
+                val last = queries.selectLastClockAction().executeAsOneOrNull()
+                if (last?.button_id == Action.CLOCK_IN) Action.CLOCK_OUT else Action.CLOCK_IN
+            }
+            Action.TRAV_TOGGLE -> {
+                val last = queries.selectLastTravelAction().executeAsOneOrNull()
+                if (last?.button_id == Action.TRAV_IN) Action.TRAV_OUT else Action.TRAV_IN
+            }
+            else -> action
+        }
+    }
+
     fun countTodayByActionBlocking(todayStart: Long, todayEnd: Long, action: String): Long {
         return queries.selectTodayByAction(todayStart, todayEnd, action).executeAsOne()
     }

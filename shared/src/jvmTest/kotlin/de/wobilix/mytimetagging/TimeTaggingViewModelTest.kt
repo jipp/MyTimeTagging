@@ -749,4 +749,37 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
         assertEquals(2, viewModel.entries.value.size)
     }
+
+    @Test
+    fun insertToggleClock() {
+        val now = currentTimeMillis()
+        // Toggle when empty -> IN
+        viewModel.insertEntry(Action.CLOCK_TOGGLE, now)
+        Thread.sleep(200)
+        assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
+
+        // Toggle when IN -> OUT
+        viewModel.insertEntry(Action.CLOCK_TOGGLE, now + 1000L)
+        Thread.sleep(200)
+        assertEquals(Action.CLOCK_OUT, viewModel.lastCheckAction.value)
+
+        // Toggle when OUT -> IN
+        viewModel.insertEntry(Action.CLOCK_TOGGLE, now + 2000L)
+        Thread.sleep(200)
+        assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
+    }
+
+    @Test
+    fun insertToggleTravel() {
+        val now = currentTimeMillis()
+        // Toggle when empty -> IN
+        viewModel.insertEntry(Action.TRAV_TOGGLE, now)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
+
+        // Toggle when IN -> OUT
+        viewModel.insertEntry(Action.TRAV_TOGGLE, now + 1000L)
+        Thread.sleep(200)
+        assertEquals(Action.TRAV_OUT, viewModel.lastTravelAction.value)
+    }
 }

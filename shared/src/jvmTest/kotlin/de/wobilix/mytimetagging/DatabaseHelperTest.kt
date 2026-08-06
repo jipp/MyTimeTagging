@@ -147,7 +147,7 @@ class DatabaseHelperTest {
     fun importJsonNormalizesTravelActions() = runTest {
         val json = """
             [
-                {"action":"travel","timestamp":"01.07.2026, 07:00"},
+                {"action":"trav-in","timestamp":"01.07.2026, 07:00"},
                 {"action":"trav-in","timestamp":"02.07.2026, 07:00"},
                 {"action":"trav-out","timestamp":"03.07.2026, 07:00"}
             ]
@@ -157,9 +157,32 @@ class DatabaseHelperTest {
         assertEquals(3, count)
 
         val all = db.getAllEntries()
-        // "travel" maps to TRAV_IN in DatabaseHelper.normalizeAction
         assertEquals(2, all.count { it.button_id == Action.TRAV_IN })
         assertEquals(1, all.count { it.button_id == Action.TRAV_OUT })
+    }
+
+    @Test
+    fun resolveToggleClock() = runTest {
+        // No prior entry -> CLOCK_IN
+        assertEquals(Action.CLOCK_IN, db.resolveToggle(Action.CLOCK_TOGGLE))
+        
+        db.insertEntry(Action.CLOCK_IN, 1000L)
+        assertEquals(Action.CLOCK_OUT, db.resolveToggle(Action.CLOCK_TOGGLE))
+        
+        db.insertEntry(Action.CLOCK_OUT, 2000L)
+        assertEquals(Action.CLOCK_IN, db.resolveToggle(Action.CLOCK_TOGGLE))
+    }
+
+    @Test
+    fun resolveToggleTravel() = runTest {
+        // No prior entry -> TRAV_IN
+        assertEquals(Action.TRAV_IN, db.resolveToggle(Action.TRAV_TOGGLE))
+        
+        db.insertEntry(Action.TRAV_IN, 1000L)
+        assertEquals(Action.TRAV_OUT, db.resolveToggle(Action.TRAV_TOGGLE))
+        
+        db.insertEntry(Action.TRAV_OUT, 2000L)
+        assertEquals(Action.TRAV_IN, db.resolveToggle(Action.TRAV_TOGGLE))
     }
 
     @Test

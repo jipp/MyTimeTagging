@@ -48,10 +48,18 @@ class ActionNormalizationTest {
 
     @Test
     fun normalizeTravel() {
-        assertEquals(Action.TRAV_IN, Action.normalize("trav"))
-        assertEquals(Action.TRAV_IN, Action.normalize("travel"))
         assertEquals(Action.TRAV_IN, Action.normalize("trav-in"))
         assertEquals(Action.TRAV_OUT, Action.normalize("trav-out"))
+    }
+
+    @Test
+    fun normalizeToggles() {
+        assertEquals(Action.CLOCK_TOGGLE, Action.normalize("clock"))
+        assertEquals(Action.CLOCK_TOGGLE, Action.normalize("TOGGLE-CLOCK"))
+        assertEquals(Action.CLOCK_TOGGLE, Action.normalize("check"))
+        assertEquals(Action.TRAV_TOGGLE, Action.normalize("travel"))
+        assertEquals(Action.TRAV_TOGGLE, Action.normalize("trav"))
+        assertEquals(Action.TRAV_TOGGLE, Action.normalize("TOGGLE-TRAVEL"))
     }
 
     @Test

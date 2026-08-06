@@ -11,9 +11,10 @@ fun main(args: Array<String>) {
     val settings = Settings()
 
     if (args.isNotEmpty()) {
-        val normalizedAction = Action.normalize(args[0])
+        val baseAction = Action.normalize(args[0])
 
-        if (normalizedAction != null && normalizedAction != "export") {
+        if (baseAction != null && baseAction != "export") {
+            val normalizedAction = dbHelper.resolveToggleBlocking(baseAction)
             val lastCheck = dbHelper.getLastClockActionBlocking()?.button_id
             val lastTravel = dbHelper.getLastTravelActionBlocking()?.button_id
 

@@ -10,6 +10,8 @@
     <string name="shortcut_flx">FLX</string>
     <string name="shortcut_trav_in">Reise Start</string>
     <string name="shortcut_trav_out">Reise Ende</string>
+    <string name="shortcut_clock_toggle">Clock-in/out</string>
+    <string name="shortcut_trav_toggle">Reise Start/Ende</string>
     <string name="shortcut_export_short">export</string>
     <string name="shortcut_export_long">export current month</string>
 </resources>

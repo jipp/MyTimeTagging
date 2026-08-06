@@ -260,7 +260,8 @@ class TimeTaggingViewModel(
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis(), force: Boolean = false) {
         viewModelScope.launch {
-            val normalizedAction = Action.normalize(action) ?: action
+            val baseAction = Action.normalize(action) ?: action
+            val normalizedAction = databaseHelper.resolveToggle(baseAction)
             
             val lastCheck = lastCheckAction.value
             val lastCheckTs = _lastCheckTimestamp.value

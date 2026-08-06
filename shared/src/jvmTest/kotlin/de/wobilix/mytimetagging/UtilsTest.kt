@@ -73,7 +73,7 @@ class UtilsTest {
 
     @Test
     fun actionAll() {
-        assertEquals(setOf("clock-in", "clock-out", "ONCL", "ILL", "VAC", "FLX", "TRAV-in", "TRAV-out"), Action.all)
+        assertEquals(setOf("clock-in", "clock-out", "ONCL", "ILL", "VAC", "FLX", "TRAV-in", "TRAV-out", "clock-toggle", "trav-toggle"), Action.all)
         assertTrue(Action.CLOCK_IN in Action.all)
         assertTrue(Action.CLOCK_OUT in Action.all)
         assertTrue(Action.ONCL in Action.all)

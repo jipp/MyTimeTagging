@@ -20,10 +20,11 @@ class MainActivity : ComponentActivity() {
         val settings = Settings(applicationContext)
 
         val rawAction = intent.getStringExtra("action")
-        val action = rawAction?.let { Action.normalize(it) } ?: rawAction
+        val baseAction = rawAction?.let { Action.normalize(it) } ?: rawAction
 
-        if (action != null && action in Action.all) {
+        if (baseAction != null && baseAction in Action.all) {
             runBlocking(Dispatchers.IO) {
+                val action = dbHelper.resolveToggleBlocking(baseAction)
                 val lastCheck = dbHelper.getLastClockActionBlocking()?.button_id
                 val lastTravel = dbHelper.getLastTravelActionBlocking()?.button_id
 
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        if (action == "export") {
+        if (baseAction == "export") {
             runBlocking(Dispatchers.IO) {
                 val start = startOfMonthMillis()
                 val end = endOfMonthMillis()

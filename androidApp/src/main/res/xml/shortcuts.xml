@@ -1,34 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="clock_in"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_clock_in_short"
-        android:shortcutLongLabel="@string/shortcut_clock_in_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="de.wobilix.mytimetagging"
-            android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="clock-in" />
-        </intent>
-        <categories android:name="android.shortcut.conversation" />
-    </shortcut>
-    <shortcut
-        android:shortcutId="clock_out"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_clock_out_short"
-        android:shortcutLongLabel="@string/shortcut_clock_out_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="de.wobilix.mytimetagging"
-            android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="clock-out" />
-        </intent>
-        <categories android:name="android.shortcut.conversation" />
-    </shortcut>
-    <shortcut
         android:shortcutId="oncl"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
@@ -81,6 +53,73 @@
         </intent>
     </shortcut>
     <shortcut
+        android:shortcutId="export"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_export_short"
+        android:shortcutLongLabel="@string/shortcut_export_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="export" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="clock_toggle"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_clock_toggle"
+        android:shortcutLongLabel="@string/shortcut_clock_toggle">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="clock-toggle" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="trav_toggle"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_trav_toggle"
+        android:shortcutLongLabel="@string/shortcut_trav_toggle">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="trav-toggle" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="clock_in"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_clock_in_short"
+        android:shortcutLongLabel="@string/shortcut_clock_in_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="clock-in" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="clock_out"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_clock_out_short"
+        android:shortcutLongLabel="@string/shortcut_clock_out_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.wobilix.mytimetagging"
+            android:targetClass="de.wobilix.mytimetagging.MainActivity">
+            <extra android:name="action" android:value="clock-out" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
         android:shortcutId="trav_in"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"
@@ -104,19 +143,6 @@
             android:targetPackage="de.wobilix.mytimetagging"
             android:targetClass="de.wobilix.mytimetagging.MainActivity">
             <extra android:name="action" android:value="TRAV-out" />
-        </intent>
-    </shortcut>
-    <shortcut
-        android:shortcutId="export"
-        android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:shortcutShortLabel="@string/shortcut_export_short"
-        android:shortcutLongLabel="@string/shortcut_export_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="de.wobilix.mytimetagging"
-            android:targetClass="de.wobilix.mytimetagging.MainActivity">
-            <extra android:name="action" android:value="export" />
         </intent>
     </shortcut>
 </shortcuts>

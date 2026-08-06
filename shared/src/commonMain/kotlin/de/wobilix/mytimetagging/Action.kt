@@ -9,8 +9,10 @@ object Action {
     const val FLX = "FLX"
     const val TRAV_IN = "TRAV-in"
     const val TRAV_OUT = "TRAV-out"
+    const val CLOCK_TOGGLE = "clock-toggle"
+    const val TRAV_TOGGLE = "trav-toggle"
 
-    val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, FLX, TRAV_IN, TRAV_OUT)
+    val all = setOf(CLOCK_IN, CLOCK_OUT, ONCL, ILL, VAC, FLX, TRAV_IN, TRAV_OUT, CLOCK_TOGGLE, TRAV_TOGGLE)
 
     val specialActions = setOf(ONCL, ILL, VAC, FLX)
 
@@ -26,8 +28,10 @@ object Action {
             "ill", "sick" -> ILL
             "vac", "vacation" -> VAC
             "flx", "flex" -> FLX
-            "trav", "travel", "trav-in" -> TRAV_IN
+            "trav-in" -> TRAV_IN
             "trav-out" -> TRAV_OUT
+            "clock", "toggle-clock", "check" -> CLOCK_TOGGLE
+            "travel", "toggle-travel", "trav" -> TRAV_TOGGLE
             "export" -> "export"
             else -> null
         }
