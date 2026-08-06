@@ -90,4 +90,7 @@
     <string name="feedback_include_device_info">Include device information</string>
     <string name="feedback_send">Send</string>
     <string name="feedback_success">Thank you! Your feedback has been submitted.</string>
+    <string name="label_active_session">Active Session</string>
+    <string name="label_on_travel">On Travel</string>
+    <string name="label_status_idle">Ready to Tag</string>
 </resources>

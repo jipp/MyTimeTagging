@@ -2,6 +2,8 @@ package de.wobilix.mytimetagging
 
 import de.wobilix.mytimetagging.db.TimeEntry
 
+enum class ExportFormat { JSON, CSV }
+
 fun buildJsonExport(entries: List<TimeEntry>): String {
     val items = entries.sortedBy { it.timestamp }.joinToString(",\n    ") { entry ->
         val action = entry.button_id.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }

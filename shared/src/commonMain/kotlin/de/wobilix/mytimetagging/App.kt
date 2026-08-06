@@ -477,23 +477,3 @@ fun getActionLabel(actionId: String, detailed: Boolean = false): String {
     }
 }
 
-internal fun formatDuration(millis: Long, format: DurationFormat = DurationFormat.HHMM): String {
-    val absMillis = if (millis < 0) -millis else millis
-    val sign = if (millis < 0) "-" else ""
-
-    return when (format) {
-        DurationFormat.HHMM -> {
-            val totalSeconds = absMillis / 1000
-            val h = totalSeconds / 3600
-            val m = (totalSeconds % 3600) / 60
-            fun pad(n: Long) = n.toString().padStart(2, '0')
-            "$sign${pad(h)}:${pad(m)}"
-        }
-        DurationFormat.Decimal -> {
-            val totalHundredths = (absMillis.toDouble() / 36000.0 + 0.5).toLong()
-            val h = totalHundredths / 100
-            val cent = totalHundredths % 100
-            "$sign$h.${cent.toString().padStart(2, '0')}"
-        }
-    }
-}

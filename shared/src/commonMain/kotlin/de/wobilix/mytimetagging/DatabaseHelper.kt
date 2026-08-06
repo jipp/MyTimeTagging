@@ -223,6 +223,76 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         return firstLine.contains(";") && !firstLine.trimStart().startsWith("[") && !firstLine.trimStart().startsWith("{")
     }
 
+    private fun performSmartInsert(action: String, timestamp: Long, force: Boolean) {
+        val baseAction = Action.normalize(action) ?: action
+        val normalizedAction = resolveToggleBlocking(baseAction)
+
+        val lastClock = getLastClockActionBlocking()
+        val lastTravel = getLastTravelActionBlocking()
+
+        if (!force) {
+            if (normalizedAction == Action.CLOCK_IN && lastClock?.button_id == Action.CLOCK_IN) return
+            if (normalizedAction == Action.CLOCK_OUT && (lastClock == null || lastClock.button_id == Action.CLOCK_OUT)) return
+
+            if (normalizedAction == Action.TRAV_IN && lastTravel?.button_id == Action.TRAV_IN) return
+            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel.button_id == Action.TRAV_OUT)) return
+        }
+
+        queries.transaction {
+            if (normalizedAction == Action.CLOCK_OUT && lastClock?.button_id == Action.CLOCK_IN) {
+                var currentSplitTs: Long = lastClock.timestamp
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        queries.insert(Action.CLOCK_OUT, nextMidnight)
+                        queries.insert(Action.CLOCK_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
+                    }
+                }
+            }
+            if (normalizedAction == Action.TRAV_OUT && lastTravel?.button_id == Action.TRAV_IN) {
+                var currentSplitTs: Long = lastTravel.timestamp
+                if (timestamp > currentSplitTs) {
+                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
+                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
+                        queries.insert(Action.TRAV_OUT, nextMidnight)
+                        queries.insert(Action.TRAV_IN, nextMidnight)
+                        currentSplitTs = nextMidnight
+                    }
+                }
+            }
+
+            if (normalizedAction == Action.ONCL) {
+                val targetDayStart = dayStartMillis(timestamp)
+                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = queries.selectTodayByAction(targetDayStart, targetDayEnd, normalizedAction).executeAsOne()
+                if (countToday > 0) return@transaction
+            }
+
+            if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
+                val targetDayStart = dayStartMillis(timestamp)
+                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
+                val countToday = queries.countExclusiveActionsToday(targetDayStart, targetDayEnd).executeAsOne()
+                if (countToday > 0) return@transaction
+            }
+
+            val finalTs = if (normalizedAction in Action.specialActions) {
+                dayStartMillis(timestamp)
+            } else {
+                (timestamp / 1000) * 1000
+            }
+            queries.insert(normalizedAction, finalTs)
+        }
+    }
+
+    suspend fun smartInsert(action: String, timestamp: Long, force: Boolean = false) = withContext(Dispatchers.IO) {
+        performSmartInsert(action, timestamp, force)
+    }
+
+    fun smartInsertBlocking(action: String, timestamp: Long, force: Boolean = false) {
+        performSmartInsert(action, timestamp, force)
+    }
+
     // Blocking variants for shortcut/intent handlers that run outside coroutine scope
     fun insertEntryBlocking(buttonId: String, timestamp: Long) {
         val normalized = Action.normalize(buttonId) ?: buttonId

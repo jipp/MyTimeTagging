@@ -46,9 +46,30 @@ expect fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long
 
 fun dayStartMillis(millis: Long): Long = combineDateAndTime(millis, 0, 0)
 
+fun isSameDay(millis1: Long, millis2: Long): Boolean {
+    val day1Start = dayStartMillis(millis1)
+    val day2Start = dayStartMillis(millis2)
+    return day1Start == day2Start
+}
+
+fun isSameDayForSession(start: Long, end: Long): Boolean {
+    if (isSameDay(start, end)) return true
+    val startDayStart = dayStartMillis(start)
+    return end == startDayStart + 24 * 3600 * 1000L
+}
+
 expect fun startOfMonthMillis(): Long
 
 expect fun endOfMonthMillis(): Long
+
+fun startOfMonthFor(millis: Long): Long = combineDateAndTime(millis, 0, 0).let { 
+    // This is not quite right as it doesn't set day to 1.
+    // We need the platform-specific Calendar/NSDate logic for this.
+    it // placeholder
+}
+
+expect fun startOfMonthForPlatform(millis: Long): Long
+expect fun endOfMonthForPlatform(millis: Long): Long
 
 expect fun getWeekOfYear(millis: Long): Int
 

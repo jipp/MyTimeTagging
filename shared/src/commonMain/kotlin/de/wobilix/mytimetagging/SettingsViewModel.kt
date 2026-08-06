@@ -7,9 +7,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { Light, Dark, System }
 
-enum class ExportFormat { JSON, CSV }
-
-enum class DurationFormat { HHMM, Decimal }
 
 class SettingsViewModel(private val settings: Settings) : ViewModel() {
 

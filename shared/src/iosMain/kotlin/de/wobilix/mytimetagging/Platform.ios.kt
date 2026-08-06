@@ -361,30 +361,36 @@ actual fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long {
     return (combined.timeIntervalSince1970 * 1000).toLong()
 }
 
-actual fun startOfMonthMillis(): Long {
+actual fun startOfMonthMillis(): Long = startOfMonthForPlatform(currentTimeMillis())
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun endOfMonthMillis(): Long = endOfMonthForPlatform(currentTimeMillis())
+
+actual fun startOfMonthForPlatform(millis: Long): Long {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val calendar = NSCalendar.currentCalendar
-    val components = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = NSDate())
+    val components = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = date)
     components.setDay(1L)
     components.setHour(0L)
     components.setMinute(0L)
     components.setSecond(0L)
     components.setNanosecond(0L)
-    val startOfMonth = calendar.dateFromComponents(components) ?: return currentTimeMillis()
+    val startOfMonth = calendar.dateFromComponents(components) ?: return millis
     return (startOfMonth.timeIntervalSince1970 * 1000).toLong()
 }
 
 @OptIn(ExperimentalForeignApi::class)
-actual fun endOfMonthMillis(): Long {
+actual fun endOfMonthForPlatform(millis: Long): Long {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val calendar = NSCalendar.currentCalendar
-    val now = NSDate()
-    val components = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = now)
-    val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = now).useContents { length.toInt() }
+    val components = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth, fromDate = date)
+    val daysInMonth = calendar.rangeOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitMonth, forDate = date).useContents { length.toInt() }
     components.setDay(daysInMonth.toLong())
     components.setHour(0L)
     components.setMinute(0L)
     components.setSecond(0L)
     components.setNanosecond(0L)
-    val startOfLastDay = calendar.dateFromComponents(components) ?: return currentTimeMillis()
+    val startOfLastDay = calendar.dateFromComponents(components) ?: return millis
     return (startOfLastDay.timeIntervalSince1970 * 1000).toLong() + 24 * 3600 * 1000L
 }
 

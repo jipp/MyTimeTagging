@@ -16,9 +16,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,6 +40,90 @@ fun Modifier.bouncyClick(interactionSource: MutableInteractionSource = remember 
             scaleY = scale
         }
     )
+}
+
+@Composable
+fun Modifier.clickableWithHaptics(
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    enabled: Boolean = true,
+    onClick: () -> Unit
+): Modifier {
+    val haptic = rememberHapticEngine()
+    return this
+        .bouncyClick(interactionSource)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = {
+                haptic.confirm()
+                onClick()
+            }
+        )
+}
+
+@Composable
+fun StatusHeader(viewModel: TimeTaggingViewModel) {
+    val activeCheckInTs by viewModel.activeCheckInTimestamp.collectAsState()
+    val activeTravelTs by viewModel.activeTravelTimestamp.collectAsState()
+
+    var currentTime by remember { mutableStateOf(currentTimeMillis()) }
+
+    LaunchedEffect(activeCheckInTs != null || activeTravelTs != null) {
+        if (activeCheckInTs != null || activeTravelTs != null) {
+            while (true) {
+                delay(1000)
+                currentTime = currentTimeMillis()
+            }
+        }
+    }
+
+    if (activeCheckInTs != null || activeTravelTs != null) {
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Pulse Animation
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .graphicsLayer {
+                            val pulse = ((currentTime / 1000) % 2).toInt()
+                            alpha = if (pulse == 0) 0.4f else 1f
+                            scaleX = if (pulse == 0) 0.9f else 1.1f
+                            scaleY = scaleX
+                        }
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                )
+
+                Column {
+                    if (activeCheckInTs != null) {
+                        val duration = maxOf(0L, currentTime - activeCheckInTs!!)
+                        Text(
+                            stringResource(Res.string.label_active_session) + ": " + formatDuration(duration),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (activeTravelTs != null) {
+                        val duration = maxOf(0L, currentTime - activeTravelTs!!)
+                        Text(
+                            stringResource(Res.string.label_on_travel) + ": " + formatDuration(duration),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -58,10 +147,12 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val cardSpacing = 16.dp
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(screenPadding),
+        modifier = Modifier.fillMaxSize().padding(screenPadding).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(cardSpacing),
     ) {
+        StatusHeader(viewModel)
+
         // Main Work Session Card
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -220,7 +311,6 @@ private fun SpecialActionButton(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconColor: Color = contentColor
 ) {
-    val haptic = rememberHapticEngine()
     val interactionSource = remember { MutableInteractionSource() }
     val baseColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
     val color = if (checked) iconColor.copy(alpha = 0.12f) else baseColor
@@ -235,15 +325,10 @@ private fun SpecialActionButton(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .bouncyClick(interactionSource)
-                .clickable(
+                .clickableWithHaptics(
                     enabled = enabled,
                     interactionSource = interactionSource,
-                    indication = null, // Indication handled by GlassSurface or bouncyClick scale
-                    onClick = {
-                        haptic.confirm()
-                        onClick()
-                    }
+                    onClick = onClick
                 )
         ) {
             Icon(

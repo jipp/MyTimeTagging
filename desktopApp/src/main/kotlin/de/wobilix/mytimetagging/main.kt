@@ -1,5 +1,7 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.runtime.*
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import mytimetagging.shared.generated.resources.Res
@@ -14,46 +16,8 @@ fun main(args: Array<String>) {
         val baseAction = Action.normalize(args[0])
 
         if (baseAction != null && baseAction != "export") {
-            val normalizedAction = dbHelper.resolveToggleBlocking(baseAction)
-            val lastCheck = dbHelper.getLastClockActionBlocking()?.button_id
-            val lastTravel = dbHelper.getLastTravelActionBlocking()?.button_id
-
-            if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) {
-                println("Error: Already clocked in")
-                return
-            }
-            if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) {
-                println("Error: Must clock in before clocking out")
-                return
-            }
-            if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) {
-                println("Error: Travel already in progress")
-                return
-            }
-            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) {
-                println("Error: No active travel to end")
-                return
-            }
-
-            if (normalizedAction == Action.ONCL) {
-                val todayStart = startOfTodayMillis()
-                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                if (dbHelper.countTodayByActionBlocking(todayStart, todayEnd, normalizedAction) > 0) {
-                    println("Error: $normalizedAction already used today")
-                    return
-                }
-            }
-
-            if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
-                val todayStart = startOfTodayMillis()
-                val todayEnd = todayStart + 24 * 60 * 60 * 1000L - 1
-                if (dbHelper.countExclusiveActionsTodayBlocking(todayStart, todayEnd) > 0) {
-                    println("Error: Special action (ILL/VAC/FLX) already used today")
-                    return
-                }
-            }
-            dbHelper.insertEntryBlocking(normalizedAction, System.currentTimeMillis())
-            println("Inserted: $normalizedAction")
+            dbHelper.smartInsertBlocking(baseAction, System.currentTimeMillis())
+            println("Inserted: $baseAction")
             return
         }
     }
@@ -80,15 +44,43 @@ fun main(args: Array<String>) {
 
     val deps = AppDependencies(dbHelper, settings)
     application {
-        Window(
-            onCloseRequest = {
-                dbHelper.close()
-                exitApplication()
-            },
-            title = "MyTimeTagging",
-            icon = painterResource(Res.drawable.app_icon)
-        ) {
-            App(deps)
+        var isWindowOpen by remember { mutableStateOf(true) }
+        val lastAction by dbHelper.observeLastClockAction().collectAsState(null)
+        val isClockedIn = lastAction?.button_id == Action.CLOCK_IN
+
+        Tray(
+            icon = painterResource(Res.drawable.app_icon),
+            tooltip = "MyTimeTagging",
+            menu = {
+                Item(
+                    text = if (isClockedIn) "Clock Out" else "Clock In",
+                    onClick = {
+                        dbHelper.smartInsertBlocking(Action.CLOCK_TOGGLE, System.currentTimeMillis())
+                    }
+                )
+                Item(
+                    text = if (isWindowOpen) "Hide Window" else "Show Window",
+                    onClick = { isWindowOpen = !isWindowOpen }
+                )
+                Separator()
+                Item(
+                    text = "Exit",
+                    onClick = {
+                        dbHelper.close()
+                        exitApplication()
+                    }
+                )
+            }
+        )
+
+        if (isWindowOpen) {
+            Window(
+                onCloseRequest = { isWindowOpen = false },
+                title = "MyTimeTagging",
+                icon = painterResource(Res.drawable.app_icon)
+            ) {
+                App(deps)
+            }
         }
     }
 }

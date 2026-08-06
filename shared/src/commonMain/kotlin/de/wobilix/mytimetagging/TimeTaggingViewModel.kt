@@ -68,8 +68,12 @@ class TimeTaggingViewModel(
     val lastCheckAction: StateFlow<String?> = lastClockEntry.map { it?.button_id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _lastCheckTimestamp = lastClockEntry.map { it?.timestamp }
+    val lastCheckTimestamp: StateFlow<Long?> = lastClockEntry.map { it?.timestamp }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val activeCheckInTimestamp: StateFlow<Long?> = lastClockEntry.map {
+        if (it?.button_id == Action.CLOCK_IN) it.timestamp else null
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val lastTravelEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastTravelAction()
         .flowOn(Dispatchers.Default)
@@ -78,8 +82,12 @@ class TimeTaggingViewModel(
     val lastTravelAction: StateFlow<String?> = lastTravelEntry.map { it?.button_id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _lastTravelTimestamp = lastTravelEntry.map { it?.timestamp }
+    val lastTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map { it?.timestamp }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val activeTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map {
+        if (it?.button_id == Action.TRAV_IN) it.timestamp else null
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val todayEntries: StateFlow<List<TimeEntry>> = flow {
         val todayStart = startOfTodayMillis()
@@ -173,6 +181,42 @@ class TimeTaggingViewModel(
                 }
             }
         }
+        checkAutoExport()
+    }
+
+    private fun checkAutoExport() {
+        viewModelScope.launch {
+            val lastMonth = settings.getString("last_auto_export_month", "")
+            val now = currentTimeMillis()
+            val currentMonth = "${getYear(now)}-${getMonth(now)}"
+
+            if (lastMonth.isNotEmpty() && lastMonth != currentMonth) {
+                val folder = settings.getString("export_folder", "")
+                if (folder.isNotEmpty()) {
+                    val prevMonthTs = startOfMonthMillis() - 24 * 3600 * 1000L
+                    val start = startOfMonthForPlatform(prevMonthTs)
+                    val end = endOfMonthForPlatform(prevMonthTs)
+                    performExport(start, end)
+                }
+            }
+            settings.putString("last_auto_export_month", currentMonth)
+        }
+    }
+
+    suspend fun performExport(start: Long, end: Long): String? {
+        val entriesInRange = databaseHelper.getEntriesInRange(start, end)
+        if (entriesInRange.isEmpty()) return null
+
+        val formatStr = settings.getString("export_format", ExportFormat.JSON.name)
+        val format = try { ExportFormat.valueOf(formatStr) } catch (_: Exception) { ExportFormat.JSON }
+        val content = buildExport(entriesInRange, format)
+
+        val startDate = formatDateYYYYMMDD(start)
+        val endDate = formatDateYYYYMMDD(end - 1000L)
+        val fileName = "mytimetagging_${startDate}_${endDate}.${exportFileExtension(format)}"
+        val folderPath = settings.getString("export_folder", "")
+
+        return saveFileToExportFolder(fileName, content, folderPath)
     }
 
     private fun mapEntriesToSessions(result: List<TimeEntry>): List<TimeSession> {
@@ -260,64 +304,7 @@ class TimeTaggingViewModel(
 
     fun insertEntry(action: String, timestamp: Long = currentTimeMillis(), force: Boolean = false) {
         viewModelScope.launch {
-            val baseAction = Action.normalize(action) ?: action
-            val normalizedAction = databaseHelper.resolveToggle(baseAction)
-            
-            val lastCheck = lastCheckAction.value
-            val lastCheckTs = _lastCheckTimestamp.value
-            val lastTravel = lastTravelAction.value
-            val lastTravelTs = _lastTravelTimestamp.value
-
-            if (!force) {
-                if (normalizedAction == Action.CLOCK_IN && lastCheck == Action.CLOCK_IN) return@launch
-                if (normalizedAction == Action.CLOCK_OUT && (lastCheck == null || lastCheck == Action.CLOCK_OUT)) return@launch
-
-                if (normalizedAction == Action.TRAV_IN && lastTravel == Action.TRAV_IN) return@launch
-                if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel == Action.TRAV_OUT)) return@launch
-            }
-
-            if (normalizedAction == Action.CLOCK_OUT && lastCheck == Action.CLOCK_IN && lastCheckTs != null) {
-                var currentSplitTs: Long = lastCheckTs
-                if (timestamp > currentSplitTs) {
-                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
-                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
-                        databaseHelper.insertEntry(Action.CLOCK_OUT, nextMidnight)
-                        databaseHelper.insertEntry(Action.CLOCK_IN, nextMidnight)
-                        currentSplitTs = nextMidnight
-                    }
-                }
-            }
-            if (normalizedAction == Action.TRAV_OUT && lastTravel == Action.TRAV_IN && lastTravelTs != null) {
-                var currentSplitTs: Long = lastTravelTs
-                if (timestamp > currentSplitTs) {
-                    while (!isSameDayForSession(currentSplitTs, timestamp)) {
-                        val nextMidnight = dayStartMillis(currentSplitTs) + 24 * 3600 * 1000L
-                        databaseHelper.insertEntry(Action.TRAV_OUT, nextMidnight)
-                        databaseHelper.insertEntry(Action.TRAV_IN, nextMidnight)
-                        currentSplitTs = nextMidnight
-                    }
-                }
-            }
-
-            if (normalizedAction == Action.ONCL) {
-                val targetDayStart = dayStartMillis(timestamp)
-                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
-                val countToday = databaseHelper.countTodayByActionBlocking(targetDayStart, targetDayEnd, normalizedAction)
-                if (countToday > 0) return@launch
-            }
-
-            if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
-                val targetDayStart = dayStartMillis(timestamp)
-                val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
-                val countToday = databaseHelper.countExclusiveActionsTodayBlocking(targetDayStart, targetDayEnd)
-                if (countToday > 0) return@launch
-            }
-            val finalTs = if (normalizedAction in Action.specialActions) {
-                dayStartMillis(timestamp)
-            } else {
-                (timestamp / 1000) * 1000
-            }
-            databaseHelper.insertEntry(normalizedAction, finalTs)
+            databaseHelper.smartInsert(action, timestamp, force)
         }
     }
 
@@ -392,16 +379,5 @@ class TimeTaggingViewModel(
         return lastWeek != null && lastWeek.year == year && lastWeek.week == week
     }
 
-    private fun isSameDay(millis1: Long, millis2: Long): Boolean {
-        val day1Start = dayStartMillis(millis1)
-        val day2Start = dayStartMillis(millis2)
-        return day1Start == day2Start
-    }
-
-    private fun isSameDayForSession(start: Long, end: Long): Boolean {
-        if (isSameDay(start, end)) return true
-        val startDayStart = dayStartMillis(start)
-        return end == startDayStart + 24 * 3600 * 1000L
-    }
 }
 

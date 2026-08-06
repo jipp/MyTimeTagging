@@ -255,8 +255,13 @@ actual fun combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long {
     return cal.timeInMillis
 }
 
-actual fun startOfMonthMillis(): Long {
+actual fun startOfMonthMillis(): Long = startOfMonthForPlatform(currentTimeMillis())
+
+actual fun endOfMonthMillis(): Long = endOfMonthForPlatform(currentTimeMillis())
+
+actual fun startOfMonthForPlatform(millis: Long): Long {
     val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
     val y = cal.get(Calendar.YEAR)
     val m = cal.get(Calendar.MONTH)
     cal.clear()
@@ -265,8 +270,9 @@ actual fun startOfMonthMillis(): Long {
     return cal.timeInMillis
 }
 
-actual fun endOfMonthMillis(): Long {
+actual fun endOfMonthForPlatform(millis: Long): Long {
     val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
     val y = cal.get(Calendar.YEAR)
     val m = cal.get(Calendar.MONTH)
     val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
