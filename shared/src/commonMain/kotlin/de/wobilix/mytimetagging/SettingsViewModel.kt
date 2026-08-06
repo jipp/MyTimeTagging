@@ -25,6 +25,9 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
     private val _durationFormat = MutableStateFlow(loadDurationFormat())
     val durationFormat: StateFlow<DurationFormat> = _durationFormat.asStateFlow()
 
+    private val _halfDayDates = MutableStateFlow(settings.getString(KEY_HALF_DAY_DATES, "12-24, 12-31"))
+    val halfDayDates: StateFlow<String> = _halfDayDates.asStateFlow()
+
     private val _deductLunchBreak = MutableStateFlow(
         settings.getString(KEY_DEDUCT_LUNCH_BREAK, "false").toBoolean()
     )
@@ -48,6 +51,11 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
     fun setDurationFormat(format: DurationFormat) {
         settings.putString(KEY_DURATION_FORMAT, format.name)
         _durationFormat.value = format
+    }
+
+    fun setHalfDayDates(dates: String) {
+        settings.putString(KEY_HALF_DAY_DATES, dates)
+        _halfDayDates.value = dates
     }
 
     fun setDeductLunchBreak(enabled: Boolean) {
@@ -88,5 +96,6 @@ class SettingsViewModel(private val settings: Settings) : ViewModel() {
         private const val KEY_EXPORT_FORMAT = "export_format"
         private const val KEY_DURATION_FORMAT = "duration_format"
         private const val KEY_DEDUCT_LUNCH_BREAK = "deduct_lunch_break"
+        private const val KEY_HALF_DAY_DATES = "half_day_dates"
     }
 }

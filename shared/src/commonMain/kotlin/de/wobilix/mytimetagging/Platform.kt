@@ -55,3 +55,5 @@ expect fun getWeekOfYear(millis: Long): Int
 expect fun getYear(millis: Long): Int
 
 expect fun getMonth(millis: Long): Int
+
+expect fun getDayOfMonth(millis: Long): Int

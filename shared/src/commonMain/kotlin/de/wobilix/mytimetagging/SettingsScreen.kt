@@ -93,6 +93,25 @@ fun SettingsDialog(
 
                 HorizontalDivider()
 
+                // Half-day dates setting
+                val halfDayDates by settingsViewModel.halfDayDates.collectAsState()
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedTextField(
+                        value = halfDayDates,
+                        onValueChange = { settingsViewModel.setHalfDayDates(it) },
+                        label = { Text(stringResource(Res.string.settings_half_day_dates)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = stringResource(Res.string.settings_half_day_dates_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+
+                HorizontalDivider()
+
                 // Export folder preference
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedTextField(

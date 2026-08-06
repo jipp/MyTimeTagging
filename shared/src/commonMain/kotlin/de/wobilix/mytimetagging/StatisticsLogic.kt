@@ -5,10 +5,10 @@ data class MonthStats(
     val month: Int,
     val totalMillis: Long,
     val workDays: Int,
-    val onclCount: Int,
-    val illCount: Int,
-    val vacCount: Int,
-    val flxCount: Int,
+    val onclCount: Double,
+    val illCount: Double,
+    val vacCount: Double,
+    val flxCount: Double,
     val travMillis: Long
 ) {
     val avgMillisPerDay: Long get() = if (workDays > 0) totalMillis / workDays else 0L
@@ -17,8 +17,14 @@ data class MonthStats(
 internal fun computeMonthlyStats(
     entries: List<de.wobilix.mytimetagging.db.TimeEntry>,
     sessions: List<TimeSession>,
-    deductLunch: Boolean
+    deductLunch: Boolean,
+    halfDayDates: String = ""
 ): List<MonthStats> {
+    val halfDayList = halfDayDates.split(",")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .toSet()
+
     // Group sessions by year-month
     val sessionsByMonth = sessions.groupBy { Pair(getYear(it.timestamp), getMonth(it.timestamp)) }
     // Group entries by year-month for ONCL/ILL/VAC counts
@@ -36,10 +42,25 @@ internal fun computeMonthlyStats(
             .map { combineDateAndTime(it.timestamp, 0, 0) }
             .toSet()
             .size
-        val onclCount = monthEntries.count { it.button_id == Action.ONCL }
-        val illCount = monthEntries.count { it.button_id == Action.ILL }
-        val vacCount = monthEntries.count { it.button_id == Action.VAC }
-        val flxCount = monthEntries.count { it.button_id == Action.FLX }
+        
+        fun countAction(actionId: String): Double {
+            return monthEntries.filter { it.button_id == actionId }.sumOf { entry ->
+                if (actionId == Action.VAC || actionId == Action.FLX) {
+                    val monthVal = getMonth(entry.timestamp)
+                    val dayVal = getDayOfMonth(entry.timestamp)
+                    val dateKey = "${monthVal.toString().padStart(2, '0')}-${dayVal.toString().padStart(2, '0')}"
+                    if (dateKey in halfDayList) 0.5 else 1.0
+                } else {
+                    1.0
+                }
+            }
+        }
+        
+        val onclCount = countAction(Action.ONCL)
+        val illCount = countAction(Action.ILL)
+        val vacCount = countAction(Action.VAC)
+        val flxCount = countAction(Action.FLX)
+
         val travMillis = monthSessions
             .filter { it.clockIn?.button_id == Action.TRAV_IN }
             .sumOf { it.effectiveDurationMillis(deductLunch) }

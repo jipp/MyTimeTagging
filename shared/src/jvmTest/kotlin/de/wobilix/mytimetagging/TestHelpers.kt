@@ -3,6 +3,9 @@ package de.wobilix.mytimetagging
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import de.wobilix.mytimetagging.db.TimeTaggingDatabase
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
 /**
  * Creates a DatabaseHelper backed by an in-memory SQLite database for testing.
  */
@@ -18,11 +21,18 @@ fun createTestDatabaseHelper(): DatabaseHelper {
 class MockSettings : Settings() {
     private val longs = mutableMapOf<String, Long>()
     private val strings = mutableMapOf<String, String>()
+    private val _halfDayDatesFlow = MutableStateFlow("12-24, 12-31")
 
     override fun getLong(key: String, defaultValue: Long): Long = longs[key] ?: defaultValue
     override fun putLong(key: String, value: Long) { longs[key] = value }
     override fun getString(key: String, defaultValue: String): String = strings[key] ?: defaultValue
-    override fun putString(key: String, value: String) { strings[key] = value }
+    override fun putString(key: String, value: String) { 
+        strings[key] = value 
+        if (key == "half_day_dates") {
+            _halfDayDatesFlow.value = value
+        }
+    }
+    override fun halfDayDatesFlow(): Flow<String> = _halfDayDatesFlow
 }
 
 /**

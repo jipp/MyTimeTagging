@@ -75,10 +75,10 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.ONCL), totalOncl.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.ILL), totalIll.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.VAC), totalVac.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.FLX), totalFlx.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.ILL), formatCount(totalIll), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.VAC), formatCount(totalVac), MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.FLX), formatCount(totalFlx), MaterialTheme.colorScheme.primary)
                     StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.primary)
                 }
             }
@@ -131,11 +131,11 @@ private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallStat(stringResource(Res.string.stats_days_short), stats.workDays.toString())
-                SmallStat(getActionLabel(Action.ONCL), stats.onclCount.toString())
-                SmallStat(getActionLabel(Action.ILL), stats.illCount.toString())
-                SmallStat(getActionLabel(Action.VAC), stats.vacCount.toString())
-                SmallStat(getActionLabel(Action.FLX), stats.flxCount.toString())
+                SmallStat(stringResource(Res.string.stats_days), stats.workDays.toString())
+                SmallStat(getActionLabel(Action.ONCL), formatCount(stats.onclCount))
+                SmallStat(getActionLabel(Action.ILL), formatCount(stats.illCount))
+                SmallStat(getActionLabel(Action.VAC), formatCount(stats.vacCount))
+                SmallStat(getActionLabel(Action.FLX), formatCount(stats.flxCount))
                 SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat))
             }
         }
@@ -148,6 +148,10 @@ private fun SmallStat(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
     }
+}
+
+private fun formatCount(value: Double): String {
+    return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 }
 
 @Composable

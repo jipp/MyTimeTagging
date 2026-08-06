@@ -233,7 +233,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
 }
 
 @Composable
-private fun SummaryItem(label: String, count: Int, modifier: Modifier = Modifier) {
+private fun SummaryItem(label: String, count: Double, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -244,7 +244,7 @@ private fun SummaryItem(label: String, count: Int, modifier: Modifier = Modifier
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall)
             Text(
-                count.toString(),
+                if (count % 1.0 == 0.0) count.toInt().toString() else count.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary

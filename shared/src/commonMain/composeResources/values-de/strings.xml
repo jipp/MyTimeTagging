@@ -64,6 +64,8 @@
     <string name="settings_format_decimal">Dezimal</string>
     <string name="settings_format_json">JSON</string>
     <string name="settings_format_csv">CSV (Excel)</string>
+    <string name="settings_half_day_dates">Halbtags-Termine (MM-TT)</string>
+    <string name="settings_half_day_dates_hint">Kommagetrennte Liste von Daten, die als 0,5 Tage zählen (z.B. 12-24, 12-31).</string>
     <string name="label_special">Sonderstempel</string>
     <string name="info_title">Informationen</string>
     <string name="label_version">Version</string>

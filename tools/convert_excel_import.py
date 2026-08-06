@@ -107,12 +107,12 @@ def parse_excel(filepath: str):
                         entries.append((in_dt, "Clock-in"))
                         entries.append((out_dt, "Clock-out"))
         else:
-            # Special types: ONCL, ILL, VAC - one entry per day
+            # Special types: ONCL, ILL, VAC, FLX - one entry per day
             day_key = (date, mapped)
             if day_key not in seen_special:
                 seen_special[day_key] = True
-                # Use 09:00 as default timestamp for special entries
-                special_dt = datetime(date.year, date.month, date.day, 9, 0)
+                # Special actions are now normalized to midnight (00:00)
+                special_dt = datetime(date.year, date.month, date.day, 0, 0)
                 entries.append((special_dt, mapped))
 
     return entries

@@ -237,3 +237,9 @@ actual fun getMonth(millis: Long): Int {
     cal.timeInMillis = millis
     return cal.get(Calendar.MONTH) + 1
 }
+
+actual fun getDayOfMonth(millis: Long): Int {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    return cal.get(Calendar.DAY_OF_MONTH)
+}

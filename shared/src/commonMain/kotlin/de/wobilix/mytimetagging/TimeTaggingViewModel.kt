@@ -104,18 +104,6 @@ class TimeTaggingViewModel(
         entries.any { it.button_id == Action.ILL || it.button_id == Action.VAC || it.button_id == Action.FLX }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    val onclCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.ONCL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-
-    val illCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.ILL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-
-    val vacationCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.VAC } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-
-    val flxCount: StateFlow<Int> = entries.map { result -> result.count { it.button_id == Action.FLX } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-
     private val _deductLunch = MutableStateFlow(settings.getString("deduct_lunch_break", "false").toBoolean())
     val deductLunch: StateFlow<Boolean> = _deductLunch.asStateFlow()
 
@@ -123,10 +111,22 @@ class TimeTaggingViewModel(
         _deductLunch.value = enabled
     }
 
-    val monthlyStats: StateFlow<List<MonthStats>> = combine(entries, sessions, deductLunch) { e, s, dl ->
-        computeMonthlyStats(e, s, dl)
+    val monthlyStats: StateFlow<List<MonthStats>> = combine(entries, sessions, deductLunch, settings.halfDayDatesFlow()) { e, s, dl, hd ->
+        computeMonthlyStats(e, s, dl, hd)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val onclCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.onclCount } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+
+    val illCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.illCount } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+
+    val vacationCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.vacCount } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+
+    val flxCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.flxCount } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
 
     val totalWorkMillis: StateFlow<Long> = sessions.combine(deductLunch) { s, dl ->
         s.sumOf { it.effectiveDurationMillis(dl) }

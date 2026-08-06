@@ -64,6 +64,8 @@
     <string name="settings_format_decimal">Decimal</string>
     <string name="settings_format_json">JSON</string>
     <string name="settings_format_csv">CSV (Excel)</string>
+    <string name="settings_half_day_dates">Half-day dates (MM-DD)</string>
+    <string name="settings_half_day_dates_hint">Comma-separated list of dates that count as 0.5 for vacation/flex (e.g. 12-24, 12-31).</string>
     <string name="label_special">Special</string>
     <string name="info_title">Information</string>
     <string name="label_version">Version</string>

@@ -76,10 +76,10 @@ class StatisticsLogicTest {
         
         assertEquals(1, stats.size)
         val june = stats[0]
-        assertEquals(1, june.onclCount)
-        assertEquals(1, june.illCount)
-        assertEquals(1, june.vacCount)
-        assertEquals(1, june.flxCount)
+        assertEquals(1.0, june.onclCount)
+        assertEquals(1.0, june.illCount)
+        assertEquals(1.0, june.vacCount)
+        assertEquals(1.0, june.flxCount)
         assertEquals(0, june.workDays)
     }
 
