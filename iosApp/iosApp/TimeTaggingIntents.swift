@@ -49,7 +49,7 @@ struct StampTimeIntent: AppIntent {
             // Fall back to current month (1st to last day)
             let start = Platform_iosKt.startOfMonthMillis()
             let end = Platform_iosKt.endOfMonthMillis()
-            let entries = dbHelper.getEntriesInRangeBlocking(start: start, end: end)
+            let entries = dbHelper.getEntriesInRangeBlocking(startTs: start, endTs: end)
             let formatStr = settings.getString(key: "export_format", defaultValue: "JSON")
             let format: ExportFormat = formatStr == "CSV" ? .csv : .json
             let content = ExportUtilsKt.buildExport(entries: entries, format: format)
@@ -65,28 +65,7 @@ struct StampTimeIntent: AppIntent {
             }
         }
 
-        // ONCL: enforce once per day
-        if action == .oncl {
-            let todayStart = Platform_iosKt.startOfTodayMillis()
-            let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
-            let todayEntries = dbHelper.getEntriesInRangeBlocking(start: todayStart, end: todayEnd)
-            let alreadyUsed = todayEntries.contains { $0.button_id == action.rawValue }
-            if alreadyUsed {
-                return .result(value: String(format: String(localized: "result_already_used_today"), action.rawValue))
-            }
-        }
-
-        // ILL/VACATION/FLX: mutually exclusive once per day
-        if action == .ill || action == .vac || action == .flx {
-            let todayStart = Platform_iosKt.startOfTodayMillis()
-            let todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1
-            let count = dbHelper.countExclusiveActionsTodayBlocking(todayStart: todayStart, todayEnd: todayEnd)
-            if count > 0 {
-                return .result(value: String(localized: "result_special_action_already_used_today"))
-            }
-        }
-
-        dbHelper.insertEntryBlocking(buttonId: action.rawValue, timestamp: now)
+        dbHelper.smartInsertBlocking(action: action.rawValue, timestamp: now, force: false)
         
         return .result(value: String(format: String(localized: "result_stamped"), action.rawValue))
     }

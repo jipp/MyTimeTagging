@@ -300,8 +300,8 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         queries.insert(normalized, truncatedTs)
     }
 
-    fun getEntriesInRangeBlocking(start: Long, end: Long): List<TimeEntry> {
-        return queries.selectByTimestampRange(start, end).executeAsList()
+    fun getEntriesInRangeBlocking(startTs: Long, endTs: Long): List<TimeEntry> {
+        return queries.selectByTimestampRange(startTs, endTs).executeAsList()
     }
 
     fun getLastClockActionBlocking(): TimeEntry? {
@@ -313,27 +313,28 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
     }
 
     fun resolveToggleBlocking(action: String): String {
-        return when (action) {
-            Action.CLOCK_TOGGLE -> {
-                val last = getLastClockActionBlocking()
-                if (last?.button_id == Action.CLOCK_IN) Action.CLOCK_OUT else Action.CLOCK_IN
-            }
-            Action.TRAV_TOGGLE -> {
-                val last = getLastTravelActionBlocking()
-                if (last?.button_id == Action.TRAV_IN) Action.TRAV_OUT else Action.TRAV_IN
-            }
-            else -> action
-        }
+        return performToggleResolution(action, { getLastClockActionBlocking() }, { getLastTravelActionBlocking() })
     }
 
     suspend fun resolveToggle(action: String): String = withContext(Dispatchers.IO) {
-        when (action) {
+        performToggleResolution(action, 
+            { queries.selectLastClockAction().executeAsOneOrNull() }, 
+            { queries.selectLastTravelAction().executeAsOneOrNull() }
+        )
+    }
+
+    private fun performToggleResolution(
+        action: String,
+        lastClock: () -> TimeEntry?,
+        lastTravel: () -> TimeEntry?
+    ): String {
+        return when (action) {
             Action.CLOCK_TOGGLE -> {
-                val last = queries.selectLastClockAction().executeAsOneOrNull()
+                val last = lastClock()
                 if (last?.button_id == Action.CLOCK_IN) Action.CLOCK_OUT else Action.CLOCK_IN
             }
             Action.TRAV_TOGGLE -> {
-                val last = queries.selectLastTravelAction().executeAsOneOrNull()
+                val last = lastTravel()
                 if (last?.button_id == Action.TRAV_IN) Action.TRAV_OUT else Action.TRAV_IN
             }
             else -> action

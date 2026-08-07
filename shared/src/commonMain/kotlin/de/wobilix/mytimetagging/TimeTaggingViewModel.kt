@@ -68,9 +68,6 @@ class TimeTaggingViewModel(
     val lastCheckAction: StateFlow<String?> = lastClockEntry.map { it?.button_id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val lastCheckTimestamp: StateFlow<Long?> = lastClockEntry.map { it?.timestamp }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
     val activeCheckInTimestamp: StateFlow<Long?> = lastClockEntry.map {
         if (it?.button_id == Action.CLOCK_IN) it.timestamp else null
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -80,9 +77,6 @@ class TimeTaggingViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val lastTravelAction: StateFlow<String?> = lastTravelEntry.map { it?.button_id }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    val lastTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map { it?.timestamp }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val activeTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map {
@@ -97,16 +91,16 @@ class TimeTaggingViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val onclUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ONCL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val illUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ILL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val vacationUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.VAC } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val flxUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.FLX } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val exclusiveActionUsedToday: StateFlow<Boolean> = todayEntries.map { entries ->
         entries.any { it.button_id == Action.ILL || it.button_id == Action.VAC || it.button_id == Action.FLX }
