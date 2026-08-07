@@ -11,22 +11,22 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		EF17FE3266F643B031F18E07 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
+		EF17FE3266F643B031F18E07 /* Exceptions for "MyTimeTagging" folder in "MyTimeTagging" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 0DEACAF4391AC6EF39E70BD3 /* iosApp */;
+			target = 0DEACAF4391AC6EF39E70BD3 /* MyTimeTagging */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		14C9693DDB113892FB2AA077 /* iosApp */ = {
+		14C9693DDB113892FB2AA077 /* MyTimeTagging */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				EF17FE3266F643B031F18E07 /* Exceptions for "iosApp" folder in "iosApp" target */,
+				EF17FE3266F643B031F18E07 /* Exceptions for "MyTimeTagging" folder in "MyTimeTagging" target */,
 			);
-			path = iosApp;
+			path = MyTimeTagging;
 			sourceTree = "<group>";
 		};
 		A0DBBCD5EB5DDCC051C65060 /* Configuration */ = {
@@ -51,7 +51,7 @@
 			isa = PBXGroup;
 			children = (
 				A0DBBCD5EB5DDCC051C65060 /* Configuration */,
-				14C9693DDB113892FB2AA077 /* iosApp */,
+				14C9693DDB113892FB2AA077 /* MyTimeTagging */,
 				B7DD9A1928C4091D039E0748 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -67,9 +67,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		0DEACAF4391AC6EF39E70BD3 /* iosApp */ = {
+		0DEACAF4391AC6EF39E70BD3 /* MyTimeTagging */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 46611F6073B1612F9741F38D /* Build configuration list for PBXNativeTarget "iosApp" */;
+			buildConfigurationList = 46611F6073B1612F9741F38D /* Build configuration list for PBXNativeTarget "MyTimeTagging" */;
 			buildPhases = (
 				31BDA60C5B5477AA1CA839D8 /* Compile Kotlin Framework */,
 				7ABD7CBE3CCF23952D9948D1 /* Sources */,
@@ -81,12 +81,12 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				14C9693DDB113892FB2AA077 /* iosApp */,
+				14C9693DDB113892FB2AA077 /* MyTimeTagging */,
 			);
-			name = iosApp;
+			name = MyTimeTagging;
 			packageProductDependencies = (
 			);
-			productName = iosApp;
+			productName = MyTimeTagging;
 			productReference = CBFD1EC0AF619865D3870994 /* MyTimeTagging.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -105,7 +105,7 @@
 					};
 				};
 			};
-			buildConfigurationList = CD8B6467DBC8C0B951F74BE7 /* Build configuration list for PBXProject "iosApp" */;
+			buildConfigurationList = CD8B6467DBC8C0B951F74BE7 /* Build configuration list for PBXProject "MyTimeTagging" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -120,7 +120,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				0DEACAF4391AC6EF39E70BD3 /* iosApp */,
+				0DEACAF4391AC6EF39E70BD3 /* MyTimeTagging */,
 			);
 		};
 /* End PBXProject section */
@@ -235,10 +235,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"MyTimeTagging/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = iosApp/Info.plist;
+				INFOPLIST_FILE = MyTimeTagging/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -329,10 +329,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"MyTimeTagging/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = iosApp/Info.plist;
+				INFOPLIST_FILE = MyTimeTagging/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -352,7 +352,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		46611F6073B1612F9741F38D /* Build configuration list for PBXNativeTarget "iosApp" */ = {
+		46611F6073B1612F9741F38D /* Build configuration list for PBXNativeTarget "MyTimeTagging" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				1E07DBA49AB48B07B3B7335D /* Debug */,
@@ -361,7 +361,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		CD8B6467DBC8C0B951F74BE7 /* Build configuration list for PBXProject "iosApp" */ = {
+		CD8B6467DBC8C0B951F74BE7 /* Build configuration list for PBXProject "MyTimeTagging" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E0BE48E6851F30CE343A4A1A /* Debug */,

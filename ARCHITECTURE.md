@@ -43,7 +43,7 @@ androidApp/src/main/
 desktopApp/src/main/
 └── kotlin/.../main.kt             # Window + CLI arg support
 
-iosApp/iosApp/
+iosApp/MyTimeTagging/
 ├── TimeTaggingIntents.swift       # AppIntents for Siri Shortcuts (localized)
 ├── en.lproj/Localizable.strings   # English intent strings
 ├── de.lproj/Localizable.strings   # German intent strings
