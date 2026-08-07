@@ -12,6 +12,8 @@ enum ActionType: String, AppEnum {
     case flx = "FLX"
     case travelStart = "TRAV-in"
     case travelEnd = "TRAV-out"
+    case clockToggle = "clock-toggle"
+    case travelToggle = "trav-toggle"
     case export = "export"
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "action_type_display")
@@ -24,6 +26,8 @@ enum ActionType: String, AppEnum {
         .flx: DisplayRepresentation(title: "action_flx"),
         .travelStart: DisplayRepresentation(title: "action_travel_start"),
         .travelEnd: DisplayRepresentation(title: "action_travel_end"),
+        .clockToggle: DisplayRepresentation(title: "action_clock_toggle"),
+        .travelToggle: DisplayRepresentation(title: "action_travel_toggle"),
         .export: DisplayRepresentation(title: "action_export")
     ]
 }

@@ -20,6 +20,8 @@
 "action_flx" = "FLX";
 "action_travel_start" = "TRAV-in";
 "action_travel_end" = "TRAV-out";
+"action_clock_toggle" = "clock-toggle";
+"action_travel_toggle" = "trav-toggle";
 "action_export" = "export";
 
 /* Result messages */

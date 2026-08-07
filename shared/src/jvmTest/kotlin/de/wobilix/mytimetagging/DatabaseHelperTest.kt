@@ -229,4 +229,111 @@ class DatabaseHelperTest {
         val count = db.importJson("not json at all")
         assertEquals(0, count)
     }
+
+    @Test
+    fun importCsvWithHeader() = runTest {
+        val csv = """
+            timestamp;action
+            01.07.2026, 09:00;clock-in
+            01.07.2026, 17:00;clock-out
+        """.trimIndent()
+
+        val count = db.importCsv(csv)
+        assertEquals(2, count)
+
+        val all = db.getAllEntries()
+        assertEquals(2, all.size)
+        assertTrue(all.any { it.button_id == Action.CLOCK_IN })
+        assertTrue(all.any { it.button_id == Action.CLOCK_OUT })
+    }
+
+    @Test
+    fun importCsvWithReversedHeader() = runTest {
+        val csv = """
+            action;timestamp
+            clock-in;01.07.2026, 09:00
+            clock-out;01.07.2026, 17:00
+        """.trimIndent()
+
+        val count = db.importCsv(csv)
+        assertEquals(2, count)
+
+        val all = db.getAllEntries()
+        assertEquals(2, all.size)
+        assertTrue(all.any { it.button_id == Action.CLOCK_IN })
+    }
+
+    @Test
+    fun importCsvNoHeader() = runTest {
+        val csv = """
+            01.07.2026, 09:00;clock-in
+            01.07.2026, 17:00;clock-out
+        """.trimIndent()
+
+        val count = db.importCsv(csv)
+        assertEquals(2, count)
+
+        val all = db.getAllEntries()
+        assertEquals(2, all.size)
+        assertEquals(Action.CLOCK_IN, all.find { formatDateYYYYMMDD(it.timestamp) == "20260701" && it.timestamp < parseTimestamp("01.07.2026, 12:00", null, null)!! }?.button_id)
+    }
+
+    @Test
+    fun importCsvSkipsInvalidLines() = runTest {
+        val csv = """
+            timestamp;action
+            invalid-line
+            01.07.2026, 09:00;clock-in
+            too;many;parts;here
+        """.trimIndent()
+
+        val count = db.importCsv(csv)
+        assertEquals(1, count)
+    }
+
+    @Test
+    fun smartInsertSplitsAtMidnight() = runTest {
+        val monday = parseTimestamp("2026-07-06 22:00", null, null)!!
+        val tuesday = parseTimestamp("2026-07-07 02:00", null, null)!!
+
+        db.smartInsert(Action.CLOCK_IN, monday)
+        db.smartInsert(Action.CLOCK_OUT, tuesday)
+
+        val all = db.getAllEntries().sortedBy { it.timestamp }
+        // 1. Mon 22:00 IN
+        // 2. Tue 00:00 OUT
+        // 3. Tue 00:00 IN
+        // 4. Tue 02:00 OUT
+        assertEquals(4, all.size)
+        assertEquals(Action.CLOCK_IN, all[0].button_id)
+        assertEquals(Action.CLOCK_OUT, all[1].button_id)
+        assertEquals(Action.CLOCK_IN, all[2].button_id)
+        assertEquals(Action.CLOCK_OUT, all[3].button_id)
+        
+        val midnight = parseTimestamp("2026-07-07 00:00", null, null)!!
+        assertEquals(midnight, all[1].timestamp)
+        assertEquals(midnight, all[2].timestamp)
+    }
+
+    @Test
+    fun smartInsertOnclGuard() = runTest {
+        val now = currentTimeMillis()
+        db.smartInsert(Action.ONCL, now)
+        db.smartInsert(Action.ONCL, now + 1000L) // Blocked
+
+        val all = db.getAllEntries()
+        assertEquals(1, all.count { it.button_id == Action.ONCL })
+    }
+
+    @Test
+    fun smartInsertExclusiveGuard() = runTest {
+        val now = currentTimeMillis()
+        db.smartInsert(Action.VAC, now)
+        db.smartInsert(Action.ILL, now + 1000L) // Blocked by VAC
+
+        val all = db.getAllEntries()
+        assertEquals(1, all.size)
+        assertEquals(Action.VAC, all[0].button_id)
+    }
 }
+
