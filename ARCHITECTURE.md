@@ -78,16 +78,17 @@ tools/
 - **Automation (Non-Localized)**: All automation vectors (CLI arguments, Android Shortcut Intents, iOS AppIntents, and JSON/CSV data files) use unique, technical identifiers that are identical across all languages.
 - **Centralized Normalization**: `Action.normalize(raw: String)` in `commonMain` serves as the single source of truth for mapping various input strings (e.g., `"clock-in"`, `"checkin"`, `"vacation"`, `"on-call"`) to the standard database identifiers.
 - **Standard Identifiers**:
-    - `clock-in`, `clock-out`
-    - `TRAV-in`, `TRAV-out`
-    - `ONCL`, `ILL`, `VAC`
+    - `clock-in`, `clock-out`, `clock-toggle`
+    - `TRAV-in`, `TRAV-out`, `trav-toggle`
+    - `ONCL`, `ILL`, `VAC`, `FLX`
     - `export` (Action identifier for month-based automation export)
 
 ### Database (SQLDelight)
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
-  - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `clock-in`, `clock-out`, `ILL`, `VAC`, `TRAV-in`, `TRAV-out`.
+  - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `clock-in`, `clock-out`, `ILL`, `VAC`, `FLX`, `TRAV-in`, `TRAV-out`.
   - `UNIQUE(button_id, timestamp)` prevents duplicate entries.
-- `DatabaseHelper` wraps all queries as suspend functions (Dispatchers.IO)
+- `DatabaseHelper` wraps all queries as suspend functions.
+  - **Test Stability**: Accepts a `CoroutineDispatcher` via constructor to allow swapping `Dispatchers.IO` with `UnconfinedTestDispatcher` in unit tests.
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`
 - `observeAllEntries` — returns `Flow<List<TimeEntry>>` for global state (input screen buttons, once-per-day guards)
 - `observeDistinctYears` for year dropdown population
@@ -159,9 +160,9 @@ tools/
   - ONCL/ILL/VAC: once-per-day guard before insert
   - INTERNET permission for feedback feature
 - **iOS**: `StampTimeIntent` (AppIntents) with action parameter
-  - Action types: `clockIn`, `clockOut`, `travelStart`, `travelEnd`, `oncl`, `ill`, `vac`, `export`.
+  - Action types: `clockIn`, `clockOut`, `clockToggle`, `travelStart`, `travelEnd`, `travelToggle`, `oncl`, `ill`, `vac`, `export`.
   - Localization: AppIntent titles and shortcut phrases are unified to English ("Stamp Time") for a consistent global voice/automation interface. Parameter values passed to the backend are strictly technical identifiers.
-  - ONCL/ILL/VAC: once-per-day guard before insert
+  - ONCL/ILL/VAC: once-per-day guard before insert. Weekend block for ILL, VAC, FLX.
 - **Desktop**: CLI args: `[action]` (uses non-localized identifiers via `Action.normalize`)
   - Examples: `./run clock-in`, `./run trav-in`, `./run oncl`, `./run vac`, `./run export`
   - ONCL/ILL/VAC: once-per-day guard before insert
@@ -174,6 +175,7 @@ tools/
 - Travel Start enabled: no prior travel action OR last was travel-end (in range)
 - Travel End enabled: last was travel-start
 - ONCL/ILL/VAC: once per calendar day only (enforced in UI + ViewModel guard + all automation paths via DB check, uses date string comparison — no stale ranges)
+- Weekend Block: ILL, VAC, and FLX actions are blocked on Saturdays and Sundays (enforced in `DatabaseHelper` and UI state).
 - Lunch Break: Optional deduction of 45 minutes (12:00–12:45) for sessions overlapping this window. Deduction only applies on weekdays (Mon-Fri).
 - Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
 - Total: sum of all durations (respects lunch deduction if enabled). Displayed as HH:mm or Decimal based on settings.

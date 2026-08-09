@@ -79,8 +79,9 @@ Travel actions (`trav-in`/`trav-out`) are paired into sessions and included in t
 ### App Intents (iOS)
 
 The iOS app supports App Intents for automation with Shortcuts and Siri.
-- **Action Types**: Clock In, Clock Out, Travel Start, Travel End, ONCL, Ill, Vac, Export.
+- **Action Types**: Clock In, Clock Out, Clock Toggle, Travel Start, Travel End, Travel Toggle, ONCL, Ill, Vac, Export.
 - **Once-per-day guard**: ONCL, ILL and VAC actions are rejected if already stamped today.
+- **Weekend guard**: ILL, VAC, and FLX actions are blocked on Saturdays and Sundays.
 - **Export**: Generates a JSON file of time entries for the current month.
 - **Automation**: You can use the "Stemple MyTimeTagging" action in the Shortcuts app.
 
@@ -104,6 +105,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
+- **Weekend Restrictions**: Special actions for "Illness" (ILL), "Vacation" (VAC), and "Flex" (FLX) are automatically disabled on weekends to prevent accidental stamps. "On-Call" (ONCL) remains available.
 - **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends.
 - **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
 - **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month. Labels and categories are fully localized (EN, DE).
@@ -129,13 +131,15 @@ The app includes a settings dialog (accessible from the navigation drawer) with:
 
 ### Data Import
 
-The app supports JSON import via the "Edit Data" screen (upload icon in top bar). The import format matches the export format:
+The app supports JSON and CSV import via the "Edit Data" screen (upload icon in top bar). 
+For JSON, the format matches the export format:
 ```json
 [
     {"action": "clock-in", "timestamp": "14.07.2026, 09:00"},
     {"action": "clock-out", "timestamp": "14.07.2026, 17:30"}
 ]
 ```
+For CSV, use a semicolon-delimited file with a `timestamp;action` header.
 
 A Python conversion tool is available at `tools/convert_import.py` to merge legacy `YYYYMM.txt` files into a single importable JSON:
 ```bash
