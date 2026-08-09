@@ -1,5 +1,6 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Add
@@ -51,7 +54,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -71,6 +76,7 @@ import mytimetagging.shared.generated.resources.action_oncl
 import mytimetagging.shared.generated.resources.action_trav_in
 import mytimetagging.shared.generated.resources.action_trav_out
 import mytimetagging.shared.generated.resources.action_vacation
+import mytimetagging.shared.generated.resources.app_icon
 import mytimetagging.shared.generated.resources.app_name
 import mytimetagging.shared.generated.resources.bulk_delete_title
 import mytimetagging.shared.generated.resources.button_add
@@ -93,6 +99,7 @@ import mytimetagging.shared.generated.resources.stats_no_data
 import mytimetagging.shared.generated.resources.stats_overview
 import mytimetagging.shared.generated.resources.stats_total_hours
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 enum class Screen { DataInput, ShowData, EditData, Statistics }
@@ -241,12 +248,11 @@ fun App(deps: AppDependencies) {
                                 fontWeight = FontWeight.Bold
                             )
                         },
-                        navigationIcon = {
+                        navigationIcon = {},
+                        actions = {
                             IconButton(onClick = { appViewModel.setShowInfoDialog(show = true) }) {
                                 Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
                             }
-                        },
-                        actions = {
                             if (currentScreen == Screen.EditData) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { viewModel.requestAddDialog() }) {
@@ -361,7 +367,7 @@ fun App(deps: AppDependencies) {
                                         Text(
                                             stringResource(Res.string.stats_no_data).takeIf { entries.isEmpty() } ?: "Detailed view available in Statistics tab",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                 }
@@ -414,25 +420,52 @@ fun App(deps: AppDependencies) {
 fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.info_title)) },
+        icon = {
+            Image(
+                painter = painterResource(Res.drawable.app_icon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(16.dp))
+            )
+        },
+        title = { 
+            Text(
+                stringResource(Res.string.info_title),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) 
+        },
         text = {
-            Column {
-                Text(BuildKonfig.APP_NAME, style = MaterialTheme.typography.titleMedium)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    BuildKonfig.APP_NAME, 
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${stringResource(Res.string.label_version)} ${BuildKonfig.VERSION_NAME} (${BuildKonfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(Res.string.about_app),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
+                Text(
+                    stringResource(Res.string.about_app),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
                 
                 Button(
                     onClick = onFeedback,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
