@@ -11,13 +11,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.text.RegexOption
 
-class DatabaseHelper(private val database: TimeTaggingDatabase, private val driver: app.cash.sqldelight.db.SqlDriver) {
+class DatabaseHelper(
+    private val database: TimeTaggingDatabase, 
+    private val driver: app.cash.sqldelight.db.SqlDriver,
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
+) {
     private val queries get() = database.timeEntryQueries
 
     /** Secondary constructor for easy instantiation from Swift or DI. */
     constructor(driverFactory: DriverFactory) : this(driverFactory.createDriver())
 
     private constructor(driver: app.cash.sqldelight.db.SqlDriver) : this(TimeTaggingDatabase(driver), driver)
+
+    constructor(driver: app.cash.sqldelight.db.SqlDriver, dispatcher: kotlinx.coroutines.CoroutineDispatcher) : 
+        this(TimeTaggingDatabase(driver), driver, dispatcher)
 
     companion object {
         /** Creates a DatabaseHelper from a DriverFactory. */
@@ -40,80 +47,80 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         driver.close()
     }
 
-    suspend fun insertEntry(buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
+    suspend fun insertEntry(buttonId: String, timestamp: Long) = withContext(dispatcher) {
         queries.insert(buttonId, timestamp)
     }
 
-    suspend fun getAllEntries(): List<TimeEntry> = withContext(Dispatchers.IO) {
+    suspend fun getAllEntries(): List<TimeEntry> = withContext(dispatcher) {
         queries.selectAll().executeAsList()
     }
 
-    suspend fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> = withContext(Dispatchers.IO) {
+    suspend fun getEntriesInRange(start: Long, end: Long): List<TimeEntry> = withContext(dispatcher) {
         queries.selectByTimestampRange(start, end).executeAsList()
     }
 
     fun observeEntriesInRange(start: Long, end: Long): Flow<List<TimeEntry>> {
         return queries.selectByTimestampRange(start, end)
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
     }
 
     fun observeLastEntry(): Flow<TimeEntry?> {
         return queries.selectLast()
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
             .map { it.firstOrNull() }
     }
 
     fun observeLastClockAction(): Flow<TimeEntry?> {
         return queries.selectLastClockAction()
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
             .map { it.firstOrNull() }
     }
 
     fun observeLastTravelAction(): Flow<TimeEntry?> {
         return queries.selectLastTravelAction()
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
             .map { it.firstOrNull() }
     }
 
     fun observeEntriesForToday(todayStart: Long, todayEnd: Long): Flow<List<TimeEntry>> {
         return queries.selectByTimestampRange(todayStart, todayEnd)
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
     }
 
     fun observeDistinctYears(): Flow<List<Long>> {
         return queries.selectDistinctYears()
             .asFlow()
-            .mapToList(Dispatchers.IO)
+            .mapToList(dispatcher)
     }
 
-    suspend fun getLastEntry(): TimeEntry? = withContext(Dispatchers.IO) {
+    suspend fun getLastEntry(): TimeEntry? = withContext(dispatcher) {
         queries.selectLast().executeAsOneOrNull()
     }
 
-    suspend fun deleteEntry(id: Long) = withContext(Dispatchers.IO) {
+    suspend fun deleteEntry(id: Long) = withContext(dispatcher) {
         queries.deleteById(id)
     }
 
-    suspend fun deleteEntriesInRange(start: Long, end: Long): Long = withContext(Dispatchers.IO) {
+    suspend fun deleteEntriesInRange(start: Long, end: Long): Long = withContext(dispatcher) {
         val count = queries.countByTimestampRange(start, end).executeAsOne()
         queries.deleteByTimestampRange(start, end)
         count
     }
 
-    suspend fun countEntriesInRange(start: Long, end: Long): Long = withContext(Dispatchers.IO) {
+    suspend fun countEntriesInRange(start: Long, end: Long): Long = withContext(dispatcher) {
         queries.countByTimestampRange(start, end).executeAsOne()
     }
 
-    suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long) = withContext(Dispatchers.IO) {
+    suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long) = withContext(dispatcher) {
         queries.updateById(buttonId, timestamp, id)
     }
 
-    suspend fun bulkInsert(entries: List<Pair<String, Long>>) = withContext(Dispatchers.IO) {
+    suspend fun bulkInsert(entries: List<Pair<String, Long>>) = withContext(dispatcher) {
         queries.transaction {
             entries.forEach { (action, timestamp) ->
                 queries.insert(action, timestamp)
@@ -128,7 +135,11 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
             val ts = parseTimestamp(match.groupValues[1], contextYear, contextMonth)
             ts?.let {
                 val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                action to finalTs
+                if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
+                    null
+                } else {
+                    action to finalTs
+                }
             }
         } + actionFirstRegex.findAll(json).map { match ->
             val rawAction = match.groupValues[1]
@@ -136,7 +147,11 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
             val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
             ts?.let {
                 val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                action to finalTs
+                if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
+                    null
+                } else {
+                    action to finalTs
+                }
             }
         }).filterNotNull().distinct().toList()
 
@@ -186,7 +201,11 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
                 val ts = parseTimestamp(parts[timestampIdx].trim(), contextYear, contextMonth)
                 ts?.let {
                     val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                    action to finalTs
+                    if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
+                        null
+                    } else {
+                        action to finalTs
+                    }
                 }
             } else {
                 null
@@ -270,6 +289,7 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
             }
 
             if (normalizedAction == Action.ILL || normalizedAction == Action.VAC || normalizedAction == Action.FLX) {
+                if (!isWeekday(timestamp)) return@transaction
                 val targetDayStart = dayStartMillis(timestamp)
                 val targetDayEnd = targetDayStart + 24 * 60 * 60 * 1000L - 1
                 val countToday = queries.countExclusiveActionsToday(targetDayStart, targetDayEnd).executeAsOne()
@@ -285,7 +305,7 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         }
     }
 
-    suspend fun smartInsert(action: String, timestamp: Long, force: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun smartInsert(action: String, timestamp: Long, force: Boolean = false) = withContext(dispatcher) {
         performSmartInsert(action, timestamp, force)
     }
 
@@ -316,7 +336,7 @@ class DatabaseHelper(private val database: TimeTaggingDatabase, private val driv
         return performToggleResolution(action, { getLastClockActionBlocking() }, { getLastTravelActionBlocking() })
     }
 
-    suspend fun resolveToggle(action: String): String = withContext(Dispatchers.IO) {
+    suspend fun resolveToggle(action: String): String = withContext(dispatcher) {
         performToggleResolution(action, 
             { queries.selectLastClockAction().executeAsOneOrNull() }, 
             { queries.selectLastTravelAction().executeAsOneOrNull() }

@@ -9,10 +9,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * Creates a DatabaseHelper backed by an in-memory SQLite database for testing.
  */
-fun createTestDatabaseHelper(): DatabaseHelper {
+fun createTestDatabaseHelper(dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null): DatabaseHelper {
     val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     TimeTaggingDatabase.Schema.create(driver)
-    return DatabaseHelper.fromDriver(driver)
+    return if (dispatcher != null) {
+        DatabaseHelper(driver, dispatcher)
+    } else {
+        DatabaseHelper.fromDriver(driver)
+    }
 }
 
 /**

@@ -29,9 +29,9 @@ class ManualEntryLogicTest {
 
     @Test
     fun manualEntry_withForceTrue_shouldAllowClockOut_evenIfNotClockedIn() {
-        val now = currentTimeMillis()
+        val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         // Normally blocked, but allowed with force=true
-        viewModel.insertEntry(Action.CLOCK_OUT, now, force = true)
+        viewModel.insertEntry(Action.CLOCK_OUT, mon, force = true)
         Thread.sleep(200)
 
         val entries = viewModel.entries.value
@@ -41,12 +41,12 @@ class ManualEntryLogicTest {
 
     @Test
     fun manualEntry_withForceTrue_shouldAllowClockIn_evenIfAlreadyClockedIn() {
-        val now = currentTimeMillis()
-        viewModel.insertEntry(Action.CLOCK_IN, now)
+        val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
+        viewModel.insertEntry(Action.CLOCK_IN, mon)
         Thread.sleep(200)
         
         // Normally blocked, but allowed with force=true
-        viewModel.insertEntry(Action.CLOCK_IN, now + 1000L, force = true)
+        viewModel.insertEntry(Action.CLOCK_IN, mon + 1000L, force = true)
         Thread.sleep(200)
 
         val entries = viewModel.entries.value

@@ -317,7 +317,8 @@ class DatabaseHelperTest {
 
     @Test
     fun smartInsertOnclGuard() = runTest {
-        val now = currentTimeMillis()
+        // Use a weekday (Mon 2026-07-06)
+        val now = parseTimestamp("2026-07-06 10:00", null, null)!!
         db.smartInsert(Action.ONCL, now)
         db.smartInsert(Action.ONCL, now + 1000L) // Blocked
 
@@ -327,13 +328,62 @@ class DatabaseHelperTest {
 
     @Test
     fun smartInsertExclusiveGuard() = runTest {
-        val now = currentTimeMillis()
+        // Use a weekday (Mon 2026-07-06)
+        val now = parseTimestamp("2026-07-06 10:00", null, null)!!
         db.smartInsert(Action.VAC, now)
         db.smartInsert(Action.ILL, now + 1000L) // Blocked by VAC
 
         val all = db.getAllEntries()
         assertEquals(1, all.size)
         assertEquals(Action.VAC, all[0].button_id)
+    }
+
+    @Test
+    fun smartInsertSpecialActionsBlockedOnWeekend() = runTest {
+        // Saturday 2026-07-11
+        val saturday = parseTimestamp("2026-07-11 10:00", null, null)!!
+        
+        db.smartInsert(Action.ILL, saturday)
+        db.smartInsert(Action.VAC, saturday)
+        db.smartInsert(Action.FLX, saturday)
+        
+        val all = db.getAllEntries()
+        assertEquals(0, all.size, "ILL, VAC, FLX should be blocked on weekends")
+        
+        // ONCL should still be allowed on weekend
+        db.smartInsert(Action.ONCL, saturday)
+        assertEquals(1, db.getAllEntries().size, "ONCL should be allowed on weekends")
+    }
+
+    @Test
+    fun importJsonSpecialActionsBlockedOnWeekend() = runTest {
+        val json = """
+            [
+                {"action":"ILL","timestamp":"2026-07-11 09:00"},
+                {"action":"Clock-in","timestamp":"2026-07-11 10:00"}
+            ]
+        """.trimIndent()
+
+        val count = db.importJson(json)
+        assertEquals(1, count, "Only Clock-in should be imported on Saturday")
+        
+        val all = db.getAllEntries()
+        assertFalse(all.any { it.button_id == Action.ILL })
+    }
+
+    @Test
+    fun importCsvSpecialActionsBlockedOnWeekend() = runTest {
+        val csv = """
+            timestamp;action
+            2026-07-11 09:00;VAC
+            2026-07-11 10:00;TRAV-in
+        """.trimIndent()
+
+        val count = db.importCsv(csv)
+        assertEquals(1, count)
+        
+        val all = db.getAllEntries()
+        assertFalse(all.any { it.button_id == Action.VAC })
     }
 }
 

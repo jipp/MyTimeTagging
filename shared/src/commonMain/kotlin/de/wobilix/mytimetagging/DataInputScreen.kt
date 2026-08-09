@@ -136,6 +136,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
     val vacationUsedToday by viewModel.vacationUsedToday.collectAsState()
     val flxUsedToday by viewModel.flxUsedToday.collectAsState()
     val exclusiveActionUsedToday by viewModel.exclusiveActionUsedToday.collectAsState()
+    val isWeekdayToday by viewModel.isWeekdayToday.collectAsState()
 
     val clockInteractionSource = remember { MutableInteractionSource() }
     val isClockedIn = lastCheckAction == Action.CLOCK_IN
@@ -269,7 +270,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_ill),
                 icon = Icons.Default.MedicalServices,
-                enabled = !exclusiveActionUsedToday,
+                enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
                 modifier = Modifier.weight(1f),
@@ -279,7 +280,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_vacation),
                 icon = Icons.Default.BeachAccess,
-                enabled = !exclusiveActionUsedToday,
+                enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
                 modifier = Modifier.weight(1f),
@@ -289,7 +290,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_flx),
                 icon = Icons.Default.CalendarToday,
-                enabled = !exclusiveActionUsedToday,
+                enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = flxUsedToday,
                 onClick = { viewModel.insertEntry(Action.FLX) },
                 modifier = Modifier.weight(1f),
