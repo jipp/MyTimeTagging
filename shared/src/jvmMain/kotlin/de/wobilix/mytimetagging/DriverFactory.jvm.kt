@@ -31,6 +31,9 @@ actual class DriverFactory {
 
             if (!tableExists) {
                 schema.create(driver)
+            } else {
+                // Existing DB without version tracking — treat as version 1 and migrate
+                schema.migrate(driver, 1, schema.version)
             }
             driver.execute(null, "PRAGMA user_version = ${schema.version};", 0)
         } else if (currentVersion < schema.version) {

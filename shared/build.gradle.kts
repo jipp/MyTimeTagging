@@ -108,6 +108,7 @@ sqldelight {
     databases {
         create("TimeTaggingDatabase") {
             packageName.set("de.wobilix.mytimetagging.db")
+            version = 2
         }
     }
 }

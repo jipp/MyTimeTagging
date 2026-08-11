@@ -1,0 +1,18 @@
+-- Migration from schema version 1 to 2:
+-- Add 'FLX' to the CHECK constraint on button_id.
+-- SQLite does not support ALTER TABLE to modify CHECK constraints,
+-- so we must recreate the table.
+
+CREATE TABLE TimeEntry_new (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    button_id TEXT NOT NULL,
+    timestamp INTEGER NOT NULL,
+    CHECK(button_id IN ('ONCL', 'clock-in', 'clock-out', 'ILL', 'VAC', 'FLX', 'TRAV-in', 'TRAV-out')),
+    UNIQUE(button_id, timestamp)
+);
+
+INSERT INTO TimeEntry_new(id, button_id, timestamp) SELECT id, button_id, timestamp FROM TimeEntry;
+
+DROP TABLE TimeEntry;
+
+ALTER TABLE TimeEntry_new RENAME TO TimeEntry;
