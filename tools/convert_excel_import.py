@@ -42,9 +42,13 @@ TYPE_MAPPING = {
 # 7.6h (full day) = FLX, otherwise = work
 CONDITIONAL_FLX_TYPES = {"Take out of flex-XFLX"}
 
+# Threshold for half-day detection (hours < this value = 0.5 day)
+# Full day is usually 7.6h or 8.0h.
+HALF_DAY_THRESHOLD = 5.0
+
 
 def parse_excel(filepath: str):
-    """Parse the Excel file and return a list of (timestamp_ms, action) tuples."""
+    """Parse the Excel file and return a list of (timestamp_ms, action) tuples and half-day dates."""
     wb = openpyxl.load_workbook(filepath, data_only=True)
     ws = wb.active
 
@@ -62,6 +66,7 @@ def parse_excel(filepath: str):
 
     entries = []  # list of (datetime, action_string)
     seen_special = {}  # track once-per-day special entries: (date, action) -> True
+    half_day_dates = set()  # set of "MM-DD" strings
 
     for row in ws.iter_rows(min_row=2, values_only=True):
         workdate = row[col_workdate]
@@ -78,19 +83,25 @@ def parse_excel(filepath: str):
         else:
             continue
 
+        hours = row[col_hours] if col_hours is not None else None
         mapped = TYPE_MAPPING.get(str(att_type).strip())
+
         if not mapped:
             # Check conditional types
             att_str = str(att_type).strip()
             if att_str in CONDITIONAL_FLX_TYPES:
-                hours = row[col_hours] if col_hours is not None else None
-                if hours and float(hours) >= 7.6:
+                if hours and float(hours) > 0:
                     mapped = "FLX"
                 else:
-                    continue  # partial flex withdrawal, ignore
+                    continue  # zero hours, ignore
             else:
                 print(f"  Warning: Unknown type '{att_type}' on {date}, skipping.")
                 continue
+
+        # Detect half-day for special actions
+        if mapped in ("VAC", "FLX") and hours is not None:
+            if float(hours) < HALF_DAY_THRESHOLD:
+                half_day_dates.add(date.strftime("%m-%d"))
 
         if mapped == "work" or mapped == "TRAV":
             # Generate clock-in and clock-out from clock in/out times
@@ -115,7 +126,7 @@ def parse_excel(filepath: str):
                 special_dt = datetime(date.year, date.month, date.day, 0, 0)
                 entries.append((special_dt, mapped))
 
-    return entries
+    return entries, half_day_dates
 
 
 def _combine_date_time(date, time_val):
@@ -188,7 +199,7 @@ def main():
         sys.exit(1)
 
     print(f"Reading: {input_path}")
-    entries = parse_excel(str(input_path))
+    entries, half_day_dates = parse_excel(str(input_path))
     print(f"Found {len(entries)} entries")
 
     # Deduplicate
@@ -264,6 +275,19 @@ def main():
 
     output_path.write_text(output, encoding="utf-8")
     print(f"Written: {output_path}")
+
+    if half_day_dates:
+        sorted_half_days = sorted(list(half_day_dates))
+        dates_str = ", ".join(sorted_half_days)
+        print("\n" + "="*40)
+        print("HALF-DAY DETECTION SUMMARY")
+        print("="*40)
+        print(f"Detected {len(half_day_dates)} half-day dates (Hours < {HALF_DAY_THRESHOLD}):")
+        print(f"  {dates_str}")
+        print("\nAction Required:")
+        print("Copy the list above and paste it into the app's Settings under")
+        print("'Half-day vacation dates' to ensure correct statistics.")
+        print("="*40)
 
 
 if __name__ == "__main__":
