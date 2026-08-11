@@ -1,5 +1,6 @@
 package de.wobilix.mytimetagging
 
+import de.wobilix.ui.components.FeedbackCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

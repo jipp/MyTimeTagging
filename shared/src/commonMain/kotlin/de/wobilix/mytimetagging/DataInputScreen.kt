@@ -23,44 +23,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.wobilix.ui.modifiers.bouncyClick
+import de.wobilix.ui.modifiers.clickableWithHaptics
 import kotlinx.coroutines.delay
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-
-@Composable
-fun Modifier.bouncyClick(interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }): Modifier {
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-    )
-    return this.then(
-        Modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-    )
-}
-
-@Composable
-fun Modifier.clickableWithHaptics(
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    enabled: Boolean = true,
-    onClick: () -> Unit
-): Modifier {
-    val haptic = rememberHapticEngine()
-    return this
-        .bouncyClick(interactionSource)
-        .clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            onClick = {
-                haptic.confirm()
-                onClick()
-            }
-        )
-}
 
 @Composable
 fun StatusHeader(viewModel: TimeTaggingViewModel) {

@@ -1,15 +1,4 @@
+// This file is intentionally left as a stub.
+// HapticEngine is now provided by the wobilix-ui shared library.
+// The expect/actual declarations have been replaced by a typealias in commonMain.
 package de.wobilix.mytimetagging
-
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-
-@Composable
-actual fun rememberHapticEngine(): HapticEngine {
-    return remember {
-        object : HapticEngine {
-            override fun success() {}
-            override fun confirm() {}
-            override fun warning() {}
-        }
-    }
-}

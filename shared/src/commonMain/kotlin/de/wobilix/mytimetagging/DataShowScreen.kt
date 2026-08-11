@@ -13,6 +13,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.wobilix.ui.theme.LocalDarkTheme
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 

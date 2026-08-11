@@ -12,6 +12,14 @@ import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+// Re-export SectionCard from shared library for backward compatibility
+@Composable
+fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = de.wobilix.ui.components.SectionCard(title = title, modifier = modifier, content = content)
+
 @Composable
 fun YearSelector(viewModel: TimeTaggingViewModel) {
     val selectedYear by viewModel.selectedYear.collectAsState()
@@ -55,27 +63,6 @@ fun YearSelector(viewModel: TimeTaggingViewModel) {
                     }
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun SectionCard(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    GlassSurface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            content()
         }
     }
 }

@@ -1,17 +1,14 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import de.wobilix.ui.theme.WobilixTheme
 
-val LocalDarkTheme = staticCompositionLocalOf { false }
-
-// Professional "Modern Enterprise" Palette
+// Professional "Modern Enterprise" Palette — Apple-inspired colors for MyTimeTagging
 internal val LightColors = lightColorScheme(
     primary = Color(0xFF007AFF), // System Blue
     onPrimary = Color.White,
@@ -64,19 +61,8 @@ internal val DarkColors = darkColorScheme(
     outline = Color(0x4DEBEBF5) // Separator Dark
 )
 
-internal val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(24.dp), // Unified large corners for Expressive look
-    extraLarge = RoundedCornerShape(32.dp)
-)
-
 @Composable
 fun provideColorScheme(darkTheme: Boolean): ColorScheme = if (darkTheme) DarkColors else LightColors
-
-@Composable
-fun provideShapes(): Shapes = AppShapes
 
 @Composable
 fun MyTimeTaggingTheme(
@@ -84,14 +70,9 @@ fun MyTimeTaggingTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = provideColorScheme(darkTheme)
-    val shapes = provideShapes()
-
-    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            shapes = shapes,
-            typography = AppTypography,
-            content = content
-        )
-    }
+    WobilixTheme(
+        colorScheme = colorScheme,
+        darkTheme = darkTheme,
+        content = content
+    )
 }

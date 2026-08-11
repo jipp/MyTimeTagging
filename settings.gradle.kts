@@ -1,6 +1,8 @@
 rootProject.name = "MyTimeTagging"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
+includeBuild("../wobilix-ui")
+
 pluginManagement {
     repositories {
         google {

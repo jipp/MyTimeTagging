@@ -1,24 +1,18 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
+import de.wobilix.ui.components.GlassSurface as SharedGlassSurface
 
+/**
+ * Re-export the shared GlassSurface so existing code still compiles.
+ */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
-    color: androidx.compose.ui.graphics.Color? = null,
+    color: Color? = null,
     content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        shape = shape ?: MaterialTheme.shapes.medium,
-        color = color ?: MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-        content = content
-    )
-}
+) = SharedGlassSurface(modifier = modifier, shape = shape, color = color, content = content)
