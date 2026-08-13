@@ -21,7 +21,8 @@ object Action {
      * This is strictly non-localized and only accepts technical identifiers.
      */
     fun normalize(raw: String): String? {
-        val normalized = when (raw.lowercase()) {
+        val trimmed = raw.trim()
+        val normalized = when (trimmed.lowercase()) {
             "clock-in", "clockin", "check-in", "checkin" -> CLOCK_IN
             "clock-out", "clockout", "check-out", "checkout" -> CLOCK_OUT
             "oncl", "on-call" -> ONCL
@@ -37,7 +38,7 @@ object Action {
         }
         if (normalized != null) return normalized
 
-        // Fallback: check if raw matches any constant (ignoring case)
-        return all.find { it.equals(raw, ignoreCase = true) } ?: if (raw.lowercase() == "export") "export" else null
+        // Fallback: check if trimmed matches any constant (ignoring case)
+        return all.find { it.equals(trimmed, ignoreCase = true) } ?: if (trimmed.lowercase() == "export") "export" else null
     }
 }

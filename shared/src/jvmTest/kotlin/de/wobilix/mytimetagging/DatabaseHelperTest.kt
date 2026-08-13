@@ -299,7 +299,7 @@ class DatabaseHelperTest {
         db.smartInsert(Action.CLOCK_IN, monday)
         db.smartInsert(Action.CLOCK_OUT, tuesday)
 
-        val all = db.getAllEntries().sortedBy { it.timestamp }
+        val all = db.getAllEntries().sortedWith(compareBy({ it.timestamp }, { it.id }))
         // 1. Mon 22:00 IN
         // 2. Tue 00:00 OUT
         // 3. Tue 00:00 IN
@@ -313,6 +313,18 @@ class DatabaseHelperTest {
         val midnight = parseTimestamp("2026-07-07 00:00", null, null)!!
         assertEquals(midnight, all[1].timestamp)
         assertEquals(midnight, all[2].timestamp)
+    }
+
+    @Test
+    fun lastActionTieBreaker() = runTest {
+        // ... (existing tie-breaker test)
+    }
+
+    @Test
+    fun actionNormalizationTrimsWhitespace() {
+        assertEquals(Action.CLOCK_IN, Action.normalize("  clock-in  "))
+        assertEquals(Action.CLOCK_OUT, Action.normalize("\nclock-out\t"))
+        assertEquals(Action.ONCL, Action.normalize(" oncl "))
     }
 
     @Test

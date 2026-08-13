@@ -9,8 +9,10 @@ import mytimetagging.shared.generated.resources.app_icon
 import org.jetbrains.compose.resources.painterResource
 
 fun main(args: Array<String>) {
-    val dbHelper = DatabaseHelper(DriverFactory())
-    val settings = Settings()
+    DatabaseSingleton.doInit(DriverFactory(), Settings())
+    val deps = DatabaseSingleton.instance
+    val dbHelper = deps.databaseHelper
+    val settings = deps.settings
 
     if (args.isNotEmpty()) {
         val baseAction = Action.normalize(args[0])
@@ -42,7 +44,6 @@ fun main(args: Array<String>) {
         return
     }
 
-    val deps = AppDependencies(dbHelper, settings)
     application {
         var isWindowOpen by remember { mutableStateOf(true) }
         val lastAction by dbHelper.observeLastClockAction().collectAsState(null)

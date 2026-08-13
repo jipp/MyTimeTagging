@@ -1,5 +1,6 @@
 package de.wobilix.mytimetagging
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,19 +17,39 @@ class MainActivity : ComponentActivity() {
         appContext = applicationContext
         initFilePicker(this)
 
-        val dbHelper = DatabaseHelper(DriverFactory(applicationContext))
-        val settings = Settings(applicationContext)
+        DatabaseSingleton.doInit(DriverFactory(applicationContext), Settings(applicationContext))
+        val deps = DatabaseSingleton.instance
+        val dbHelper = deps.databaseHelper
+        val settings = deps.settings
 
-        val rawAction = intent.getStringExtra("action")
+        handleIntent(intent)
+
+        setContent {
+            App(deps)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val rawAction = intent?.getStringExtra("action")
         val baseAction = rawAction?.let { Action.normalize(it) } ?: rawAction
+        val deps = DatabaseSingleton.instance
+        val dbHelper = deps.databaseHelper
+        val settings = deps.settings
 
         if (baseAction != null && baseAction in Action.all) {
             runBlocking(Dispatchers.IO) {
                 dbHelper.smartInsertBlocking(baseAction, System.currentTimeMillis())
-                runOnUiThread { Toast.makeText(this@MainActivity, "Erfolgreich gestempelt: $baseAction", Toast.LENGTH_SHORT).show() }
-                finish()
+                runOnUiThread { 
+                    Toast.makeText(this@MainActivity, "Erfolgreich gestempelt: $baseAction", Toast.LENGTH_SHORT).show() 
+                }
             }
-            return
+            // We don't finish() here anymore to allow the UI to stay open and show the result
+            // If the user wants a background-only shortcut, they should use a Service/Receiver
         }
 
         if (baseAction == "export") {
@@ -51,14 +72,7 @@ class MainActivity : ComponentActivity() {
                         Toast.makeText(this@MainActivity, "Export fehlgeschlagen", Toast.LENGTH_SHORT).show()
                     }
                 }
-                finish()
             }
-            return
-        }
-
-        val deps = AppDependencies(dbHelper, settings)
-        setContent {
-            App(deps)
         }
     }
 }

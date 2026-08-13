@@ -45,8 +45,10 @@ struct StampTimeIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let dbHelper = DatabaseHelper(driverFactory: DriverFactory())
-        let settings = Settings()
+        DatabaseSingleton().doInit(driverFactory: DriverFactory(), settings: Settings())
+        let deps = DatabaseSingleton().instance
+        let dbHelper = deps.databaseHelper
+        let settings = deps.settings
         let now = Platform_iosKt.currentTimeMillis()
 
         if action == .export {

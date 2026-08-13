@@ -5,10 +5,8 @@ import androidx.compose.ui.window.ComposeUIViewController
 
 fun mainViewController() = ComposeUIViewController {
     val deps = remember {
-        AppDependencies(
-            databaseHelper = DatabaseHelper(DriverFactory()),
-            settings = Settings()
-        )
+        DatabaseSingleton.doInit(DriverFactory(), Settings())
+        DatabaseSingleton.instance
     }
     App(deps)
 }

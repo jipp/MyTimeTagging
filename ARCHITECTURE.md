@@ -7,6 +7,7 @@ shared/src/
 │   ├── App.kt                    # Root composable, Screen enum, drawer, top bar with export action
 │   ├── Action.kt                 # Action constants (CLOCK_IN, CLOCK_OUT, TRAV_IN, TRAV_OUT, ONCL, ILL, VAC)
 │   ├── AppDependencies.kt        # Simple DI container (DatabaseHelper + Settings)
+│   ├── DatabaseSingleton.kt      # Cross-platform singleton for app-wide state sync
 │   ├── TimeTaggingViewModel.kt   # ViewModel with StateFlows for entries, year filter, actions, once-per-day guards
 │   ├── DataInputScreen.kt        # Clock-in/out, Travel, and ONCL/ILL/VAC buttons with state logic
 │   ├── DataShowScreen.kt         # Time entries grouped by week with durations + total
@@ -57,6 +58,7 @@ tools/
 
 ### Architecture
 - `TimeTaggingViewModel` — holds all screen state as StateFlows, delegates to DatabaseHelper.
+  - State Synchronization: Uses `DatabaseSingleton` to ensure the UI and automation vectors (Shortcuts, Intents, CLI) share a single database connection and reactive flows.
   - Reactive Database Observation: Uses `flatMapLatest` on `selectedYear` + SQLDelight coroutine extensions to automatically update state when the year filter or database changes.
   - Global Input State Observer: A single `observeAllEntries()` flow drives `lastCheckAction`, `lastTravelAction`, and once-per-day flags (`onclUsedToday`, `illUsedToday`, `vacationUsedToday`) using date string comparison — no stale millisecond ranges, always reflects the current calendar day.
   - Year-based filtering: `selectedYear` StateFlow (null = all years) drives the date range query.
@@ -87,6 +89,7 @@ tools/
 - Single table `TimeEntry`: `id` (PK auto), `button_id` (TEXT), `timestamp` (INTEGER millis)
   - `button_id` is restricted by a `CHECK` constraint to: `ONCL`, `clock-in`, `clock-out`, `ILL`, `VAC`, `FLX`, `TRAV-in`, `TRAV-out`.
   - `UNIQUE(button_id, timestamp)` prevents duplicate entries.
+  - **Deterministic State**: All "latest" queries use `ORDER BY timestamp DESC, id DESC` to ensure the most recently inserted action is correctly identified, even if multiple entries share a 1-second precision timestamp.
 - `DatabaseHelper` wraps all queries as suspend functions.
   - **Test Stability**: Accepts a `CoroutineDispatcher` via constructor to allow swapping `Dispatchers.IO` with `UnconfinedTestDispatcher` in unit tests.
 - Reactive observations via `observeEntriesInRange` returning `Flow<List<TimeEntry>>`

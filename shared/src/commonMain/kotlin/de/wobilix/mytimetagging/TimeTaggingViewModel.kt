@@ -213,7 +213,7 @@ class TimeTaggingViewModel(
     }
 
     private fun mapEntriesToSessions(result: List<TimeEntry>): List<TimeSession> {
-        val sorted = result.sortedBy { it.timestamp }
+        val sorted = result.sortedWith(compareBy({ it.timestamp }, { it.id }))
         val sessionList = mutableListOf<TimeSession>()
         var lastClockIn: TimeEntry? = null
         var lastTravIn: TimeEntry? = null

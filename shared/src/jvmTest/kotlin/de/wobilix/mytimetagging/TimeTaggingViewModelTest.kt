@@ -378,7 +378,7 @@ class TimeTaggingViewModelTest {
         viewModel.insertEntry(Action.CLOCK_OUT, tuesday)
         Thread.sleep(500)
 
-        val entries = viewModel.entries.value.sortedBy { it.timestamp }
+        val entries = viewModel.entries.value.sortedWith(compareBy({ it.timestamp }, { it.id }))
         // Should have 4 entries now:
         // 1. Mon 22:00 IN
         // 2. Tue 00:00:00 OUT (Generated)
@@ -416,7 +416,7 @@ class TimeTaggingViewModelTest {
         viewModel.insertEntry(Action.CLOCK_OUT, clockOut)
         Thread.sleep(500)
 
-        val entries = viewModel.entries.value.sortedBy { it.timestamp }
+        val entries = viewModel.entries.value.sortedWith(compareBy({ it.timestamp }, { it.id }))
         // Should split at midnight:
         // 1. Mon 22:00 IN
         // 2. Tue 00:00 OUT (Exactly midnight)

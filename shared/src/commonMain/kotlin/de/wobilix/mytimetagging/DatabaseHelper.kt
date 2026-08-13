@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlin.text.RegexOption
 
@@ -75,15 +76,15 @@ class DatabaseHelper(
     fun observeLastClockAction(): Flow<TimeEntry?> {
         return queries.selectLastClockAction()
             .asFlow()
-            .mapToList(dispatcher)
-            .map { it.firstOrNull() }
+            .map { it.executeAsOneOrNull() }
+            .flowOn(dispatcher)
     }
 
     fun observeLastTravelAction(): Flow<TimeEntry?> {
         return queries.selectLastTravelAction()
             .asFlow()
-            .mapToList(dispatcher)
-            .map { it.firstOrNull() }
+            .map { it.executeAsOneOrNull() }
+            .flowOn(dispatcher)
     }
 
     fun observeEntriesForToday(todayStart: Long, todayEnd: Long): Flow<List<TimeEntry>> {
@@ -250,11 +251,19 @@ class DatabaseHelper(
         val lastTravel = getLastTravelActionBlocking()
 
         if (!force) {
-            if (normalizedAction == Action.CLOCK_IN && lastClock?.button_id == Action.CLOCK_IN) return
-            if (normalizedAction == Action.CLOCK_OUT && (lastClock == null || lastClock.button_id == Action.CLOCK_OUT)) return
+            if (normalizedAction == Action.CLOCK_IN && lastClock?.button_id == Action.CLOCK_IN) {
+                return
+            }
+            if (normalizedAction == Action.CLOCK_OUT && (lastClock == null || lastClock.button_id == Action.CLOCK_OUT)) {
+                return
+            }
 
-            if (normalizedAction == Action.TRAV_IN && lastTravel?.button_id == Action.TRAV_IN) return
-            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel.button_id == Action.TRAV_OUT)) return
+            if (normalizedAction == Action.TRAV_IN && lastTravel?.button_id == Action.TRAV_IN) {
+                return
+            }
+            if (normalizedAction == Action.TRAV_OUT && (lastTravel == null || lastTravel.button_id == Action.TRAV_OUT)) {
+                return
+            }
         }
 
         queries.transaction {
@@ -301,7 +310,15 @@ class DatabaseHelper(
             } else {
                 (timestamp / 1000) * 1000
             }
-            queries.insert(normalizedAction, finalTs)
+
+            // Guard: ensure clock-out is not before clock-in due to clock drift or manual edits
+            val adjustedTs = when {
+                normalizedAction == Action.CLOCK_OUT && lastClock?.button_id == Action.CLOCK_IN && finalTs < lastClock.timestamp -> lastClock.timestamp
+                normalizedAction == Action.TRAV_OUT && lastTravel?.button_id == Action.TRAV_IN && finalTs < lastTravel.timestamp -> lastTravel.timestamp
+                else -> finalTs
+            }
+
+            queries.insert(normalizedAction, adjustedTs)
         }
     }
 

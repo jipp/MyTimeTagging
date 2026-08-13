@@ -10,7 +10,7 @@ insert:
 INSERT OR IGNORE INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
 
 selectAll:
-SELECT * FROM TimeEntry ORDER BY timestamp DESC;
+SELECT * FROM TimeEntry ORDER BY timestamp DESC, id ASC;
 
 selectLast:
 SELECT * FROM TimeEntry ORDER BY id DESC LIMIT 1;
@@ -28,16 +28,16 @@ updateById:
 UPDATE TimeEntry SET button_id = ?, timestamp = ? WHERE id = ?;
 
 selectByTimestampRange:
-SELECT * FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? ORDER BY timestamp DESC;
+SELECT * FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? ORDER BY timestamp DESC, id ASC;
 
 selectDistinctYears:
 SELECT DISTINCT CAST(strftime('%Y', datetime(timestamp / 1000, 'unixepoch')) AS INTEGER) FROM TimeEntry ORDER BY 1 DESC;
 
 selectLastClockAction:
-SELECT * FROM TimeEntry WHERE button_id IN ('clock-in', 'clock-out') ORDER BY timestamp DESC LIMIT 1;
+SELECT * FROM TimeEntry WHERE button_id IN ('clock-in', 'clock-out') ORDER BY timestamp DESC, id DESC LIMIT 1;
 
 selectLastTravelAction:
-SELECT * FROM TimeEntry WHERE button_id IN ('TRAV-in', 'TRAV-out') ORDER BY timestamp DESC LIMIT 1;
+SELECT * FROM TimeEntry WHERE button_id IN ('TRAV-in', 'TRAV-out') ORDER BY timestamp DESC, id DESC LIMIT 1;
 
 selectTodayByAction:
 SELECT COUNT(*) FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? AND button_id = ?;
