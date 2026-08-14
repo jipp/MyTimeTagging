@@ -15,7 +15,8 @@ fun formatDuration(millis: Long, format: DurationFormat = DurationFormat.HHMM): 
             if (millis < 0 && (h > 0 || m > 0)) "-$formatted" else formatted
         }
         DurationFormat.Decimal -> {
-            val totalHundredths = absMillis / 36_000
+            // Round to nearest hundredth (1 hour = 3,600,000 ms, 0.01 hour = 36,000 ms)
+            val totalHundredths = (absMillis + 18_000) / 36_000
             val h = totalHundredths / 100
             val cent = totalHundredths % 100
             val formatted = "$h.${cent.toString().padStart(2, '0')}"

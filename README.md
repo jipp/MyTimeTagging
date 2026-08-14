@@ -106,7 +106,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
 - **Weekend Restrictions**: Special actions for "Illness" (ILL), "Vacation" (VAC), and "Flex" (FLX) are automatically disabled on weekends to prevent accidental stamps. "On-Call" (ONCL) remains available.
-- **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends.
+- **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends. Calculations use 1-minute precision to match the displayed time.
 - **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
 - **Statistics Screen**: Accessible from the navigation drawer, provides a monthly breakdown with total hours, average hours/day, work days count, and ONCL/ILL/VAC tallies per month. Labels and categories are fully localized (EN, DE).
 - **Supporting Pane**: On large screens (tablets/desktops), a secondary pane provides a quick stats overview (Total Hours, ONCL, ILL, VAC counts) next to the main content.
@@ -119,7 +119,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 The app includes a settings dialog (accessible from the navigation drawer) with:
 - **Theme**: Light, Dark, or System (follows device setting). Persisted across sessions.
 - **Lunch Break**: Toggle automatic deduction of lunch breaks (45 min on weekdays).
-- **Duration Format**: Choose between HH:MM (e.g., 08:30) or Decimal (e.g., 8.50) display for all durations.
+- **Duration Format**: Choose between HH:MM (e.g., 08:30) or Decimal (e.g., 8.50) display for all durations. Decimal format uses rounding to the nearest hundredth for better precision.
 - **Export Format**: Toggle between JSON and CSV (Excel) formats for data exports.
 - **Export Folder**: Select a specific folder (like iCloud or Google Drive) to store and sync your JSON exports.
 

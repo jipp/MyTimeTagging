@@ -243,4 +243,42 @@ class LunchBreakDeductionTest {
         assertFalse(vm.deductLunchBreak.value)
         assertEquals("false", settings.getString("deduct_lunch_break", ""))
     }
+
+    // --- Decimal formatting verification ---
+
+    @Test
+    fun testCase_844_to_1707_is_763() {
+        // starting: 8:44; ending: 17:07
+        // 8h 23m - 45m lunch = 7h 38m = 458m
+        val session = TimeSession(
+            clockIn = entry(1, "clock-in", time("2026-07-09", 8, 44)),
+            clockOut = entry(2, "clock-out", time("2026-07-09", 17, 7))
+        )
+        val duration = session.effectiveDurationMillis(deductLunch = true)
+        assertEquals("7.63", formatDuration(duration, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun testCase_840_to_1726_is_802() {
+        // starting: 8:40; ending: 17:26
+        // 8h 46m - 45m lunch = 8h 01m = 481m
+        val session = TimeSession(
+            clockIn = entry(1, "clock-in", time("2026-07-09", 8, 40)),
+            clockOut = entry(2, "clock-out", time("2026-07-09", 17, 26))
+        )
+        val duration = session.effectiveDurationMillis(deductLunch = true)
+        assertEquals("8.02", formatDuration(duration, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun testCase_847_to_1710_is_763() {
+        // starting: 8:47; ending: 17:10
+        // 8h 23m - 45m lunch = 7h 38m = 458m
+        val session = TimeSession(
+            clockIn = entry(1, "clock-in", time("2026-07-09", 8, 47)),
+            clockOut = entry(2, "clock-out", time("2026-07-09", 17, 10))
+        )
+        val duration = session.effectiveDurationMillis(deductLunch = true)
+        assertEquals("7.63", formatDuration(duration, DurationFormat.Decimal))
+    }
 }

@@ -8,7 +8,11 @@ data class TimeSession(
     val singleEntry: TimeEntry? = null
 ) {
     val durationMillis: Long
-        get() = if (clockIn != null && clockOut != null) maxOf(0L, clockOut.timestamp - clockIn.timestamp) else 0L
+        get() = if (clockIn != null && clockOut != null) {
+            val startMin = (clockIn.timestamp / 60_000) * 60_000
+            val endMin = (clockOut.timestamp / 60_000) * 60_000
+            maxOf(0L, endMin - startMin)
+        } else 0L
 
     val id: String
         get() = "session_${clockIn?.id}_${clockOut?.id}_${singleEntry?.id}"
@@ -37,8 +41,13 @@ private const val LUNCH_END_MINUTE = 45
  * Returns 0 if there is no overlap, if clockIn/clockOut is null, or if the session is on a weekend.
  */
 internal fun calculateLunchOverlapMillis(session: TimeSession): Long {
-    val startMillis = session.clockIn?.timestamp ?: return 0L
-    val endMillis = session.clockOut?.timestamp ?: return 0L
+    val rawStart = session.clockIn?.timestamp ?: return 0L
+    val rawEnd = session.clockOut?.timestamp ?: return 0L
+
+    // Truncate to minute precision to match displayed time
+    val startMillis = (rawStart / 60_000) * 60_000
+    val endMillis = (rawEnd / 60_000) * 60_000
+
     if (endMillis <= startMillis) return 0L
 
     // Lunch deduction only applies on weekdays (Mon-Fri)

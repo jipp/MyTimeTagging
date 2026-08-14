@@ -179,9 +179,9 @@ tools/
 - Travel End enabled: last was travel-start
 - ONCL/ILL/VAC: once per calendar day only (enforced in UI + ViewModel guard + all automation paths via DB check, uses date string comparison — no stale ranges)
 - Weekend Block: ILL, VAC, and FLX actions are blocked on Saturdays and Sundays (enforced in `DatabaseHelper` and UI state).
-- Lunch Break: Optional deduction of 45 minutes (12:00–12:45) for sessions overlapping this window. Deduction only applies on weekdays (Mon-Fri).
-- Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded.
-- Total: sum of all durations (respects lunch deduction if enabled). Displayed as HH:mm or Decimal based on settings.
+- Lunch Break: Optional deduction of 45 minutes (12:00–12:45) for sessions overlapping this window. Deduction only applies on weekdays (Mon-Fri) and uses 1-minute precision to match the UI.
+- Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded. Calculations use minute-precision timestamps (truncating seconds) to ensure consistency with the displayed time.
+- Total: sum of all durations (respects lunch deduction if enabled). Displayed as HH:mm or Decimal based on settings. Decimal format uses rounding to the nearest hundredth.
 - Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
   - Persistence: The expansion state of each week is remembered and restored across app restarts.
