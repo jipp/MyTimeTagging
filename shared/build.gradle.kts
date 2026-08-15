@@ -130,3 +130,30 @@ buildkonfig {
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GITHUB_TOKEN", localProperties.getProperty("github.token", ""))
     }
 }
+
+tasks.register("syncIosVersion") {
+    val versionName = libs.versions.app.versionName.get()
+    val versionCode = libs.versions.app.versionCode.get()
+    val configFile = rootProject.file("iosApp/Configuration/Config.xcconfig")
+
+    inputs.property("versionName", versionName)
+    inputs.property("versionCode", versionCode)
+    outputs.file(configFile)
+
+    doLast {
+        if (configFile.exists()) {
+            val lines = configFile.readLines().map { line ->
+                when {
+                    line.startsWith("CURRENT_PROJECT_VERSION=") -> "CURRENT_PROJECT_VERSION=$versionCode"
+                    line.startsWith("MARKETING_VERSION=") -> "MARKETING_VERSION=$versionName"
+                    else -> line
+                }
+            }
+            configFile.writeText(lines.joinToString("\n") + "\n")
+        }
+    }
+}
+
+tasks.matching { it.name == "embedAndSignAppleFrameworkForXcode" }.configureEach {
+    dependsOn("syncIosVersion")
+}
