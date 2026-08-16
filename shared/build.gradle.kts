@@ -67,7 +67,7 @@ kotlin {
             implementation(libs.compose.adaptive.layout)
             implementation(libs.compose.adaptive.navigation)
             implementation(libs.compose.adaptive.navigation.suite)
-            implementation(libs.compose.materialIconsExtended)
+            implementation(libs.compose.materialIconsCore)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
@@ -108,7 +108,7 @@ sqldelight {
     databases {
         create("TimeTaggingDatabase") {
             packageName.set("de.wobilix.mytimetagging.db")
-            version = 2
+            version = 3
         }
     }
 }
@@ -126,8 +126,15 @@ buildkonfig {
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "APP_NAME", libs.versions.app.name.get())
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "VERSION_NAME", libs.versions.app.versionName.get())
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT, "VERSION_CODE", libs.versions.app.versionCode.get())
-        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GITHUB_REPO", localProperties.getProperty("github.repo", ""))
-        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GITHUB_TOKEN", localProperties.getProperty("github.token", ""))
+        val githubRepo = localProperties.getProperty("github.repo", "")
+        val githubToken = localProperties.getProperty("github.token", "")
+
+        if (githubRepo.isBlank() || githubToken.isBlank()) {
+            logger.warn("WARNING: 'github.repo' or 'github.token' is missing in local.properties. Feedback features will be disabled.")
+        }
+
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GITHUB_REPO", githubRepo)
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GITHUB_TOKEN", githubToken)
     }
 }
 

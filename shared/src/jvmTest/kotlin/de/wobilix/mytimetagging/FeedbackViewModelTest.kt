@@ -21,7 +21,6 @@ class FakeFeedbackRepository : FeedbackRepository {
     var lastMetadata: String? = null
     var lastEmail: String? = null
     var shouldSucceed = true
-    var closeCalled = false
 
     override suspend fun submitFeedback(
         category: FeedbackCategory,
@@ -34,10 +33,6 @@ class FakeFeedbackRepository : FeedbackRepository {
         lastMetadata = metadata
         lastEmail = email
         return if (shouldSucceed) Result.success(Unit) else Result.failure(Exception("Mock Error"))
-    }
-
-    override fun close() {
-        closeCalled = true
     }
 }
 
@@ -117,7 +112,6 @@ class FeedbackViewModelTest {
                 kotlinx.coroutines.delay(1000)
                 return Result.success(Unit)
             }
-            override fun close() {}
         }
         val vm = FeedbackViewModel(suspendingRepo)
         

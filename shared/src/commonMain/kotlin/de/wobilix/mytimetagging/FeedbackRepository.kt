@@ -33,7 +33,6 @@ interface FeedbackRepository {
         metadata: String,
         email: String = ""
     ): Result<Unit>
-    fun close()
 }
 
 class GitHubFeedbackRepository(private val client: HttpClient) : FeedbackRepository {
@@ -48,7 +47,11 @@ class GitHubFeedbackRepository(private val client: HttpClient) : FeedbackReposit
         val token = BuildKonfig.GITHUB_TOKEN
 
         if (repo.isBlank() || token.isBlank()) {
-            return Result.failure(Exception("GitHub configuration missing"))
+            val missing = buildList {
+                if (repo.isBlank()) add("'github.repo'")
+                if (token.isBlank()) add("'github.token'")
+            }.joinToString(" and ")
+            return Result.failure(Exception("GitHub configuration missing ($missing in local.properties)"))
         }
 
         val url = "https://api.github.com/repos/$repo/issues"
@@ -98,10 +101,6 @@ class GitHubFeedbackRepository(private val client: HttpClient) : FeedbackReposit
             Result.failure(e)
         }
     }
-
-    override fun close() {
-        client.close()
-    }
 }
 
 class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel() {
@@ -147,12 +146,6 @@ class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel(
         appendLine("App: ${BuildKonfig.APP_NAME} ${BuildKonfig.VERSION_NAME} (${BuildKonfig.VERSION_CODE})")
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        repository.close()
-    }
-
     companion object {
-        fun createHttpClient(): HttpClient = createPlatformHttpClient()
     }
 }

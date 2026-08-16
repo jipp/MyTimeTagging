@@ -16,7 +16,12 @@ import java.util.Date
 import java.util.Locale
 import androidx.core.net.toUri
 
-var appContext: Context? = null
+private var _appContext: Context? = null
+var appContext: Context?
+    get() = _appContext
+    set(value) {
+        _appContext = value?.applicationContext
+    }
 
 actual fun getPlatformType(): PlatformType = PlatformType.Android
 

@@ -1,10 +1,12 @@
 package de.wobilix.mytimetagging
 
-/**
- * Simple dependency container — holds app-wide singletons.
- * Created once per platform entry point and passed to App().
- */
+import io.ktor.client.HttpClient
+
 class AppDependencies(
     val databaseHelper: DatabaseHelper,
     val settings: Settings
-)
+) {
+    val httpClient: HttpClient by lazy {
+        createPlatformHttpClient()
+    }
+}

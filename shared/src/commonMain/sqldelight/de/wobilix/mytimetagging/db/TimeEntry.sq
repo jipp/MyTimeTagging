@@ -6,6 +6,8 @@ CREATE TABLE TimeEntry (
     UNIQUE(button_id, timestamp)
 );
 
+CREATE INDEX IF NOT EXISTS time_entry_timestamp ON TimeEntry(timestamp);
+
 insert:
 INSERT OR IGNORE INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
 

@@ -16,17 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Visibility
+import de.wobilix.mytimetagging.ui.AppIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -111,7 +105,7 @@ fun App(deps: AppDependencies) {
     val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
     val appViewModel = viewModel { AppViewModel() }
     val feedbackViewModel = viewModel {
-        FeedbackViewModel(GitHubFeedbackRepository(FeedbackViewModel.createHttpClient()))
+        FeedbackViewModel(GitHubFeedbackRepository(deps.httpClient))
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -166,7 +160,7 @@ fun App(deps: AppDependencies) {
             NavigationSuiteScaffold(
             navigationSuiteItems = {
                 item(
-                    icon = { Icon(Icons.AutoMirrored.Filled.Input, contentDescription = null) },
+                    icon = { Icon(AppIcons.Input, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_data_input),
@@ -180,7 +174,7 @@ fun App(deps: AppDependencies) {
                     onClick = { appViewModel.navigateTo(Screen.DataInput) },
                 )
                 item(
-                    icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
+                    icon = { Icon(AppIcons.Visibility, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_show_data),
@@ -208,7 +202,7 @@ fun App(deps: AppDependencies) {
                     onClick = { appViewModel.navigateTo(Screen.EditData) },
                 )
                 item(
-                    icon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                    icon = { Icon(AppIcons.BarChart, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_statistics),
@@ -267,10 +261,10 @@ fun App(deps: AppDependencies) {
                                             }
                                         }
                                     }) {
-                                        Icon(Icons.Default.Upload, contentDescription = stringResource(Res.string.nav_import))
+                                        Icon(AppIcons.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
                                     IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(show = true) }) {
-                                        Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
+                                        Icon(AppIcons.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
                                     }
                                 }
                             }
@@ -295,7 +289,7 @@ fun App(deps: AppDependencies) {
                                             }
                                         }
                                     ) {
-                                        Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.nav_export))
+                                        Icon(AppIcons.Download, contentDescription = stringResource(Res.string.nav_export))
                                     }
                             }
                             if ((currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics)) {
@@ -471,7 +465,7 @@ fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 ) {
-                    Icon(Icons.Default.Feedback, contentDescription = null)
+                    Icon(AppIcons.Feedback, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.feedback_title))
                 }

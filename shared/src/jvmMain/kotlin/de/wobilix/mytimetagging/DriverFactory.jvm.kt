@@ -27,7 +27,7 @@ actual class DriverFactory {
             // Check if table already exists to avoid SQLITE_ERROR
             val tableExists = driver.executeQuery(null, "SELECT name FROM sqlite_master WHERE type='table' AND name='TimeEntry';", { cursor ->
                 QueryResult.Value(cursor.next().value)
-            }, 0).value ?: false
+            }, 0).value
 
             if (!tableExists) {
                 schema.create(driver)
