@@ -158,6 +158,7 @@ tools/
 - `getMinuteOfHour(millis: Long): Int`
 - `combineDateAndTime(dateMillis: Long, hour: Int, minute: Int): Long`
 - `getWeekOfYear(millis: Long): Int` — ISO 8601 week number
+- `getWeekYear(millis: Long): Int` — ISO 8601 week-based year
 - `getYear(millis: Long): Int`
 - `getMonth(millis: Long): Int` — 1-12
 
@@ -186,7 +187,7 @@ tools/
 - Lunch Break: Optional deduction of 45 minutes (12:00–12:45) for sessions overlapping this window. Deduction only applies on weekdays (Mon-Fri) and uses 1-minute precision to match the UI.
 - Duration: chronological pairing (each clock-in matched to next clock-out on the same day). Cross-day pairing blocked. ONCL/ILL/VAC entries excluded. Calculations use minute-precision timestamps (truncating seconds) to ensure consistency with the displayed time.
 - Total: sum of all durations (respects lunch deduction if enabled). Displayed as HH:mm or Decimal based on settings. Decimal format uses rounding to the nearest hundredth.
-- Week grouping: entries grouped by ISO 8601 week number, collapsible sections.
+- Week grouping: entries grouped by ISO 8601 week number and week-based year, collapsible sections. This ensures that weeks crossing the calendar year boundary (e.g., Dec 29 to Jan 4) are kept together in a single group and sorted correctly.
   - Default State: Only the most recent week is expanded by default; older weeks are collapsed.
   - Persistence: The expansion state of each week is remembered and restored across app restarts.
   - Independence: "Show Data" and "Edit Data" screens maintain separate expansion states.

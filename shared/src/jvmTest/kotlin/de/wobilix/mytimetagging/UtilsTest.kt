@@ -252,4 +252,24 @@ class UtilsTest {
         val millis = parseDateToMillis("2026-12-31")!!
         assertEquals(12, getMonth(millis))
     }
+
+    @Test
+    fun weekGroupingYearTurn() {
+        val dec29 = parseDateToMillis("2025-12-29")!! // Monday
+        val jan1 = parseDateToMillis("2026-01-01")!!  // Thursday
+        
+        val weekDec29 = getWeekOfYear(dec29)
+        val weekJan1 = getWeekOfYear(jan1)
+        
+        val weekYearDec29 = getWeekYear(dec29)
+        val weekYearJan1 = getWeekYear(jan1)
+        
+        // Dec 29, 2025 is Week 1 of 2026
+        assertEquals(1, weekDec29)
+        assertEquals(1, weekJan1)
+        
+        // Week year should both be 2026
+        assertEquals(2026, weekYearDec29)
+        assertEquals(2026, weekYearJan1)
+    }
 }

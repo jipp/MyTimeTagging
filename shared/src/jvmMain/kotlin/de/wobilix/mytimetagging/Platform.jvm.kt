@@ -232,6 +232,14 @@ actual fun getWeekOfYear(millis: Long): Int {
     return cal.get(Calendar.WEEK_OF_YEAR)
 }
 
+actual fun getWeekYear(millis: Long): Int {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    cal.firstDayOfWeek = Calendar.MONDAY
+    cal.minimalDaysInFirstWeek = 4
+    return cal.weekYear
+}
+
 actual fun getYear(millis: Long): Int {
     val cal = Calendar.getInstance()
     cal.timeInMillis = millis

@@ -73,6 +73,8 @@ expect fun endOfMonthForPlatform(millis: Long): Long
 
 expect fun getWeekOfYear(millis: Long): Int
 
+expect fun getWeekYear(millis: Long): Int
+
 expect fun getYear(millis: Long): Int
 
 expect fun getMonth(millis: Long): Int

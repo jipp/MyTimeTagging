@@ -296,7 +296,7 @@ class TimeTaggingViewModel(
     }
 
     private fun mapSessionsToWeekGroups(sessionList: List<TimeSession>): List<WeekGroup> {
-        return sessionList.groupBy { Pair(getYear(it.timestamp), getWeekOfYear(it.timestamp)) }
+        return sessionList.groupBy { Pair(getWeekYear(it.timestamp), getWeekOfYear(it.timestamp)) }
             .asSequence()
             .map { (key, groupSessions) ->
                 WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })

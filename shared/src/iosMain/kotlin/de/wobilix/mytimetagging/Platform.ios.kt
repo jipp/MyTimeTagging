@@ -400,6 +400,12 @@ actual fun getWeekOfYear(millis: Long): Int {
     return calendar.component(NSCalendarUnitWeekOfYear, fromDate = date).toInt()
 }
 
+actual fun getWeekYear(millis: Long): Int {
+    val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    val calendar = NSCalendar(NSCalendarIdentifierISO8601)
+    return calendar.component(NSCalendarUnitYearForWeekOfYear, fromDate = date).toInt()
+}
+
 actual fun getYear(millis: Long): Int {
     val date = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
     val calendar = NSCalendar.currentCalendar
