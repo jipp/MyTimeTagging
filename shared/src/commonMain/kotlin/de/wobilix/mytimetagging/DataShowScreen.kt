@@ -1,5 +1,6 @@
 package de.wobilix.mytimetagging
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -19,16 +20,16 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
-    val weekGroups by viewModel.weekGroups.collectAsState()
-    val sessions by viewModel.sessions.collectAsState()
+    val weekGroups by viewModel.filteredWeekGroups.collectAsState()
     val onclCount by viewModel.onclCount.collectAsState()
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
     val flxCount by viewModel.flxCount.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
-    val totalMillis = remember(sessions, deductLunch) { sessions.sumOf { it.effectiveDurationMillis(deductLunch) } }
+    val totalMillis by viewModel.filteredTotalMillis.collectAsState()
     val selectedYear by viewModel.selectedYear.collectAsState()
+    val selectedFilters by viewModel.selectedFilters.collectAsState()
     
     // Collect expandedWeeks for Show screen
     val expandedWeeks by viewModel.showExpandedWeeks.collectAsState()
@@ -42,21 +43,29 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_oncl),
                 count = onclCount,
+                isSelected = selectedFilters.contains(Action.ONCL),
+                onClick = { viewModel.toggleFilter(Action.ONCL) },
                 modifier = Modifier.weight(1f)
             )
             SummaryItem(
                 label = stringResource(Res.string.action_ill),
                 count = illCount,
+                isSelected = selectedFilters.contains(Action.ILL),
+                onClick = { viewModel.toggleFilter(Action.ILL) },
                 modifier = Modifier.weight(1f)
             )
             SummaryItem(
                 label = stringResource(Res.string.action_vacation),
                 count = vacationCount,
+                isSelected = selectedFilters.contains(Action.VAC),
+                onClick = { viewModel.toggleFilter(Action.VAC) },
                 modifier = Modifier.weight(1f)
             )
             SummaryItem(
                 label = stringResource(Res.string.action_flx),
                 count = flxCount,
+                isSelected = selectedFilters.contains(Action.FLX),
+                onClick = { viewModel.toggleFilter(Action.FLX) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -234,10 +243,19 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
 }
 
 @Composable
-private fun SummaryItem(label: String, count: Double, modifier: Modifier = Modifier) {
+private fun SummaryItem(
+    label: String,
+    count: Double,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        modifier = modifier.clickable { onClick() },
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+        ),
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Column(
             modifier = Modifier.padding(8.dp).fillMaxWidth(),

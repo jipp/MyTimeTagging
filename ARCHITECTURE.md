@@ -62,6 +62,10 @@ tools/
   - Reactive Database Observation: Uses `flatMapLatest` on `selectedYear` + SQLDelight coroutine extensions to automatically update state when the year filter or database changes.
   - Global Input State Observer: A single `observeAllEntries()` flow drives `lastCheckAction`, `lastTravelAction`, and once-per-day flags (`onclUsedToday`, `illUsedToday`, `vacationUsedToday`) using date string comparison — no stale millisecond ranges, always reflects the current calendar day.
   - Year-based filtering: `selectedYear` StateFlow (null = all years) drives the date range query.
+  - Stats Filtering: `selectedFilters` StateFlow tracks active filters (ONCL, ILL, VAC, FLX).
+    - `filteredWeekGroups` Flow: Reactively filters `weekGroups` based on `selectedFilters`. If a week has no sessions after filtering, it is excluded.
+    - `filteredTotalMillis` Flow: Reactively calculates the total duration for sessions matching the active filters.
+    - Interaction: `toggleFilter(action)` adds/removes filters for multi-select support.
   - Action tracking: `lastCheckAction` and `lastTravelAction` StateFlows drive button enablement in DataInput.
   - Session pairing: Clock-in/clock-out and Travel Start/End pairing enforces same-day boundary (no cross-day inflation).
   - Background Sync: UI foreground observation (ON_RESUME) to stay in sync with external processes.

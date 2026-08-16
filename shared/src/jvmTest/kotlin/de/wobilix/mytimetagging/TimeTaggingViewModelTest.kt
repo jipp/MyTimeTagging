@@ -800,4 +800,78 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
         assertEquals(Action.TRAV_OUT, viewModel.lastTravelAction.value)
     }
+
+    @Test
+    fun toggleFilterUpdatesSelectedFilters() {
+        assertTrue(viewModel.selectedFilters.value.isEmpty())
+
+        viewModel.toggleFilter(Action.ONCL)
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ONCL))
+
+        viewModel.toggleFilter(Action.ILL)
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ONCL))
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ILL))
+
+        viewModel.toggleFilter(Action.ONCL)
+        assertFalse(viewModel.selectedFilters.value.contains(Action.ONCL))
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ILL))
+
+        viewModel.toggleFilter(Action.ILL)
+        assertTrue(viewModel.selectedFilters.value.isEmpty())
+    }
+
+    @Test
+    fun filteredWeekGroupsFiltersCorrectness() {
+        val mon = parseDateToMillis("2026-07-06")!!
+        val clockIn = mon + 9 * 3600 * 1000L
+        val clockOut = mon + 17 * 3600 * 1000L
+        val oncl = mon + 24 * 3600 * 1000L // Tuesday
+
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
+        db.insertEntryBlocking(Action.ONCL, oncl)
+        Thread.sleep(200)
+
+        // No filters: should show both sessions (Work and ONCL)
+        assertEquals(2, viewModel.filteredWeekGroups.value.first().sessions.size)
+
+        // Filter for ONCL
+        viewModel.toggleFilter(Action.ONCL)
+        Thread.sleep(200)
+        val filtered = viewModel.filteredWeekGroups.value
+        assertEquals(1, filtered.size)
+        assertEquals(1, filtered.first().sessions.size)
+        assertEquals(Action.ONCL, filtered.first().sessions.first().singleEntry?.button_id)
+
+        // Filter for both ONCL and CLOCK_IN
+        viewModel.toggleFilter(Action.CLOCK_IN)
+        Thread.sleep(200)
+        assertEquals(2, viewModel.filteredWeekGroups.value.first().sessions.size)
+    }
+
+    @Test
+    fun filteredTotalMillisCorrectness() {
+        val mon = parseDateToMillis("2026-07-06")!!
+        val clockIn = mon + 9 * 3600 * 1000L
+        val clockOut = mon + 17 * 3600 * 1000L // 8 hours
+        val oncl = mon + 24 * 3600 * 1000L
+
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
+        db.insertEntryBlocking(Action.ONCL, oncl)
+        Thread.sleep(200)
+
+        // No filters: 8 hours
+        assertEquals(8 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
+
+        // Filter for ONCL: 0 hours (ONCL doesn't have duration)
+        viewModel.toggleFilter(Action.ONCL)
+        Thread.sleep(200)
+        assertEquals(0L, viewModel.filteredTotalMillis.value)
+
+        // Add CLOCK_IN filter: 8 hours
+        viewModel.toggleFilter(Action.CLOCK_IN)
+        Thread.sleep(200)
+        assertEquals(8 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
+    }
 }

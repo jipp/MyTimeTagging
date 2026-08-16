@@ -160,6 +160,29 @@ class TimeTaggingViewModel(
     )
     val showExpandedWeeks: StateFlow<Map<String, Boolean>> = _showExpandedWeeks.asStateFlow()
 
+    private val _selectedFilters = MutableStateFlow<Set<String>>(emptySet())
+    val selectedFilters: StateFlow<Set<String>> = _selectedFilters.asStateFlow()
+
+    val filteredWeekGroups: StateFlow<List<WeekGroup>> = combine(weekGroups, selectedFilters) { groups, filters ->
+        if (filters.isEmpty()) return@combine groups
+        groups.map { group ->
+            group.copy(sessions = group.sessions.filter { session ->
+                session.singleEntry?.button_id in filters ||
+                session.clockIn?.button_id in filters ||
+                session.clockOut?.button_id in filters
+            })
+        }.filter { it.sessions.isNotEmpty() }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val filteredTotalMillis: StateFlow<Long> = combine(sessions, selectedFilters, deductLunch) { s, filters, dl ->
+        val targetSessions = if (filters.isEmpty()) s else s.filter { session ->
+            session.singleEntry?.button_id in filters ||
+            session.clockIn?.button_id in filters ||
+            session.clockOut?.button_id in filters
+        }
+        targetSessions.sumOf { it.effectiveDurationMillis(dl) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
     private val _editExpandedWeeks = MutableStateFlow(
         parseExpandedWeeks(settings.getString("edit_expanded_weeks", "")),
     )
@@ -362,6 +385,15 @@ class TimeTaggingViewModel(
         newMap[key] = !isExpanded
         _showExpandedWeeks.value = newMap
         settings.putString("show_expanded_weeks", newMap.entries.joinToString(",") { "${it.key}:${it.value}" })
+    }
+
+    fun toggleFilter(action: String) {
+        val current = _selectedFilters.value
+        _selectedFilters.value = if (current.contains(action)) {
+            current - action
+        } else {
+            current + action
+        }
     }
 
     fun toggleEditWeekExpansion(year: Int, week: Int) {
