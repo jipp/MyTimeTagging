@@ -25,6 +25,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
     val illCount by viewModel.illCount.collectAsState()
     val vacationCount by viewModel.vacationCount.collectAsState()
     val flxCount by viewModel.flxCount.collectAsState()
+    val totalTravelMillis by viewModel.totalTravelMillis.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
     val durationFormat by settingsViewModel.durationFormat.collectAsState()
     val totalMillis by viewModel.filteredTotalMillis.collectAsState()
@@ -43,6 +44,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_oncl),
                 count = onclCount,
+                unit = "d",
                 isSelected = selectedFilters.contains(Action.ONCL),
                 onClick = { viewModel.toggleFilter(Action.ONCL) },
                 modifier = Modifier.weight(1f)
@@ -50,6 +52,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_ill),
                 count = illCount,
+                unit = "d",
                 isSelected = selectedFilters.contains(Action.ILL),
                 onClick = { viewModel.toggleFilter(Action.ILL) },
                 modifier = Modifier.weight(1f)
@@ -57,6 +60,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_vacation),
                 count = vacationCount,
+                unit = "d",
                 isSelected = selectedFilters.contains(Action.VAC),
                 onClick = { viewModel.toggleFilter(Action.VAC) },
                 modifier = Modifier.weight(1f)
@@ -64,8 +68,17 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
             SummaryItem(
                 label = stringResource(Res.string.action_flx),
                 count = flxCount,
+                unit = "d",
                 isSelected = selectedFilters.contains(Action.FLX),
                 onClick = { viewModel.toggleFilter(Action.FLX) },
+                modifier = Modifier.weight(1f)
+            )
+            SummaryItem(
+                label = stringResource(Res.string.label_travel),
+                displayText = formatDuration(totalTravelMillis, durationFormat),
+                unit = "h",
+                isSelected = selectedFilters.contains(Action.TRAV_IN),
+                onClick = { viewModel.toggleFilter(Action.TRAV_IN) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -112,7 +125,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat),
+                                    formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat) + " h",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -133,7 +146,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
         HorizontalDivider(thickness = 2.dp)
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(4.2f))
-            Text(formatDuration(totalMillis, durationFormat), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
+            Text(formatDuration(totalMillis, durationFormat) + " h", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
         }
     }
 }
@@ -170,7 +183,7 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                     val duration = session.effectiveDurationMillis(deductLunch)
                     if (duration > 0) {
                         Text(
-                            formatDuration(duration, durationFormat),
+                            formatDuration(duration, durationFormat) + " h",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -245,7 +258,9 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
 @Composable
 private fun SummaryItem(
     label: String,
-    count: Double,
+    count: Double = 0.0,
+    displayText: String? = null,
+    unit: String = "",
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -262,8 +277,9 @@ private fun SummaryItem(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall)
+            val value = displayText ?: if (count % 1.0 == 0.0) count.toInt().toString() else count.toString()
             Text(
-                if (count % 1.0 == 0.0) count.toInt().toString() else count.toString(),
+                if (unit.isNotEmpty()) "$value $unit" else value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary

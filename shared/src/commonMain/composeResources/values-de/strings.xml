@@ -38,7 +38,7 @@
     <string name="button_cancel">Abbrechen</string>
     <string name="button_delete">Löschen</string>
     <string name="button_add">Hinzufügen</string>
-    <string name="label_total">Gesamt</string>
+    <string name="label_total">Gesamtarbeitszeit</string>
     <string name="label_week">Woche %1$d</string>
     <string name="label_week_year">%2$d / Woche %1$d</string>
     <string name="label_days_count">%1$d Tage</string>
@@ -77,7 +77,7 @@
     <string name="stats_no_data">Keine Daten für diesen Zeitraum vorhanden.</string>
     <string name="stats_hours">Stunden</string>
     <string name="stats_avg">Ø</string>
-    <string name="stats_days">Tage</string>
+    <string name="stats_days">Arbeit</string>
     <string name="stats_days_short">T</string>
     <string name="feedback_title">Feedback senden</string>
     <string name="feedback_category">Kategorie</string>

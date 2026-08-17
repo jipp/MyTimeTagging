@@ -50,7 +50,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            formatDuration(totalMillis, durationFormat),
+                            formatDuration(totalMillis, durationFormat) + " h",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -62,7 +62,7 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays, durationFormat) else "-",
+                            if (totalWorkDays > 0) formatDuration(totalMillis / totalWorkDays, durationFormat) + " h" else "-",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -74,12 +74,12 @@ fun StatisticsScreen(viewModel: TimeTaggingViewModel, settingsViewModel: Setting
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.ILL), formatCount(totalIll), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.VAC), formatCount(totalVac), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.FLX), formatCount(totalFlx), MaterialTheme.colorScheme.primary)
-                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat), MaterialTheme.colorScheme.primary)
+                    StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString() + " d", MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl) + " d", MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.ILL), formatCount(totalIll) + " d", MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.VAC), formatCount(totalVac) + " d", MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.FLX), formatCount(totalFlx) + " d", MaterialTheme.colorScheme.primary)
+                    StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat) + " h", MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -122,21 +122,21 @@ private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text(stringResource(Res.string.stats_hours), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    Text(formatDuration(stats.totalMillis, durationFormat), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Text(formatDuration(stats.totalMillis, durationFormat) + " h", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(stringResource(Res.string.stats_avg), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    Text(if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay, durationFormat) else "-", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (stats.workDays > 0) formatDuration(stats.avgMillisPerDay, durationFormat) + " h" else "-", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallStat(stringResource(Res.string.stats_days), stats.workDays.toString())
-                SmallStat(getActionLabel(Action.ONCL), formatCount(stats.onclCount))
-                SmallStat(getActionLabel(Action.ILL), formatCount(stats.illCount))
-                SmallStat(getActionLabel(Action.VAC), formatCount(stats.vacCount))
-                SmallStat(getActionLabel(Action.FLX), formatCount(stats.flxCount))
-                SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat))
+                SmallStat(stringResource(Res.string.stats_days), stats.workDays.toString() + " d")
+                SmallStat(getActionLabel(Action.ONCL), formatCount(stats.onclCount) + " d")
+                SmallStat(getActionLabel(Action.ILL), formatCount(stats.illCount) + " d")
+                SmallStat(getActionLabel(Action.VAC), formatCount(stats.vacCount) + " d")
+                SmallStat(getActionLabel(Action.FLX), formatCount(stats.flxCount) + " d")
+                SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat) + " h")
             }
         }
     }

@@ -38,7 +38,7 @@
     <string name="button_cancel">Cancel</string>
     <string name="button_delete">Delete</string>
     <string name="button_add">Add</string>
-    <string name="label_total">Total</string>
+    <string name="label_total">Total Working Hours</string>
     <string name="label_week">Week %1$d</string>
     <string name="label_week_year">%2$d / Week %1$d</string>
     <string name="label_days_count">%1$d days</string>
@@ -77,7 +77,7 @@
     <string name="stats_no_data">No data available for this period.</string>
     <string name="stats_hours">Hours</string>
     <string name="stats_avg">Avg</string>
-    <string name="stats_days">Days</string>
+    <string name="stats_days">Working</string>
     <string name="stats_days_short">d</string>
     <string name="feedback_title">Send Feedback</string>
     <string name="feedback_category">Category</string>

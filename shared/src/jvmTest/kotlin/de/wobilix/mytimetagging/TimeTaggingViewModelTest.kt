@@ -874,4 +874,89 @@ class TimeTaggingViewModelTest {
         Thread.sleep(200)
         assertEquals(8 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
     }
+
+    @Test
+    fun toggleFilterTravelUpdatesSelectedFilters() {
+        assertTrue(viewModel.selectedFilters.value.isEmpty())
+
+        viewModel.toggleFilter(Action.TRAV_IN)
+        assertTrue(viewModel.selectedFilters.value.contains(Action.TRAV_IN))
+
+        // Can combine with other filters
+        viewModel.toggleFilter(Action.ONCL)
+        assertTrue(viewModel.selectedFilters.value.contains(Action.TRAV_IN))
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ONCL))
+
+        // Toggle off
+        viewModel.toggleFilter(Action.TRAV_IN)
+        assertFalse(viewModel.selectedFilters.value.contains(Action.TRAV_IN))
+        assertTrue(viewModel.selectedFilters.value.contains(Action.ONCL))
+    }
+
+    @Test
+    fun filteredWeekGroupsFiltersTravelSessions() {
+        val mon = parseDateToMillis("2026-07-06")!!
+        val clockIn = mon + 9 * 3600 * 1000L
+        val clockOut = mon + 17 * 3600 * 1000L
+        val travIn = mon + 10 * 3600 * 1000L
+        val travOut = mon + 11 * 3600 * 1000L
+
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
+        db.insertEntryBlocking(Action.TRAV_IN, travIn)
+        db.insertEntryBlocking(Action.TRAV_OUT, travOut)
+        Thread.sleep(200)
+
+        // No filters: should show both sessions (work + travel)
+        val allSessions = viewModel.filteredWeekGroups.value.flatMap { it.sessions }
+        assertEquals(2, allSessions.size)
+
+        // Filter for TRAV_IN: only travel session
+        viewModel.toggleFilter(Action.TRAV_IN)
+        Thread.sleep(200)
+        val filtered = viewModel.filteredWeekGroups.value.flatMap { it.sessions }
+        assertEquals(1, filtered.size)
+        assertEquals(Action.TRAV_IN, filtered.first().clockIn?.button_id)
+    }
+
+    @Test
+    fun totalTravelMillisCalculatesCorrectly() {
+        val mon = parseDateToMillis("2026-07-06")!!
+        val clockIn = mon + 9 * 3600 * 1000L
+        val clockOut = mon + 17 * 3600 * 1000L
+        val travIn = mon + 10 * 3600 * 1000L
+        val travOut = mon + 12 * 3600 * 1000L // 2 hours of travel
+
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
+        db.insertEntryBlocking(Action.TRAV_IN, travIn)
+        db.insertEntryBlocking(Action.TRAV_OUT, travOut)
+        Thread.sleep(200)
+
+        // totalTravelMillis should be 2 hours
+        assertEquals(2 * 3600 * 1000L, viewModel.totalTravelMillis.value)
+    }
+
+    @Test
+    fun filteredTotalMillisWithTravelFilter() {
+        val mon = parseDateToMillis("2026-07-06")!!
+        val clockIn = mon + 9 * 3600 * 1000L
+        val clockOut = mon + 17 * 3600 * 1000L // 8 hours work
+        val travIn = mon + 10 * 3600 * 1000L
+        val travOut = mon + 12 * 3600 * 1000L // 2 hours travel
+
+        db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
+        db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
+        db.insertEntryBlocking(Action.TRAV_IN, travIn)
+        db.insertEntryBlocking(Action.TRAV_OUT, travOut)
+        Thread.sleep(200)
+
+        // No filters: total is work + travel = 10 hours
+        assertEquals(10 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
+
+        // Filter for TRAV_IN: only travel duration = 2 hours
+        viewModel.toggleFilter(Action.TRAV_IN)
+        Thread.sleep(200)
+        assertEquals(2 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
+    }
 }

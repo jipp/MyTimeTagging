@@ -105,6 +105,7 @@ The app UI stays in sync with external automation (CLI, Intents, Shortcuts) thro
 - **Independent Views**: The "Show Data" and "Edit Data" screens maintain their own independent expansion states.
 - **Year Selector**: A dropdown in the top bar lets you filter data by year or select "All" to view everything. When "All" is selected, week headers include the year (e.g., "2025 / Week 27").
 - **Travel Tracking**: Dedicated buttons for starting and ending travel. Travel entries are visually marked in data lists and included in work duration calculations.
+- **Filter Chips (Show Data)**: The "Show Data" screen displays interactive filter chips for ONCL, ILL, VAC, FLX, and Travel. Each chip shows the count (or total hours for Travel). Tapping a chip filters the list to show only matching sessions. Multiple chips can be active simultaneously (OR logic).
 - **Weekend Restrictions**: Special actions for "Illness" (ILL), "Vacation" (VAC), and "Flex" (FLX) are automatically disabled on weekends to prevent accidental stamps. "On-Call" (ONCL) remains available.
 - **Lunch Break Deduction**: Optional automatic deduction of 45 minutes (12:00–12:45) from work sessions. This only applies on weekdays; no deduction is made on weekends. Calculations use 1-minute precision to match the displayed time.
 - **Bulk Delete**: In the "Edit Data" screen, a date-range delete function allows removing all entries between a selected start and end date, with a confirmation step showing the number of affected entries.
