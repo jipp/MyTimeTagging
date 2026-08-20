@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.wobilix.ui.theme.LocalDarkTheme
 import mytimetagging.shared.generated.resources.*
@@ -38,16 +39,20 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         // Summary Row
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val itemModifier = Modifier.weight(1f).fillMaxHeight()
             SummaryItem(
                 label = stringResource(Res.string.action_oncl),
                 count = onclCount,
                 unit = "d",
                 isSelected = selectedFilters.contains(Action.ONCL),
                 onClick = { viewModel.toggleFilter(Action.ONCL) },
-                modifier = Modifier.weight(1f)
+                modifier = itemModifier
             )
             SummaryItem(
                 label = stringResource(Res.string.action_ill),
@@ -55,7 +60,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                 unit = "d",
                 isSelected = selectedFilters.contains(Action.ILL),
                 onClick = { viewModel.toggleFilter(Action.ILL) },
-                modifier = Modifier.weight(1f)
+                modifier = itemModifier
             )
             SummaryItem(
                 label = stringResource(Res.string.action_vacation),
@@ -63,7 +68,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                 unit = "d",
                 isSelected = selectedFilters.contains(Action.VAC),
                 onClick = { viewModel.toggleFilter(Action.VAC) },
-                modifier = Modifier.weight(1f)
+                modifier = itemModifier
             )
             SummaryItem(
                 label = stringResource(Res.string.action_flx),
@@ -71,7 +76,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                 unit = "d",
                 isSelected = selectedFilters.contains(Action.FLX),
                 onClick = { viewModel.toggleFilter(Action.FLX) },
-                modifier = Modifier.weight(1f)
+                modifier = itemModifier
             )
             SummaryItem(
                 label = stringResource(Res.string.label_travel),
@@ -79,7 +84,7 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                 unit = "h",
                 isSelected = selectedFilters.contains(Action.TRAV_IN),
                 onClick = { viewModel.toggleFilter(Action.TRAV_IN) },
-                modifier = Modifier.weight(1f)
+                modifier = itemModifier
             )
         }
 
@@ -273,17 +278,36 @@ private fun SummaryItem(
         border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Column(
-            modifier = Modifier.padding(8.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text(label, style = MaterialTheme.typography.labelSmall)
-            val value = displayText ?: if (count % 1.0 == 0.0) count.toInt().toString() else count.toString()
             Text(
-                if (unit.isNotEmpty()) "$value $unit" else value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            val value = displayText ?: if (count % 1.0 == 0.0) count.toInt().toString() else count.toString()
+            
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                if (unit.isNotEmpty()) {
+                    Text(
+                        text = " $unit",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = 2.dp)
+                    )
+                }
+            }
         }
     }
 }

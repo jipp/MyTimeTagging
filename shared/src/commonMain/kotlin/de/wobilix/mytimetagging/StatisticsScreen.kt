@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -145,8 +146,30 @@ private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
 @Composable
 private fun SmallStat(label: String, value: String) {
     Column {
-        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+        val parts = value.split(" ")
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = parts[0],
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (parts.size > 1) {
+                Text(
+                    text = " ${parts[1]}",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(bottom = 1.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -157,7 +180,31 @@ private fun formatCount(value: Double): String {
 @Composable
 private fun StatChip(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = color)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+        val parts = value.split(" ")
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = parts[0],
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = color,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (parts.size > 1) {
+                Text(
+                    text = " ${parts[1]}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
