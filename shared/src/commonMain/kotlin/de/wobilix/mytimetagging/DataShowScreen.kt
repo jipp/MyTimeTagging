@@ -130,10 +130,12 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat) + " h",
+                                    text = formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat) + " h",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -149,9 +151,23 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
         }
         
         HorizontalDivider(thickness = 2.dp)
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(Res.string.label_total), fontWeight = FontWeight.Bold, modifier = Modifier.weight(4.2f))
-            Text(formatDuration(totalMillis, durationFormat) + " h", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.1f))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(Res.string.label_total),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                formatDuration(totalMillis, durationFormat) + " h",
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
@@ -188,10 +204,12 @@ private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durati
                     val duration = session.effectiveDurationMillis(deductLunch)
                     if (duration > 0) {
                         Text(
-                            formatDuration(duration, durationFormat) + " h",
+                            text = formatDuration(duration, durationFormat) + " h",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -304,7 +322,9 @@ private fun SummaryItem(
                         text = " $unit",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 2.dp)
+                        modifier = Modifier.padding(bottom = 2.dp),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
