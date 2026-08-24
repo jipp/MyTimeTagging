@@ -20,7 +20,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import de.wobilix.mytimetagging.ui.AppIcons
+import de.wobilix.ui.components.GlassSurface
+import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -160,7 +161,7 @@ fun App(deps: AppDependencies) {
             NavigationSuiteScaffold(
             navigationSuiteItems = {
                 item(
-                    icon = { Icon(AppIcons.Input, contentDescription = null) },
+                    icon = { Icon(LocalIcons.Input, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_data_input),
@@ -174,7 +175,7 @@ fun App(deps: AppDependencies) {
                     onClick = { appViewModel.navigateTo(Screen.DataInput) },
                 )
                 item(
-                    icon = { Icon(AppIcons.Visibility, contentDescription = null) },
+                    icon = { Icon(LocalIcons.Visibility, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_show_data),
@@ -202,7 +203,7 @@ fun App(deps: AppDependencies) {
                     onClick = { appViewModel.navigateTo(Screen.EditData) },
                 )
                 item(
-                    icon = { Icon(AppIcons.BarChart, contentDescription = null) },
+                    icon = { Icon(LocalIcons.BarChart, contentDescription = null) },
                     label = { 
                         Text(
                             stringResource(Res.string.nav_statistics),
@@ -261,10 +262,10 @@ fun App(deps: AppDependencies) {
                                             }
                                         }
                                     }) {
-                                        Icon(AppIcons.Upload, contentDescription = stringResource(Res.string.nav_import))
+                                        Icon(LocalIcons.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
                                     IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(show = true) }) {
-                                        Icon(AppIcons.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
+                                        Icon(LocalIcons.DeleteSweep, contentDescription = stringResource(Res.string.bulk_delete_title))
                                     }
                                 }
                             }
@@ -289,7 +290,7 @@ fun App(deps: AppDependencies) {
                                             }
                                         }
                                     ) {
-                                        Icon(AppIcons.Download, contentDescription = stringResource(Res.string.nav_export))
+                                        Icon(LocalIcons.Download, contentDescription = stringResource(Res.string.nav_export))
                                     }
                             }
                             if ((currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics)) {
@@ -465,7 +466,7 @@ fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 ) {
-                    Icon(AppIcons.Feedback, contentDescription = null)
+                    Icon(LocalIcons.Feedback, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.feedback_title))
                 }

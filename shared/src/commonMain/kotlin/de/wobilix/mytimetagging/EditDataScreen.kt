@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import de.wobilix.mytimetagging.ui.AppIcons
+import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,7 +58,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                if (isExpanded) AppIcons.ExpandLess else AppIcons.ExpandMore,
+                                if (isExpanded) LocalIcons.ExpandLess else LocalIcons.ExpandMore,
                                 contentDescription = if (isExpanded) stringResource(Res.string.label_collapse) else stringResource(Res.string.label_expand),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -311,7 +311,7 @@ private fun EntryDialog(
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
                         IconButton(onClick = { showDatePicker = true }) {
-                            Icon(AppIcons.CalendarToday, contentDescription = stringResource(Res.string.label_date))
+                            Icon(LocalIcons.CalendarToday, contentDescription = stringResource(Res.string.label_date))
                         }
                     }
                 )
@@ -326,7 +326,7 @@ private fun EntryDialog(
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             IconButton(onClick = { showTimePicker = true }) {
-                                Icon(AppIcons.AccessTime, contentDescription = stringResource(Res.string.label_time))
+                                Icon(LocalIcons.AccessTime, contentDescription = stringResource(Res.string.label_time))
                             }
                         }
                     )
@@ -423,7 +423,7 @@ fun BulkDeleteDialog(
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             IconButton(onClick = { showFromDatePicker = true }) {
-                                Icon(AppIcons.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_from))
+                                Icon(LocalIcons.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_from))
                             }
                         }
                     )
@@ -437,7 +437,7 @@ fun BulkDeleteDialog(
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             IconButton(onClick = { showToDatePicker = true }) {
-                                Icon(AppIcons.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_to))
+                                Icon(LocalIcons.CalendarToday, contentDescription = stringResource(Res.string.bulk_delete_to))
                             }
                         }
                     )

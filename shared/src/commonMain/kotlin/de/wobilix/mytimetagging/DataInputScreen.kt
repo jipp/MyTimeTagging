@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
-import de.wobilix.mytimetagging.ui.AppIcons
+import de.wobilix.ui.haptics.rememberHapticEngine
+import de.wobilix.ui.components.GlassSurface
+import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -159,7 +161,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
                     Icon(
-                        if (isClockedIn) AppIcons.Stop else Icons.Default.PlayArrow,
+                        if (isClockedIn) LocalIcons.Stop else Icons.Default.PlayArrow,
                         contentDescription = null
                     )
                     Spacer(Modifier.width(8.dp))
@@ -199,7 +201,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(
-                        if (isTraveling) Icons.Default.Home else AppIcons.DirectionsCar,
+                        if (isTraveling) Icons.Default.Home else LocalIcons.DirectionsCar,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -228,7 +230,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
         ) {
             SpecialActionButton(
                 label = stringResource(Res.string.action_oncl),
-                icon = AppIcons.Bolt,
+                icon = LocalIcons.Bolt,
                 enabled = !onclUsedToday,
                 checked = onclUsedToday,
                 onClick = { viewModel.insertEntry(Action.ONCL) },
@@ -238,7 +240,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_ill),
-                icon = AppIcons.MedicalServices,
+                icon = LocalIcons.MedicalServices,
                 enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = illUsedToday,
                 onClick = { viewModel.insertEntry(Action.ILL) },
@@ -248,7 +250,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_vacation),
-                icon = AppIcons.BeachAccess,
+                icon = LocalIcons.BeachAccess,
                 enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = vacationUsedToday,
                 onClick = { viewModel.insertEntry(Action.VAC) },
@@ -258,7 +260,7 @@ fun DataInputScreen(viewModel: TimeTaggingViewModel) {
             )
             SpecialActionButton(
                 label = stringResource(Res.string.action_flx),
-                icon = AppIcons.CalendarToday,
+                icon = LocalIcons.CalendarToday,
                 enabled = !exclusiveActionUsedToday && isWeekdayToday,
                 checked = flxUsedToday,
                 onClick = { viewModel.insertEntry(Action.FLX) },
