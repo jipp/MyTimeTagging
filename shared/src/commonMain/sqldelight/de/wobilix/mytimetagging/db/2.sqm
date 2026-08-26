@@ -1,0 +1,3 @@
+-- Migration from schema version 2 to 3:
+-- Add index on timestamp for faster range queries.
+CREATE INDEX IF NOT EXISTS time_entry_timestamp ON TimeEntry(timestamp);

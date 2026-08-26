@@ -1,12 +1,10 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
+import de.wobilix.mytimetagging.di.initKoin
+import org.koin.dsl.module
 
 fun mainViewController() = ComposeUIViewController {
-    val deps = remember {
-        DatabaseSingleton.doInit(DriverFactory(), Settings())
-        DatabaseSingleton.instance
-    }
-    App(deps)
+    KoinHelper.doInit()
+    App()
 }

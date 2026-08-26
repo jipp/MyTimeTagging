@@ -1,16 +1,17 @@
 package de.wobilix.mytimetagging
 
-import de.wobilix.mytimetagging.db.TimeEntry
-import de.wobilix.mytimetagging.db.TimeTaggingDatabase
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import de.wobilix.mytimetagging.db.TimeEntry
+import de.wobilix.mytimetagging.db.TimeTaggingDatabase
+import de.wobilix.mytimetagging.model.TimeEntryDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlin.text.RegexOption
+import kotlinx.serialization.json.Json
 
 class DatabaseHelper(
     private val database: TimeTaggingDatabase, 
@@ -39,9 +40,11 @@ class DatabaseHelper(
             return DatabaseHelper(TimeTaggingDatabase(driver), driver)
         }
 
-        // Pre-compiled regex patterns for import parsing (avoid recompilation per call)
-        private val tsFirstRegex = Regex("""\{"timestamp"\s*:\s*"([^"]+)"\s*,\s*"action"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
-        private val actionFirstRegex = Regex("""\{"action"\s*:\s*"([^"]+)"\s*,\s*"timestamp"\s*:\s*"([^"]+)"\}""", RegexOption.IGNORE_CASE)
+        private val json = Json { 
+            ignoreUnknownKeys = true 
+            isLenient = true
+            coerceInputValues = true
+        }
     }
 
     fun close() {
@@ -129,11 +132,21 @@ class DatabaseHelper(
         }
     }
 
-    suspend fun importJson(json: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
-        val toImport = (tsFirstRegex.findAll(json).map { match ->
-            val rawAction = match.groupValues[2]
-            val action = Action.normalize(rawAction) ?: rawAction
-            val ts = parseTimestamp(match.groupValues[1], contextYear, contextMonth)
+    suspend fun importJson(jsonString: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
+        val dtos = try {
+            json.decodeFromString<List<TimeEntryDto>>(jsonString)
+        } catch (e: Exception) {
+            // Fallback for single object if it's not a list
+            try {
+                listOf(json.decodeFromString<TimeEntryDto>(jsonString))
+            } catch (e2: Exception) {
+                emptyList()
+            }
+        }
+
+        val toImport = dtos.mapNotNull { dto ->
+            val action = Action.normalize(dto.action) ?: dto.action
+            val ts = parseTimestamp(dto.timestamp, contextYear, contextMonth)
             ts?.let {
                 val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
                 if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
@@ -142,19 +155,7 @@ class DatabaseHelper(
                     action to finalTs
                 }
             }
-        } + actionFirstRegex.findAll(json).map { match ->
-            val rawAction = match.groupValues[1]
-            val action = Action.normalize(rawAction) ?: rawAction
-            val ts = parseTimestamp(match.groupValues[2], contextYear, contextMonth)
-            ts?.let {
-                val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
-                    null
-                } else {
-                    action to finalTs
-                }
-            }
-        }).filterNotNull().distinct().toList()
+        }.distinct()
 
         if (toImport.isEmpty()) return 0
 

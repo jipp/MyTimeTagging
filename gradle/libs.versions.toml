@@ -17,6 +17,8 @@ ktor = "3.5.2"
 material3 = "1.11.0-alpha07"
 androidx-compose-material3-adaptive = "1.2.0"
 buildkonfig = "0.22.0"
+koin = "4.2.2"
+jetbrains-navigation = "2.9.2"
 slf4jSimple = "2.0.18"
 sqldelight = "2.3.2"
 
@@ -54,6 +56,11 @@ compose-adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive
 compose-adaptive-layout = { module = "org.jetbrains.compose.material3.adaptive:adaptive-layout", version.ref = "androidx-compose-material3-adaptive" }
 compose-adaptive-navigation = { module = "org.jetbrains.compose.material3.adaptive:adaptive-navigation", version.ref = "androidx-compose-material3-adaptive" }
 compose-adaptive-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jetbrains-navigation" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

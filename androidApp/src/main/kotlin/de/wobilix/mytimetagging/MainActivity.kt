@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
 
@@ -17,15 +18,10 @@ class MainActivity : ComponentActivity() {
         appContext = applicationContext
         initFilePicker(this)
 
-        DatabaseSingleton.doInit(DriverFactory(applicationContext), Settings(applicationContext))
-        val deps = DatabaseSingleton.instance
-        val dbHelper = deps.databaseHelper
-        val settings = deps.settings
-
         handleIntent(intent)
 
         setContent {
-            App(deps)
+            App()
         }
     }
 
@@ -37,9 +33,10 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         val rawAction = intent?.getStringExtra("action")
         val baseAction = rawAction?.let { Action.normalize(it) } ?: rawAction
-        val deps = DatabaseSingleton.instance
-        val dbHelper = deps.databaseHelper
-        val settings = deps.settings
+        
+        val koin = GlobalContext.get()
+        val dbHelper = koin.get<DatabaseHelper>()
+        val settings = koin.get<Settings>()
 
         if (baseAction != null && baseAction in Action.all) {
             runBlocking(Dispatchers.IO) {

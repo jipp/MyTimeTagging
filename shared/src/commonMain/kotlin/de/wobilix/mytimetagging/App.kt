@@ -97,17 +97,37 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-enum class Screen { DataInput, ShowData, EditData, Statistics }
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import io.ktor.client.HttpClient
+import kotlinx.serialization.Serializable
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+@Serializable
+sealed interface Route {
+    @Serializable data object DataInput : Route
+    @Serializable data object ShowData : Route
+    @Serializable data object EditData : Route
+    @Serializable data object Statistics : Route
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(deps: AppDependencies) {
-    val viewModel = viewModel { TimeTaggingViewModel(deps.databaseHelper, deps.settings) }
-    val settingsViewModel = viewModel { SettingsViewModel(deps.settings) }
-    val appViewModel = viewModel { AppViewModel() }
-    val feedbackViewModel = viewModel {
-        FeedbackViewModel(GitHubFeedbackRepository(deps.httpClient))
-    }
+fun App() {
+    val navController = rememberNavController()
+    
+    val databaseHelper = koinInject<DatabaseHelper>()
+    val settings = koinInject<Settings>()
+    val httpClient = koinInject<HttpClient>()
+
+    val viewModel = koinViewModel<TimeTaggingViewModel>()
+    val settingsViewModel = koinViewModel<SettingsViewModel>()
+    val appViewModel = koinViewModel<AppViewModel>()
+    val feedbackViewModel = koinViewModel<FeedbackViewModel>()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshEntries()
@@ -115,12 +135,11 @@ fun App(deps: AppDependencies) {
 
     val themeMode by settingsViewModel.themeMode.collectAsState()
 
-    val currentScreen by appViewModel.currentScreen.collectAsState()
+    // We still keep appViewModel for dialog states
     val showSettingsDialog by appViewModel.showSettingsDialog.collectAsState()
     val showInfoDialog by appViewModel.showInfoDialog.collectAsState()
     val showBulkDeleteDialog by appViewModel.showBulkDeleteDialog.collectAsState()
     val snackbarMessage by appViewModel.snackbarMessage.collectAsState()
-    val shouldShowSupportingPane by appViewModel.shouldShowSupportingPane.collectAsState()
 
     val entries by viewModel.entries.collectAsState()
     val deductLunch by settingsViewModel.deductLunchBreak.collectAsState()
@@ -158,6 +177,16 @@ fun App(deps: AppDependencies) {
         val appBarContentColor = MaterialTheme.colorScheme.onPrimary
 
         PlatformAppContainer {
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val destination = navBackStackEntry?.destination
+            
+            val isShowData = destination?.hasRoute<Route.ShowData>() == true
+            val isEditData = destination?.hasRoute<Route.EditData>() == true
+            val isStatistics = destination?.hasRoute<Route.Statistics>() == true
+            val isDataInput = destination?.hasRoute<Route.DataInput>() == true
+            
+            val shouldShowSupportingPane = isExpanded && (isShowData || isStatistics)
+
             NavigationSuiteScaffold(
             navigationSuiteItems = {
                 item(
@@ -171,8 +200,13 @@ fun App(deps: AppDependencies) {
                             softWrap = false,
                         ) 
                     },
-                    selected = currentScreen == Screen.DataInput,
-                    onClick = { appViewModel.navigateTo(Screen.DataInput) },
+                    selected = isDataInput,
+                    onClick = { 
+                        navController.navigate(Route.DataInput) {
+                            popUpTo(Route.DataInput) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                 )
                 item(
                     icon = { Icon(LocalIcons.Visibility, contentDescription = null) },
@@ -185,8 +219,12 @@ fun App(deps: AppDependencies) {
                             softWrap = false,
                         ) 
                     },
-                    selected = currentScreen == Screen.ShowData,
-                    onClick = { appViewModel.navigateTo(Screen.ShowData) },
+                    selected = isShowData,
+                    onClick = { 
+                        navController.navigate(Route.ShowData) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
                 item(
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -199,8 +237,12 @@ fun App(deps: AppDependencies) {
                             softWrap = false,
                         ) 
                     },
-                    selected = currentScreen == Screen.EditData,
-                    onClick = { appViewModel.navigateTo(Screen.EditData) },
+                    selected = isEditData,
+                    onClick = { 
+                        navController.navigate(Route.EditData) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
                 item(
                     icon = { Icon(LocalIcons.BarChart, contentDescription = null) },
@@ -209,12 +251,15 @@ fun App(deps: AppDependencies) {
                             stringResource(Res.string.nav_statistics),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis, softWrap = false,
                             ) 
                     },
-                    selected = currentScreen == Screen.Statistics,
-                    onClick = { appViewModel.navigateTo(Screen.Statistics) },
+                    selected = isStatistics,
+                    onClick = { 
+                        navController.navigate(Route.Statistics) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
                 item(
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
@@ -248,7 +293,7 @@ fun App(deps: AppDependencies) {
                             IconButton(onClick = { appViewModel.setShowInfoDialog(show = true) }) {
                                 Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
                             }
-                            if (currentScreen == Screen.EditData) {
+                            if (isEditData) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { viewModel.requestAddDialog() }) {
                                         Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
@@ -269,7 +314,7 @@ fun App(deps: AppDependencies) {
                                     }
                                 }
                             }
-                            if (currentScreen == Screen.ShowData) {
+                            if (isShowData) {
                                     IconButton(
                                         onClick = {
                                             scope.launch {
@@ -293,7 +338,7 @@ fun App(deps: AppDependencies) {
                                         Icon(LocalIcons.Download, contentDescription = stringResource(Res.string.nav_export))
                                     }
                             }
-                            if ((currentScreen == Screen.ShowData || currentScreen == Screen.EditData || currentScreen == Screen.Statistics)) {
+                            if (!isDataInput) {
                                 YearSelector(viewModel)
                             }
                         },
@@ -309,13 +354,15 @@ fun App(deps: AppDependencies) {
             ) { padding ->
                 Row(modifier = Modifier.padding(padding).fillMaxSize()) {
                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        key(currentScreen) {
-                            when (currentScreen) {
-                                Screen.DataInput -> DataInputScreen(viewModel)
-                                Screen.ShowData -> DataShowScreen(viewModel, settingsViewModel)
-                                Screen.EditData -> EditDataScreen(viewModel)
-                                Screen.Statistics -> StatisticsScreen(viewModel, settingsViewModel)
-                            }
+                        NavHost(
+                            navController = navController,
+                            startDestination = Route.DataInput,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            composable<Route.DataInput> { DataInputScreen(viewModel) }
+                            composable<Route.ShowData> { DataShowScreen(viewModel, settingsViewModel) }
+                            composable<Route.EditData> { EditDataScreen(viewModel) }
+                            composable<Route.Statistics> { StatisticsScreen(viewModel, settingsViewModel) }
                         }
                     }
                     

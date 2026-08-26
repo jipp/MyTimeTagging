@@ -4,15 +4,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import de.wobilix.mytimetagging.di.initKoin
 import mytimetagging.shared.generated.resources.Res
 import mytimetagging.shared.generated.resources.app_icon
 import org.jetbrains.compose.resources.painterResource
+import org.koin.dsl.module
 
 fun main(args: Array<String>) {
-    DatabaseSingleton.doInit(DriverFactory(), Settings())
-    val deps = DatabaseSingleton.instance
-    val dbHelper = deps.databaseHelper
-    val settings = deps.settings
+    val koinApp = initKoin {
+        modules(module {
+            single { DriverFactory() }
+            single { Settings() }
+        })
+    }
+    val koin = koinApp.koin
+
+    val dbHelper = koin.get<DatabaseHelper>()
+    val settings = koin.get<Settings>()
 
     if (args.isNotEmpty()) {
         val baseAction = Action.normalize(args[0])
@@ -80,7 +88,7 @@ fun main(args: Array<String>) {
                 title = "MyTimeTagging",
                 icon = painterResource(Res.drawable.app_icon)
             ) {
-                App(deps)
+                App()
             }
         }
     }

@@ -45,10 +45,10 @@ struct StampTimeIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        DatabaseSingleton().doInit(driverFactory: DriverFactory(), settings: Settings())
-        let deps = DatabaseSingleton().instance
-        let dbHelper = deps.databaseHelper
-        let settings = deps.settings
+        KoinHelper.Companion().doInit()
+        let koinHelper = KoinHelper()
+        let dbHelper = koinHelper.databaseHelper
+        let settings = koinHelper.settings
         let now = Platform_iosKt.currentTimeMillis()
 
         if action == .export {
