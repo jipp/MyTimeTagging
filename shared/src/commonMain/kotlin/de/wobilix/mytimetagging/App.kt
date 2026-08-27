@@ -20,8 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import de.wobilix.ui.components.GlassSurface
-import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,23 +50,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
+import de.wobilix.mytimetagging.ui.StatisticsOverview
+import de.wobilix.ui.LocalIcons
+import de.wobilix.ui.components.GlassSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import mytimetagging.shared.generated.resources.Res
 import mytimetagging.shared.generated.resources.about_app
-import mytimetagging.shared.generated.resources.action_clock_in
-import mytimetagging.shared.generated.resources.action_clock_out
-import mytimetagging.shared.generated.resources.action_flx
-import mytimetagging.shared.generated.resources.action_ill
-import mytimetagging.shared.generated.resources.action_oncl
-import mytimetagging.shared.generated.resources.action_trav_in
-import mytimetagging.shared.generated.resources.action_trav_out
-import mytimetagging.shared.generated.resources.action_vacation
 import mytimetagging.shared.generated.resources.app_icon
 import mytimetagging.shared.generated.resources.app_name
 import mytimetagging.shared.generated.resources.bulk_delete_title
@@ -79,7 +75,6 @@ import mytimetagging.shared.generated.resources.export_success
 import mytimetagging.shared.generated.resources.feedback_title
 import mytimetagging.shared.generated.resources.import_success
 import mytimetagging.shared.generated.resources.info_title
-import mytimetagging.shared.generated.resources.label_travel
 import mytimetagging.shared.generated.resources.label_version
 import mytimetagging.shared.generated.resources.nav_data_input
 import mytimetagging.shared.generated.resources.nav_edit_data
@@ -89,22 +84,10 @@ import mytimetagging.shared.generated.resources.nav_settings
 import mytimetagging.shared.generated.resources.nav_show_data
 import mytimetagging.shared.generated.resources.nav_statistics
 import mytimetagging.shared.generated.resources.stats_no_data
-import mytimetagging.shared.generated.resources.stats_overview
-import mytimetagging.shared.generated.resources.stats_total_hours
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import io.ktor.client.HttpClient
-import kotlinx.serialization.Serializable
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import de.wobilix.mytimetagging.ui.StatisticsOverview
 
 @Serializable
 sealed interface Route {
@@ -118,15 +101,11 @@ sealed interface Route {
 @Composable
 fun App() {
     val navController = rememberNavController()
-    
-
 
     val viewModel = koinViewModel<TimeTaggingViewModel>()
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val appViewModel = koinViewModel<AppViewModel>()
     val feedbackViewModel = koinViewModel<FeedbackViewModel>()
-
-
 
     val themeMode by settingsViewModel.themeMode.collectAsState()
 

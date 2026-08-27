@@ -1,35 +1,31 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
-import de.wobilix.ui.haptics.rememberHapticEngine
-import de.wobilix.ui.components.GlassSurface
-import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.wobilix.ui.LocalIcons
+import de.wobilix.ui.components.GlassSurface
+import de.wobilix.ui.haptics.rememberHapticEngine
 import de.wobilix.ui.modifiers.bouncyClick
 import de.wobilix.ui.modifiers.clickableWithHaptics
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,7 +39,7 @@ fun StatusHeader(viewModel: TimeTaggingViewModel) {
     LaunchedEffect(activeCheckInTs, activeTravelTs) {
         if (activeCheckInTs != null || activeTravelTs != null) {
             while (true) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000.milliseconds)
                 currentTime = currentTimeMillis()
             }
         }

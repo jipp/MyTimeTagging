@@ -1,17 +1,33 @@
 package de.wobilix.mytimetagging.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.wobilix.mytimetagging.*
-import de.wobilix.ui.components.GlassSurface
-import mytimetagging.shared.generated.resources.*
+import de.wobilix.mytimetagging.Action
+import de.wobilix.mytimetagging.DurationFormat
+import de.wobilix.mytimetagging.formatCount
+import de.wobilix.mytimetagging.formatDuration
+import de.wobilix.mytimetagging.getActionLabel
+import mytimetagging.shared.generated.resources.Res
+import mytimetagging.shared.generated.resources.stats_avg_per_day
+import mytimetagging.shared.generated.resources.stats_days
+import mytimetagging.shared.generated.resources.stats_overview
+import mytimetagging.shared.generated.resources.stats_total_hours
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalLayoutApi::class)

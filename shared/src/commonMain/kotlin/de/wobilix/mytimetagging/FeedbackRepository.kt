@@ -146,6 +146,5 @@ class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel(
         appendLine("App: ${BuildKonfig.APP_NAME} ${BuildKonfig.VERSION_NAME} (${BuildKonfig.VERSION_CODE})")
     }
 
-    companion object {
-    }
+    companion object
 }
