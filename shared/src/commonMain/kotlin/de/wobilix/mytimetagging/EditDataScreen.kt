@@ -27,7 +27,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
     val selectedYear by viewModel.selectedYear.collectAsState()
 
     var editingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
-    var isAddingEntry by remember { mutableStateOf(false) }
+    var isAddingEntry by remember { mutableStateOf(value = false) }
     var editAction by remember { mutableStateOf("") }
     var deletingEntry by remember { mutableStateOf<de.wobilix.mytimetagging.db.TimeEntry?>(null) }
 
@@ -55,7 +55,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                 .fillMaxWidth()
                                 .clickable { viewModel.toggleEditWeekExpansion(group.year, group.week) }
                                 .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
                                 if (isExpanded) LocalIcons.ExpandLess else LocalIcons.ExpandMore,
@@ -71,7 +71,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                 modifier = Modifier.weight(1f)
                             )
                             val completedDays = group.sessions
-                                .filter { it.clockIn != null && it.clockOut != null }
+                                .filter { (it.clockIn != null && it.clockOut != null) }
                                 .map { formatDate(it.timestamp) }
                                 .toSet()
                                 .size
@@ -131,7 +131,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                         editingEntry = entry
                                         editAction = entry.button_id
                                     },
-                                    onDelete = { entry -> deletingEntry = entry }
+                                    onDelete = { entry -> deletingEntry = entry },
                                 )
 
                                 // Out Column
@@ -142,7 +142,7 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                         editingEntry = entry
                                         editAction = entry.button_id
                                     },
-                                    onDelete = { entry -> deletingEntry = entry }
+                                    onDelete = { entry -> deletingEntry = entry },
                                 )
                             }
                             HorizontalDivider()
@@ -160,10 +160,13 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                 onDismissRequest = { deletingEntry = null },
                 title = { Text(stringResource(Res.string.delete_confirm_title)) },
                 text = {
-                    Text(stringResource(Res.string.delete_confirm_message,
-                        getActionLabel(entryToDelete.button_id, detailed = true),
-                        if (entryToDelete.button_id in Action.specialActions) formatDate(entryToDelete.timestamp) else formatTimestamp(entryToDelete.timestamp)
-                    ))
+                    Text(
+                        stringResource(
+                            Res.string.delete_confirm_message,
+                            getActionLabel(entryToDelete.button_id, detailed = true),
+                            if (entryToDelete.button_id in Action.specialActions) formatDate(entryToDelete.timestamp) else formatTimestamp(entryToDelete.timestamp)
+                        )
+                    )
                 },
                 confirmButton = {
                     TextButton(onClick = {

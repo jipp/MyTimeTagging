@@ -58,6 +58,25 @@ class UtilsTest {
     }
 
     @Test
+    fun formatDurationNegative() {
+        val millis = -(1 * 3600 + 15 * 60) * 1000L
+        assertEquals("-01:15", formatDuration(millis))
+    }
+
+    @Test
+    fun formatDurationDecimalNegative() {
+        val millis = -(1 * 3600 + 30 * 60) * 1000L
+        assertEquals("-1.50", formatDuration(millis, DurationFormat.Decimal))
+    }
+
+    @Test
+    fun formatDurationSmallNegative() {
+        // Less than 1 minute negative should be 00:00 (no minus sign)
+        assertEquals("00:00", formatDuration(-45_000L))
+        assertEquals("0.00", formatDuration(-10_000L, DurationFormat.Decimal))
+    }
+
+    @Test
     fun getPlatformTypeReturnsDesktop() {
         assertEquals(PlatformType.Desktop, getPlatformType())
     }

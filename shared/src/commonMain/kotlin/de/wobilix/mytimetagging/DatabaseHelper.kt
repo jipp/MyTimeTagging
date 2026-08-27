@@ -16,34 +16,24 @@ import kotlinx.serialization.json.Json
 class DatabaseHelper(
     private val database: TimeTaggingDatabase, 
     private val driver: app.cash.sqldelight.db.SqlDriver,
-    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
+    private val json: Json,
+    private val dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val queries get() = database.timeEntryQueries
 
-    /** Secondary constructor for easy instantiation from Swift or DI. */
-    constructor(driverFactory: DriverFactory) : this(driverFactory.createDriver())
 
-    private constructor(driver: app.cash.sqldelight.db.SqlDriver) : this(TimeTaggingDatabase(driver), driver)
+
+    constructor(driver: app.cash.sqldelight.db.SqlDriver, json: Json) : this(TimeTaggingDatabase(driver), driver, json)
 
     constructor(driver: app.cash.sqldelight.db.SqlDriver, dispatcher: kotlinx.coroutines.CoroutineDispatcher) : 
-        this(TimeTaggingDatabase(driver), driver, dispatcher)
+        this(TimeTaggingDatabase(driver), driver, Json { ignoreUnknownKeys = true }, dispatcher)
 
     companion object {
-        /** Creates a DatabaseHelper from a DriverFactory. */
-        operator fun invoke(driverFactory: DriverFactory): DatabaseHelper {
-            val driver = driverFactory.createDriver()
-            return DatabaseHelper(TimeTaggingDatabase(driver), driver)
-        }
+
 
         /** Creates a DatabaseHelper from a raw SqlDriver (for testing). */
         fun fromDriver(driver: app.cash.sqldelight.db.SqlDriver): DatabaseHelper {
-            return DatabaseHelper(TimeTaggingDatabase(driver), driver)
-        }
-
-        private val json = Json { 
-            ignoreUnknownKeys = true 
-            isLenient = true
-            coerceInputValues = true
+            return DatabaseHelper(TimeTaggingDatabase(driver), driver, Json { ignoreUnknownKeys = true })
         }
     }
 
@@ -135,16 +125,16 @@ class DatabaseHelper(
     suspend fun importJson(jsonString: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
         val dtos = try {
             json.decodeFromString<List<TimeEntryDto>>(jsonString)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Fallback for single object if it's not a list
             try {
                 listOf(json.decodeFromString<TimeEntryDto>(jsonString))
-            } catch (e2: Exception) {
+            } catch (_: Exception) {
                 emptyList()
             }
         }
 
-        val toImport = dtos.mapNotNull { dto ->
+        val toImport = dtos.asSequence().mapNotNull { dto ->
             val action = Action.normalize(dto.action) ?: dto.action
             val ts = parseTimestamp(dto.timestamp, contextYear, contextMonth)
             ts?.let {
@@ -155,7 +145,7 @@ class DatabaseHelper(
                     action to finalTs
                 }
             }
-        }.distinct()
+        }.distinct().toList()
 
         if (toImport.isEmpty()) return 0
 
@@ -313,9 +303,9 @@ class DatabaseHelper(
             }
 
             // Guard: ensure clock-out is not before clock-in due to clock drift or manual edits
-            val adjustedTs = when {
-                normalizedAction == Action.CLOCK_OUT && lastClock?.button_id == Action.CLOCK_IN && finalTs < lastClock.timestamp -> lastClock.timestamp
-                normalizedAction == Action.TRAV_OUT && lastTravel?.button_id == Action.TRAV_IN && finalTs < lastTravel.timestamp -> lastTravel.timestamp
+            val adjustedTs = when (normalizedAction) {
+                Action.CLOCK_OUT -> if (lastClock?.button_id == Action.CLOCK_IN && finalTs < lastClock.timestamp) lastClock.timestamp else finalTs
+                Action.TRAV_OUT -> if (lastTravel?.button_id == Action.TRAV_IN && finalTs < lastTravel.timestamp) lastTravel.timestamp else finalTs
                 else -> finalTs
             }
 
@@ -351,7 +341,7 @@ class DatabaseHelper(
     }
 
     fun resolveToggleBlocking(action: String): String {
-        return performToggleResolution(action, { getLastClockActionBlocking() }, { getLastTravelActionBlocking() })
+        return performToggleResolution(action, { getLastClockActionBlocking() }) { getLastTravelActionBlocking() }
     }
 
     suspend fun resolveToggle(action: String): String = withContext(dispatcher) {
@@ -379,11 +369,4 @@ class DatabaseHelper(
         }
     }
 
-    fun countTodayByActionBlocking(todayStart: Long, todayEnd: Long, action: String): Long {
-        return queries.selectTodayByAction(todayStart, todayEnd, action).executeAsOne()
-    }
-
-    fun countExclusiveActionsTodayBlocking(todayStart: Long, todayEnd: Long): Long {
-        return queries.countExclusiveActionsToday(todayStart, todayEnd).executeAsOne()
-    }
 }

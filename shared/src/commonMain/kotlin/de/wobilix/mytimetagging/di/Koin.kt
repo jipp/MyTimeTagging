@@ -1,8 +1,8 @@
 package de.wobilix.mytimetagging.di
 
 import de.wobilix.mytimetagging.*
+import kotlinx.serialization.json.Json
 import org.koin.core.context.startKoin
-import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
@@ -12,12 +12,19 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
         modules(commonModule)
     }
 
-// Called by iOS and Desktop
-fun initKoin() = initKoin {}
+
 
 val commonModule = module {
+    single { 
+        Json { 
+            ignoreUnknownKeys = true 
+            isLenient = true
+            coerceInputValues = true
+            prettyPrint = false // Optimization for memory/speed
+        } 
+    }
     single { createPlatformHttpClient() }
-    single { DatabaseHelper(get()) }
+    single { DatabaseHelper(get<DriverFactory>().createDriver(), get<Json>()) }
     
     factory { TimeTaggingViewModel(get(), get()) }
     factory { SettingsViewModel(get()) }

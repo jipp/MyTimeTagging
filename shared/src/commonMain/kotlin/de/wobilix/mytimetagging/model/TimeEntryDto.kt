@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class TimeEntryDto(
-    val action: String,
-    val timestamp: String
+    val timestamp: String,
+    val action: String
 )

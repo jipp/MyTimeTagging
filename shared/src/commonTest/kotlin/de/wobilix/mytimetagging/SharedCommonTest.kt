@@ -1,5 +1,7 @@
 package de.wobilix.mytimetagging
 
+import de.wobilix.ui.haptics.HapticEngine
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

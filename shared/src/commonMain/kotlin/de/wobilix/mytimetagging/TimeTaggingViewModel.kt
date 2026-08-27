@@ -3,14 +3,13 @@ package de.wobilix.mytimetagging
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.wobilix.mytimetagging.db.TimeEntry
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -30,7 +29,8 @@ class TimeTaggingViewModel(
 
     private val _availableYears = databaseHelper.observeDistinctYears()
         .map { years -> years.map { it.toInt() } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val availableYears: StateFlow<List<Int>> = _availableYears
 
     val entries: StateFlow<List<TimeEntry>> = _selectedYear.flatMapLatest { year ->
@@ -39,69 +39,88 @@ class TimeTaggingViewModel(
         } else 0L
 
         val end = if (year != null) {
-            (parseDateToMillis("$year-12-31")?.let { it + 24 * 3600 * 1000L }) ?: Long.MAX_VALUE
+            (parseDateToMillis("$year-12-31")?.let { (it + 24 * 3600 * 1000L) }) ?: Long.MAX_VALUE
         } else Long.MAX_VALUE
 
         databaseHelper.observeEntriesInRange(start, end)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val sessions: StateFlow<List<TimeSession>> = entries
         .map { result -> mapEntriesToSessions(result) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val weekGroups: StateFlow<List<WeekGroup>> = sessions
         .map { sessionList -> mapSessionsToWeekGroups(sessionList) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val lastAction: StateFlow<String?> = databaseHelper.observeLastEntry()
         .map { it?.button_id }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val lastClockEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastClockAction()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val lastCheckAction: StateFlow<String?> = lastClockEntry.map { it?.button_id }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val activeCheckInTimestamp: StateFlow<Long?> = lastClockEntry.map {
         if (it?.button_id == Action.CLOCK_IN) it.timestamp else null
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val lastTravelEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastTravelAction()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val lastTravelAction: StateFlow<String?> = lastTravelEntry.map { it?.button_id }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val activeTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map {
         if (it?.button_id == Action.TRAV_IN) it.timestamp else null
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _todayRange = MutableStateFlow(
-        startOfTodayMillis() to (startOfTodayMillis() + 24 * 60 * 60 * 1000L - 1)
+        startOfTodayMillis() to (startOfTodayMillis() + 24 * 60 * 60 * 1000L - 1),
     )
 
     private val todayEntries: StateFlow<List<TimeEntry>> = _todayRange.flatMapLatest { (start, end) ->
         databaseHelper.observeEntriesForToday(start, end)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
 
     val onclUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ONCL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
 
     val illUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.ILL } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     val vacationUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.VAC } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     val flxUsedToday: StateFlow<Boolean> = todayEntries.map { it.any { e -> e.button_id == Action.FLX } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     val exclusiveActionUsedToday: StateFlow<Boolean> = todayEntries.map { entries ->
         entries.any { it.button_id == Action.ILL || it.button_id == Action.VAC || it.button_id == Action.FLX }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     val isWeekdayToday: StateFlow<Boolean> = _todayRange.map { (start, _) ->
         isWeekday(start)
@@ -118,31 +137,43 @@ class TimeTaggingViewModel(
 
     val monthlyStats: StateFlow<List<MonthStats>> = combine(entries, sessions, deductLunch, settings.halfDayDatesFlow()) { e, s, dl, hd ->
         computeMonthlyStats(e, s, dl, hd)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val onclCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.onclCount } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val illCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.illCount } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val vacationCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.vacCount } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val flxCount: StateFlow<Double> = monthlyStats.map { stats -> stats.sumOf { it.flxCount } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val totalWorkMillis: StateFlow<Long> = sessions.combine(deductLunch) { s, dl ->
         s.sumOf { it.effectiveDurationMillis(dl) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     val totalWorkDays: StateFlow<Int> = monthlyStats.map { stats ->
         stats.sumOf { it.workDays }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val totalTravelMillis: StateFlow<Long> = sessions.combine(deductLunch) { s, dl ->
         s.sumOf { if (it.clockIn?.button_id == Action.TRAV_IN) it.effectiveDurationMillis(dl) else 0L }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     private val _showAddDialogRequested = MutableStateFlow(value = false)
     val showAddDialogRequested: StateFlow<Boolean> = _showAddDialogRequested.asStateFlow()
@@ -172,7 +203,9 @@ class TimeTaggingViewModel(
                 session.clockOut?.button_id in filters
             })
         }.filter { it.sessions.isNotEmpty() }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val filteredTotalMillis: StateFlow<Long> = combine(sessions, selectedFilters, deductLunch) { s, filters, dl ->
         val targetSessions = if (filters.isEmpty()) s else s.filter { session ->
@@ -181,7 +214,9 @@ class TimeTaggingViewModel(
             session.clockOut?.button_id in filters
         }
         targetSessions.sumOf { it.effectiveDurationMillis(dl) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     private val _editExpandedWeeks = MutableStateFlow(
         parseExpandedWeeks(settings.getString("edit_expanded_weeks", "")),
@@ -229,26 +264,27 @@ class TimeTaggingViewModel(
 
         val startDate = formatDateYYYYMMDD(start)
         val endDate = formatDateYYYYMMDD(end - 1000L)
-        val fileName = "mytimetagging_${startDate}_${endDate}.${exportFileExtension(format)}"
+        val fileName = "mytimetagging_$startDate" + "_$endDate.${exportFileExtension(format)}"
         val folderPath = settings.getString("export_folder", "")
 
         return saveFileToExportFolder(fileName, content, folderPath)
     }
 
     private fun mapEntriesToSessions(result: List<TimeEntry>): List<TimeSession> {
-        val sorted = result.sortedWith(compareBy({ it.timestamp }, { it.id }))
         val sessionList = mutableListOf<TimeSession>()
         var lastClockIn: TimeEntry? = null
         var lastTravIn: TimeEntry? = null
 
-        for (entry in sorted) {
+        for (entry in result) {
             if (entry.button_id == Action.ONCL || entry.button_id == Action.ILL || entry.button_id == Action.VAC || entry.button_id == Action.FLX) {
                 sessionList.add(TimeSession(singleEntry = entry))
                 continue
             }
             when (entry.button_id) {
                 Action.CLOCK_IN -> {
-                    if (lastClockIn != null) sessionList.add(TimeSession(clockIn = lastClockIn))
+                    if (lastClockIn != null) {
+            sessionList.add(TimeSession(clockIn = lastClockIn))
+        }
                     lastClockIn = entry
                 }
                 Action.CLOCK_OUT -> {
@@ -299,7 +335,11 @@ class TimeTaggingViewModel(
         return sessionList.groupBy { Pair(getWeekYear(it.timestamp), getWeekOfYear(it.timestamp)) }
             .asSequence()
             .map { (key, groupSessions) ->
-                WeekGroup(key.first, key.second, groupSessions.sortedByDescending { it.timestamp })
+                WeekGroup(
+                    year = key.first,
+                    week = key.second,
+                    sessions = groupSessions.sortedByDescending { it.timestamp }
+                )
             }
             .sortedByDescending { it.year * 100 + it.week }
             .toList()
@@ -360,11 +400,7 @@ class TimeTaggingViewModel(
 
     fun getEntriesForExport(): List<TimeEntry> = entries.value
 
-    fun refreshEntries() {
-        // Since we use reactive observations, this is mostly a no-op now for entries.
-        // But we can re-trigger today's calculation if needed by forcing a re-subscription or similar.
-        // Actually, for this app, the reactive flows are sufficient.
-    }
+
 
     private fun parseExpandedWeeks(saved: String): Map<String, Boolean> {
         if (saved.isEmpty()) return emptyMap()

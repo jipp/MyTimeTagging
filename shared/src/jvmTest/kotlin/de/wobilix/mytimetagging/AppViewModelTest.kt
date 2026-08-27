@@ -25,38 +25,20 @@ class AppViewModelTest {
 
     @Test
     fun initialState() {
-        assertEquals(Screen.DataInput, viewModel.currentScreen.value)
+        assertFalse(viewModel.showSettingsDialog.value)
+        assertFalse(viewModel.showInfoDialog.value)
+        assertFalse(viewModel.showBulkDeleteDialog.value)
         assertFalse(viewModel.isExpanded.value)
-        assertFalse(viewModel.shouldShowSupportingPane.value)
+        assertNull(viewModel.snackbarMessage.value)
     }
 
     @Test
-    fun navigationUpdatesState() {
-        viewModel.navigateTo(Screen.ShowData)
-        assertEquals(Screen.ShowData, viewModel.currentScreen.value)
-    }
-
-    @Test
-    fun supportingPaneLogic() {
-        // Not expanded, ShowData -> false
-        viewModel.navigateTo(Screen.ShowData)
+    fun expandedStateUpdates() {
+        assertFalse(viewModel.isExpanded.value)
+        viewModel.setExpanded(true)
+        assertTrue(viewModel.isExpanded.value)
         viewModel.setExpanded(false)
-        assertFalse(viewModel.shouldShowSupportingPane.value)
-
-        // Expanded, DataInput -> false
-        viewModel.navigateTo(Screen.DataInput)
-        viewModel.setExpanded(true)
-        assertFalse(viewModel.shouldShowSupportingPane.value)
-
-        // Expanded, ShowData -> true
-        viewModel.navigateTo(Screen.ShowData)
-        viewModel.setExpanded(true)
-        assertTrue(viewModel.shouldShowSupportingPane.value)
-
-        // Expanded, Statistics -> true
-        viewModel.navigateTo(Screen.Statistics)
-        viewModel.setExpanded(true)
-        assertTrue(viewModel.shouldShowSupportingPane.value)
+        assertFalse(viewModel.isExpanded.value)
     }
 
     @Test

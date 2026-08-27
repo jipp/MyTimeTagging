@@ -1,6 +1,6 @@
 package de.wobilix.mytimetagging
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -40,10 +40,10 @@ fun StatusHeader(viewModel: TimeTaggingViewModel) {
 
     var currentTime by remember { mutableStateOf(currentTimeMillis()) }
 
-    LaunchedEffect(activeCheckInTs != null || activeTravelTs != null) {
+    LaunchedEffect(activeCheckInTs, activeTravelTs) {
         if (activeCheckInTs != null || activeTravelTs != null) {
             while (true) {
-                delay(1000)
+                kotlinx.coroutines.delay(1000)
                 currentTime = currentTimeMillis()
             }
         }
@@ -53,7 +53,7 @@ fun StatusHeader(viewModel: TimeTaggingViewModel) {
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),

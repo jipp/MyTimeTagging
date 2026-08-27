@@ -3,25 +3,28 @@ package de.wobilix.mytimetagging
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import de.wobilix.ui.components.GlassSurface
 import de.wobilix.ui.LocalIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.wobilix.ui.theme.LocalDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsViewModel) {
+fun DataShowScreen(
+    viewModel: TimeTaggingViewModel,
+    settingsViewModel: SettingsViewModel,
+    appViewModel: AppViewModel
+) {
     val weekGroups by viewModel.filteredWeekGroups.collectAsState()
     val onclCount by viewModel.onclCount.collectAsState()
     val illCount by viewModel.illCount.collectAsState()
@@ -33,60 +36,62 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
     val totalMillis by viewModel.filteredTotalMillis.collectAsState()
     val selectedYear by viewModel.selectedYear.collectAsState()
     val selectedFilters by viewModel.selectedFilters.collectAsState()
+    val isExpanded by appViewModel.isExpanded.collectAsState()
     
-    // Collect expandedWeeks for Show screen
     val expandedWeeks by viewModel.showExpandedWeeks.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        // Summary Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val itemModifier = Modifier.weight(1f).fillMaxHeight()
-            SummaryItem(
-                label = stringResource(Res.string.action_oncl),
-                count = onclCount,
-                unit = "d",
-                isSelected = selectedFilters.contains(Action.ONCL),
-                onClick = { viewModel.toggleFilter(Action.ONCL) },
-                modifier = itemModifier
-            )
-            SummaryItem(
-                label = stringResource(Res.string.action_ill),
-                count = illCount,
-                unit = "d",
-                isSelected = selectedFilters.contains(Action.ILL),
-                onClick = { viewModel.toggleFilter(Action.ILL) },
-                modifier = itemModifier
-            )
-            SummaryItem(
-                label = stringResource(Res.string.action_vacation),
-                count = vacationCount,
-                unit = "d",
-                isSelected = selectedFilters.contains(Action.VAC),
-                onClick = { viewModel.toggleFilter(Action.VAC) },
-                modifier = itemModifier
-            )
-            SummaryItem(
-                label = stringResource(Res.string.action_flx),
-                count = flxCount,
-                unit = "d",
-                isSelected = selectedFilters.contains(Action.FLX),
-                onClick = { viewModel.toggleFilter(Action.FLX) },
-                modifier = itemModifier
-            )
-            SummaryItem(
-                label = stringResource(Res.string.label_travel),
-                displayText = formatDuration(totalTravelMillis, durationFormat),
-                unit = "h",
-                isSelected = selectedFilters.contains(Action.TRAV_IN),
-                onClick = { viewModel.toggleFilter(Action.TRAV_IN) },
-                modifier = itemModifier
-            )
+        // Summary Row - Hide if expanded
+        if (!isExpanded) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val itemModifier = Modifier.weight(1f).fillMaxHeight()
+                SummaryItem(
+                    label = stringResource(Res.string.action_oncl),
+                    count = onclCount,
+                    unit = "d",
+                    isSelected = selectedFilters.contains(Action.ONCL),
+                    onClick = { viewModel.toggleFilter(Action.ONCL) },
+                    modifier = itemModifier
+                )
+                SummaryItem(
+                    label = stringResource(Res.string.action_ill),
+                    count = illCount,
+                    unit = "d",
+                    isSelected = selectedFilters.contains(Action.ILL),
+                    onClick = { viewModel.toggleFilter(Action.ILL) },
+                    modifier = itemModifier
+                )
+                SummaryItem(
+                    label = stringResource(Res.string.action_vacation),
+                    count = vacationCount,
+                    unit = "d",
+                    isSelected = selectedFilters.contains(Action.VAC),
+                    onClick = { viewModel.toggleFilter(Action.VAC) },
+                    modifier = itemModifier
+                )
+                SummaryItem(
+                    label = stringResource(Res.string.action_flx),
+                    count = flxCount,
+                    unit = "d",
+                    isSelected = selectedFilters.contains(Action.FLX),
+                    onClick = { viewModel.toggleFilter(Action.FLX) },
+                    modifier = itemModifier
+                )
+                SummaryItem(
+                    label = stringResource(Res.string.label_travel),
+                    displayText = formatDuration(totalTravelMillis, durationFormat),
+                    unit = "h",
+                    isSelected = selectedFilters.contains(Action.TRAV_IN),
+                    onClick = { viewModel.toggleFilter(Action.TRAV_IN) },
+                    modifier = itemModifier
+                )
+            }
         }
 
         if (weekGroups.isEmpty()) {
@@ -94,57 +99,31 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
                 Text(stringResource(Res.string.label_no_entries), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(300.dp),
+            LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 weekGroups.forEach { group ->
-                    val isExpanded = expandedWeeks["${group.year}-${group.week}"] ?: (group == weekGroups.firstOrNull())
+                    val isExpandedWeek = expandedWeeks["${group.year}-${group.week}"] ?: (group == weekGroups.firstOrNull())
                     
-                    // Week header
-                    item(key = "header_${group.year}_${group.week}", span = { GridItemSpan(maxLineSpan) }) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { viewModel.toggleShowWeekExpansion(group.year, group.week) },
-                            color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (isExpanded) LocalIcons.ExpandLess else LocalIcons.ExpandMore,
-                                    contentDescription = if (isExpanded) stringResource(Res.string.label_collapse) else stringResource(Res.string.label_expand),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    if (selectedYear == null) stringResource(Res.string.label_week_year, group.week, group.year)
-                                    else stringResource(Res.string.label_week, group.week),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat) + " h",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                    item(key = "header_${group.year}_${group.week}") {
+                        WeekHeader(
+                            group = group,
+                            isExpanded = isExpandedWeek,
+                            selectedYear = selectedYear,
+                            deductLunch = deductLunch,
+                            durationFormat = durationFormat,
+                            onToggle = { viewModel.toggleShowWeekExpansion(group.year, group.week) }
+                        )
                     }
 
-                    if (isExpanded) {
+                    if (isExpandedWeek) {
+                        item(key = "table_header_${group.year}_${group.week}") {
+                            TableHeader()
+                        }
                         items(group.sessions, key = { it.id }) { session ->
-                            SessionCardInGrid(session, deductLunch, durationFormat)
+                            SessionRow(session, deductLunch, durationFormat)
                         }
                     }
                 }
@@ -153,128 +132,157 @@ fun DataShowScreen(viewModel: TimeTaggingViewModel, settingsViewModel: SettingsV
         
         HorizontalDivider(thickness = 2.dp)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 stringResource(Res.string.label_total),
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                modifier = Modifier.weight(1f)
             )
             Text(
                 formatDuration(totalMillis, durationFormat) + " h",
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
 }
 
 @Composable
-private fun SessionCardInGrid(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat) {
-    var isPressed by remember { mutableStateOf(false) }
-    val cardShape = if (isPressed) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large
-    
+private fun WeekHeader(
+    group: WeekGroup,
+    isExpanded: Boolean,
+    selectedYear: Int?,
+    deductLunch: Boolean,
+    durationFormat: DurationFormat,
+    onToggle: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onToggle() },
+        color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
+        shape = MaterialTheme.shapes.small
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                if (isExpanded) LocalIcons.ExpandLess else LocalIcons.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                if (selectedYear == null) stringResource(Res.string.label_week_year, group.week, group.year)
+                else stringResource(Res.string.label_week, group.week),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = formatDuration(group.sessions.sumOf { it.effectiveDurationMillis(deductLunch) }, durationFormat) + " h",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableHeader() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val headerStyle = MaterialTheme.typography.labelSmall.copy(
+            color = MaterialTheme.colorScheme.secondary,
+            fontWeight = FontWeight.Bold
+        )
+        Text(stringResource(Res.string.label_date), modifier = Modifier.weight(1.5f), style = headerStyle)
+        Text(stringResource(Res.string.label_action), modifier = Modifier.weight(1f), style = headerStyle, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.label_clock_in), modifier = Modifier.weight(1f), style = headerStyle, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.label_clock_out), modifier = Modifier.weight(1f), style = headerStyle, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.label_working_time), modifier = Modifier.weight(1.2f), style = headerStyle, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun SessionRow(session: TimeSession, deductLunch: Boolean, durationFormat: DurationFormat) {
     GlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        isPressed = true
-                        tryAwaitRelease()
-                        isPressed = false
-                    }
-                )
-            },
-        shape = cardShape
+            .padding(vertical = 1.dp),
+        shape = RoundedCornerShape(4.dp)
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.onSurface
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        formatDateWithWeekday(session.timestamp),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    val duration = session.effectiveDurationMillis(deductLunch)
-                    if (duration > 0) {
-                        Text(
-                            text = formatDuration(duration, durationFormat) + " h",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                val isDark = LocalDarkTheme.current
-                val labelWeight = if (isDark) FontWeight.SemiBold else FontWeight.Normal
+            val cellStyle = MaterialTheme.typography.bodyMedium
+            
+            // Date
+            Text(
+                text = formatDateWithWeekday(session.timestamp),
+                modifier = Modifier.weight(1.5f),
+                style = cellStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // Action / Icon
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                val actionId = session.singleEntry?.button_id 
+                    ?: session.clockIn?.button_id 
+                    ?: session.clockOut?.button_id
                 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text(
-                            stringResource(Res.string.label_clock_in),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = labelWeight,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Text(
-                            text = when {
-                                session.clockIn != null -> {
-                                    if (session.clockIn.button_id in Action.specialActions) "-"
-                                    else formatTime(session.clockIn.timestamp)
-                                }
-                                session.singleEntry != null -> {
-                                    if (session.singleEntry.button_id in Action.specialActions) "-"
-                                    else formatTime(session.singleEntry.timestamp)
-                                }
-                                else -> "-"
-                            },
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                if (actionId != null && actionId != Action.CLOCK_IN && actionId != Action.CLOCK_OUT) {
+                    val icon = getActionIcon(actionId)
+                    if (icon != null) {
+                        Icon(icon, contentDescription = getActionLabel(actionId), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                    } else {
+                        Text(getActionLabel(actionId).take(3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            stringResource(Res.string.label_clock_out),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = labelWeight,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Text(
-                            text = if (session.clockOut != null && session.clockOut.button_id !in Action.specialActions) {
-                                formatTimeWith24h(session.clockOut.timestamp, isEndOfSession = true)
-                            } else "-",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-                
-                val labelAction = when {
-                    session.singleEntry != null -> {
-                        val id = session.singleEntry.button_id
-                        if (id == Action.TRAV_IN || id == Action.TRAV_OUT || !id.lowercase().let { it.contains("in") || it.contains("out") }) id else null
-                    }
-                    session.clockIn?.button_id == Action.TRAV_IN -> Action.TRAV_IN
-                    session.clockOut?.button_id == Action.TRAV_OUT -> Action.TRAV_OUT
-                    else -> null
-                }
-                if (labelAction != null) {
-                    Spacer(Modifier.height(8.dp))
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(getActionLabel(labelAction), style = MaterialTheme.typography.labelSmall) },
-                        enabled = true // Use true to show it normally but maybe just non-clickable
-                    )
                 }
             }
+
+            // In
+            val clockInText = when {
+                session.clockIn != null -> {
+                    if (session.clockIn.button_id in Action.specialActions) "-"
+                    else formatTime(session.clockIn.timestamp)
+                }
+                session.singleEntry != null -> {
+                    if (session.singleEntry.button_id in Action.specialActions) "-"
+                    else formatTime(session.singleEntry.timestamp)
+                }
+                else -> "-"
+            }
+            Text(clockInText, modifier = Modifier.weight(1f), style = cellStyle, textAlign = TextAlign.Center)
+
+            // Out
+            val clockOutText = if (session.clockOut != null && session.clockOut.button_id !in Action.specialActions) {
+                formatTimeWith24h(session.clockOut.timestamp, isEndOfSession = true)
+            } else "-"
+            Text(clockOutText, modifier = Modifier.weight(1f), style = cellStyle, textAlign = TextAlign.Center)
+
+            // Duration
+            val duration = session.effectiveDurationMillis(deductLunch)
+            Text(
+                text = if (duration > 0) formatDuration(duration, durationFormat) else "",
+                modifier = Modifier.weight(1.2f),
+                style = cellStyle.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+                textAlign = TextAlign.End
+            )
         }
     }
 }

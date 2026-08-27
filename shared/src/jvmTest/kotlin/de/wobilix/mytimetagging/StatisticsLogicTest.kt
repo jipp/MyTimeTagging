@@ -124,4 +124,37 @@ class StatisticsLogicTest {
         assertEquals("01/2026", formatMonthYear(1, 2026))
         assertEquals("12/2026", formatMonthYear(12, 2026))
     }
+
+    @Test
+    fun computeMonthlyStatsHalfDayDates() {
+        val t1 = parseTimestamp("2026-12-24 09:00", null, null)!! // Christmas Eve
+        val t2 = parseTimestamp("2026-12-25 09:00", null, null)!! // Christmas
+        
+        val entries = listOf(
+            TimeEntry(1, Action.VAC, t1),
+            TimeEntry(2, Action.VAC, t2)
+        )
+        
+        // 12-24 is half-day
+        val stats = computeMonthlyStats(entries, emptyList(), false, "12-24")
+        
+        assertEquals(1, stats.size)
+        assertEquals(1.5, stats[0].vacCount, "12-24 (0.5) + 12-25 (1.0) = 1.5")
+    }
+
+    @Test
+    fun computeMonthlyStatsMultipleHalfDayDates() {
+        val t1 = parseTimestamp("2026-12-24 09:00", null, null)!!
+        val t2 = parseTimestamp("2026-12-31 09:00", null, null)!!
+        
+        val entries = listOf(
+            TimeEntry(1, Action.FLX, t1),
+            TimeEntry(2, Action.FLX, t2)
+        )
+        
+        val stats = computeMonthlyStats(entries, emptyList(), false, "12-24, 12-31")
+        
+        assertEquals(1, stats.size)
+        assertEquals(1.0, stats[0].flxCount, "Two half-days = 1.0")
+    }
 }

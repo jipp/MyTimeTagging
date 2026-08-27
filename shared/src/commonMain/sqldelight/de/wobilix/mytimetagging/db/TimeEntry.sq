@@ -12,7 +12,7 @@ insert:
 INSERT OR IGNORE INTO TimeEntry(button_id, timestamp) VALUES (?, ?);
 
 selectAll:
-SELECT * FROM TimeEntry ORDER BY timestamp DESC, id ASC;
+SELECT * FROM TimeEntry ORDER BY timestamp ASC, id ASC;
 
 selectLast:
 SELECT * FROM TimeEntry ORDER BY id DESC LIMIT 1;
@@ -30,7 +30,7 @@ updateById:
 UPDATE TimeEntry SET button_id = ?, timestamp = ? WHERE id = ?;
 
 selectByTimestampRange:
-SELECT * FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? ORDER BY timestamp DESC, id ASC;
+SELECT * FROM TimeEntry WHERE timestamp >= ? AND timestamp <= ? ORDER BY timestamp ASC, id ASC;
 
 selectDistinctYears:
 SELECT DISTINCT CAST(strftime('%Y', datetime(timestamp / 1000, 'unixepoch')) AS INTEGER) FROM TimeEntry ORDER BY 1 DESC;

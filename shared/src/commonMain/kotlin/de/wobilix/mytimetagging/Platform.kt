@@ -62,12 +62,6 @@ expect fun startOfMonthMillis(): Long
 
 expect fun endOfMonthMillis(): Long
 
-fun startOfMonthFor(millis: Long): Long = combineDateAndTime(millis, 0, 0).let { 
-    // This is not quite right as it doesn't set day to 1.
-    // We need the platform-specific Calendar/NSDate logic for this.
-    it // placeholder
-}
-
 expect fun startOfMonthForPlatform(millis: Long): Long
 expect fun endOfMonthForPlatform(millis: Long): Long
 

@@ -5,6 +5,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -16,10 +19,15 @@ class ManualEntryLogicTest {
 
     @BeforeTest
     fun setup() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        db = createTestDatabaseHelper()
+        val testDispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(testDispatcher)
+        db = createTestDatabaseHelper(testDispatcher)
         settings = createTestSettings()
         viewModel = TimeTaggingViewModel(db, settings)
+
+        // Start collection of StateFlows so they update immediately
+        viewModel.viewModelScope.launch { viewModel.entries.collect {} }
+        viewModel.viewModelScope.launch { viewModel.sessions.collect {} }
     }
 
     @AfterTest
@@ -28,11 +36,10 @@ class ManualEntryLogicTest {
     }
 
     @Test
-    fun manualEntry_withForceTrue_shouldAllowClockOut_evenIfNotClockedIn() {
+    fun manualEntry_withForceTrue_shouldAllowClockOut_evenIfNotClockedIn() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         // Normally blocked, but allowed with force=true
         viewModel.insertEntry(Action.CLOCK_OUT, mon, force = true)
-        Thread.sleep(200)
 
         val entries = viewModel.entries.value
         assertEquals(1, entries.size)
@@ -40,14 +47,12 @@ class ManualEntryLogicTest {
     }
 
     @Test
-    fun manualEntry_withForceTrue_shouldAllowClockIn_evenIfAlreadyClockedIn() {
+    fun manualEntry_withForceTrue_shouldAllowClockIn_evenIfAlreadyClockedIn() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry(Action.CLOCK_IN, mon)
-        Thread.sleep(200)
         
         // Normally blocked, but allowed with force=true
         viewModel.insertEntry(Action.CLOCK_IN, mon + 1000L, force = true)
-        Thread.sleep(200)
 
         val entries = viewModel.entries.value
         assertEquals(2, entries.size)
@@ -55,18 +60,16 @@ class ManualEntryLogicTest {
     }
 
     @Test
-    fun midnightSplit_shouldBeSkipped_whenClockOutTimestampIsBeforeLastClockIn() {
+    fun midnightSplit_shouldBeSkipped_whenClockOutTimestampIsBeforeLastClockIn() = runTest {
         val today = currentTimeMillis()
         val yesterday = today - 24 * 3600 * 1000L
 
         // Clock in today
         viewModel.insertEntry(Action.CLOCK_IN, today)
-        Thread.sleep(200)
 
         // Force Clock out yesterday (a past date relative to last check)
         // This verifies the safety guard prevents an infinite loop or incorrect splits
         viewModel.insertEntry(Action.CLOCK_OUT, yesterday, force = true)
-        Thread.sleep(200)
 
         val entries = viewModel.entries.value
         // Should only have 2 entries (one IN today, one OUT yesterday), NO auto-generated splits
@@ -74,17 +77,15 @@ class ManualEntryLogicTest {
     }
 
     @Test
-    fun midnightSplit_shouldBeSkipped_whenTravelOutTimestampIsBeforeLastTravelIn() {
+    fun midnightSplit_shouldBeSkipped_whenTravelOutTimestampIsBeforeLastTravelIn() = runTest {
         val today = currentTimeMillis()
         val yesterday = today - 24 * 3600 * 1000L
 
         // Travel in today
         viewModel.insertEntry(Action.TRAV_IN, today)
-        Thread.sleep(200)
 
         // Force Travel out yesterday
         viewModel.insertEntry(Action.TRAV_OUT, yesterday, force = true)
-        Thread.sleep(200)
 
         val entries = viewModel.entries.value
         assertEquals(2, entries.size)

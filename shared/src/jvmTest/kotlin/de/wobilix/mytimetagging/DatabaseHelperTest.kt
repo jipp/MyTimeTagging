@@ -19,9 +19,9 @@ class DatabaseHelperTest {
 
         val entries = db.getAllEntries()
         assertEquals(2, entries.size)
-        // Sorted DESC by timestamp
-        assertEquals(Action.CLOCK_OUT, entries[0].button_id)
-        assertEquals(Action.CLOCK_IN, entries[1].button_id)
+        // Sorted ASC by timestamp
+        assertEquals(Action.CLOCK_IN, entries[0].button_id)
+        assertEquals(Action.CLOCK_OUT, entries[1].button_id)
     }
 
     @Test
@@ -91,7 +91,7 @@ class DatabaseHelperTest {
         
         val all = db.getAllEntries()
         assertEquals(3, all.size)
-        assertEquals(3000L, all[0].timestamp)
+        assertEquals(1000L, all[0].timestamp)
     }
 
     @Test

@@ -27,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -106,6 +104,7 @@ import io.ktor.client.HttpClient
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import de.wobilix.mytimetagging.ui.StatisticsOverview
 
 @Serializable
 sealed interface Route {
@@ -120,18 +119,14 @@ sealed interface Route {
 fun App() {
     val navController = rememberNavController()
     
-    val databaseHelper = koinInject<DatabaseHelper>()
-    val settings = koinInject<Settings>()
-    val httpClient = koinInject<HttpClient>()
+
 
     val viewModel = koinViewModel<TimeTaggingViewModel>()
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val appViewModel = koinViewModel<AppViewModel>()
     val feedbackViewModel = koinViewModel<FeedbackViewModel>()
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.refreshEntries()
-    }
+
 
     val themeMode by settingsViewModel.themeMode.collectAsState()
 
@@ -298,15 +293,17 @@ fun App() {
                                     IconButton(onClick = { viewModel.requestAddDialog() }) {
                                         Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.button_add))
                                     }
-                                    IconButton(onClick = {
-                                        scope.launch {
-                                            val fileData = pickFileAndReadContent()
-                                            if (fileData != null) {
-                                                val count = viewModel.importEntries(fileData.content, fileData.name)
-                                                appViewModel.setSnackbarMessage(getString(Res.string.import_success, count))
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val fileData = pickFileAndReadContent()
+                                                if (fileData != null) {
+                                                    val count = viewModel.importEntries(fileData.content, fileData.name)
+                                                    appViewModel.setSnackbarMessage(getString(Res.string.import_success, count))
+                                                }
                                             }
                                         }
-                                    }) {
+                                    ) {
                                         Icon(LocalIcons.Upload, contentDescription = stringResource(Res.string.nav_import))
                                     }
                                     IconButton(onClick = { appViewModel.setShowBulkDeleteDialog(show = true) }) {
@@ -360,9 +357,9 @@ fun App() {
                             modifier = Modifier.fillMaxSize()
                         ) {
                             composable<Route.DataInput> { DataInputScreen(viewModel) }
-                            composable<Route.ShowData> { DataShowScreen(viewModel, settingsViewModel) }
+                            composable<Route.ShowData> { DataShowScreen(viewModel, settingsViewModel, appViewModel) }
                             composable<Route.EditData> { EditDataScreen(viewModel) }
-                            composable<Route.Statistics> { StatisticsScreen(viewModel, settingsViewModel) }
+                            composable<Route.Statistics> { StatisticsScreen(viewModel, settingsViewModel, appViewModel) }
                         }
                     }
                     
@@ -371,29 +368,29 @@ fun App() {
                         Box(modifier = Modifier.width(350.dp).fillMaxHeight().padding(16.dp)) {
                             // Secondary Pane content: Quick Stats Overview
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Text(
-                                    stringResource(Res.string.stats_overview),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                val totalMillis by viewModel.totalWorkMillis.collectAsState()
+                                val totalWorkDays by viewModel.totalWorkDays.collectAsState()
+                                val oncl by viewModel.onclCount.collectAsState()
+                                val ill by viewModel.illCount.collectAsState()
+                                val vac by viewModel.vacationCount.collectAsState()
+                                val flx by viewModel.flxCount.collectAsState()
+                                val totalTrav by viewModel.totalTravelMillis.collectAsState()
+
                                 GlassSurface(
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium
                                 ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
-                                        val totalMillis by viewModel.totalWorkMillis.collectAsState()
-                                        val oncl by viewModel.onclCount.collectAsState()
-                                        val ill by viewModel.illCount.collectAsState()
-                                        val vac by viewModel.vacationCount.collectAsState()
-                                        val flx by viewModel.flxCount.collectAsState()
-                                        
-                                        StatRow(stringResource(Res.string.stats_total_hours), formatDuration(totalMillis, durationFormat))
-                                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                                        StatRow(getActionLabel(Action.ONCL), oncl.toString())
-                                        StatRow(getActionLabel(Action.ILL), ill.toString())
-                                        StatRow(getActionLabel(Action.VAC), vac.toString())
-                                        StatRow(getActionLabel(Action.FLX), flx.toString())
-                                    }
+                                    StatisticsOverview(
+                                        totalMillis = totalMillis,
+                                        totalWorkDays = totalWorkDays,
+                                        totalOncl = oncl,
+                                        totalIll = ill,
+                                        totalVac = vac,
+                                        totalFlx = flx,
+                                        totalTrav = totalTrav,
+                                        durationFormat = durationFormat,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
                                 }
                                 
                                 Text(
@@ -426,12 +423,11 @@ fun App() {
 
                 if (showInfoDialog) {
                     InfoDialog(
-                        onDismiss = { appViewModel.setShowInfoDialog(show = false) },
-                        onFeedback = {
-                            appViewModel.setShowInfoDialog(show = false)
-                            feedbackViewModel.open()
-                        }
-                    )
+                        onDismiss = { appViewModel.setShowInfoDialog(show = false) }
+                    ) {
+                        appViewModel.setShowInfoDialog(show = false)
+                        feedbackViewModel.open()
+                    }
                 }
 
                 if (feedbackViewModel.showDialog) {
@@ -449,7 +445,7 @@ fun App() {
                 if (showBulkDeleteDialog) {
                     BulkDeleteDialog(
                         viewModel = viewModel,
-                        onDismiss = { appViewModel.setShowBulkDeleteDialog(false) }
+                        onDismiss = { appViewModel.setShowBulkDeleteDialog(show = false) }
                     )
                 }
             }
@@ -525,43 +521,7 @@ fun InfoDialog(onDismiss: () -> Unit, onFeedback: () -> Unit) {
     )
 }
 
-@Composable
-private fun StatRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label, 
-            style = MaterialTheme.typography.bodyMedium, 
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value, 
-            style = MaterialTheme.typography.bodyLarge, 
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
 
-@Composable
-fun getActionLabel(actionId: String, detailed: Boolean = false): String {
-    return when (actionId) {
-        Action.CLOCK_IN -> stringResource(Res.string.action_clock_in)
-        Action.CLOCK_OUT -> stringResource(Res.string.action_clock_out)
-        Action.ONCL -> stringResource(Res.string.action_oncl)
-        Action.ILL -> stringResource(Res.string.action_ill)
-        Action.VAC -> stringResource(Res.string.action_vacation)
-        Action.FLX -> stringResource(Res.string.action_flx)
-        Action.TRAV_IN -> if (detailed) stringResource(Res.string.action_trav_in) else stringResource(Res.string.label_travel)
-        Action.TRAV_OUT -> if (detailed) stringResource(Res.string.action_trav_out) else stringResource(Res.string.label_travel)
-        else -> actionId
-    }
-}
+
+
 

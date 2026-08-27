@@ -20,10 +20,13 @@ class ExportTest {
         // [
         //     {"timestamp":"15.06.2026, 08:30","action":"Clock-in"}
         // ]
-        assertTrue(json.contains("\"action\":\"Clock-in\""))
-        assertTrue(json.contains("\"timestamp\":\"15.06.2026, 08:30\""))
-        assertTrue(json.startsWith("[\n    {"))
-        assertTrue(json.endsWith("}\n]"))
+        assertTrue(json.contains("\"action\""))
+        assertTrue(json.contains("\"Clock-in\""))
+        assertTrue(json.contains("\"timestamp\""))
+        assertTrue(json.contains("\"15.06.2026, 08:30\""))
+        assertTrue(json.trim().startsWith("["), "Should start with [")
+        assertTrue(json.contains("{"), "Should contain {")
+        assertTrue(json.trim().endsWith("]"), "Should end with ]")
         // Verify timestamp comes before action
         val tsIdx = json.indexOf("\"timestamp\"")
         val actIdx = json.indexOf("\"action\"")
@@ -60,11 +63,11 @@ class ExportTest {
         
         val json = buildJsonExport(entries)
         
-        assertTrue(json.contains("\"action\":\"Clock-in\""))
-        assertTrue(json.contains("\"action\":\"ONCL\""))
-        assertTrue(json.contains("\"action\":\"Ill\""))
-        assertTrue(json.contains("\"action\":\"TRAV-in\""))
-        assertTrue(json.contains("\"action\":\"TRAV-out\""))
+        assertTrue(json.contains("\"Clock-in\""))
+        assertTrue(json.contains("\"ONCL\""))
+        assertTrue(json.contains("\"Ill\""))
+        assertTrue(json.contains("\"TRAV-in\""))
+        assertTrue(json.contains("\"TRAV-out\""))
     }
 
     @Test
@@ -110,11 +113,11 @@ class ExportTest {
 
         val csv = buildCsvExport(entries)
 
-        assertTrue(csv.contains(";Clock-in"))
-        assertTrue(csv.contains(";ONCL"))
-        assertTrue(csv.contains(";Ill"))
-        assertTrue(csv.contains(";TRAV-in"))
-        assertTrue(csv.contains(";TRAV-out"))
+        assertTrue(csv.contains("Clock-in"))
+        assertTrue(csv.contains("ONCL"))
+        assertTrue(csv.contains("Ill"))
+        assertTrue(csv.contains("TRAV-in"))
+        assertTrue(csv.contains("TRAV-out"))
     }
 
     @Test

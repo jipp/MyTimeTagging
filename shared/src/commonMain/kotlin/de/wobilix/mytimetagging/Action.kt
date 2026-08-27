@@ -36,7 +36,9 @@ object Action {
             "export" -> "export"
             else -> null
         }
-        if (normalized != null) return normalized
+        if (normalized != null) {
+            return normalized
+        }
 
         // Fallback: check if trimmed matches any constant (ignoring case)
         return all.find { it.equals(trimmed, ignoreCase = true) } ?: if (trimmed.lowercase() == "export") "export" else null

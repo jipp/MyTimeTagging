@@ -7,6 +7,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import androidx.lifecycle.viewModelScope
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -23,6 +26,22 @@ class TimeTaggingViewModelTest {
         db = createTestDatabaseHelper(testDispatcher)
         settings = createTestSettings()
         viewModel = TimeTaggingViewModel(db, settings)
+
+        // Start collection of StateFlows so they update immediately (Working with WhileSubscribed)
+        viewModel.viewModelScope.launch { viewModel.entries.collect {} }
+        viewModel.viewModelScope.launch { viewModel.sessions.collect {} }
+        viewModel.viewModelScope.launch { viewModel.lastAction.collect {} }
+        viewModel.viewModelScope.launch { viewModel.lastCheckAction.collect {} }
+        viewModel.viewModelScope.launch { viewModel.lastTravelAction.collect {} }
+        viewModel.viewModelScope.launch { viewModel.onclUsedToday.collect {} }
+        viewModel.viewModelScope.launch { viewModel.illUsedToday.collect {} }
+        viewModel.viewModelScope.launch { viewModel.vacationUsedToday.collect {} }
+        viewModel.viewModelScope.launch { viewModel.flxUsedToday.collect {} }
+        viewModel.viewModelScope.launch { viewModel.exclusiveActionUsedToday.collect {} }
+        viewModel.viewModelScope.launch { viewModel.totalTravelMillis.collect {} }
+        viewModel.viewModelScope.launch { viewModel.totalWorkMillis.collect {} }
+        viewModel.viewModelScope.launch { viewModel.filteredWeekGroups.collect {} }
+        viewModel.viewModelScope.launch { viewModel.filteredTotalMillis.collect {} }
     }
 
     @AfterTest
@@ -61,67 +80,56 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun getEntriesForExport() {
+    fun getEntriesForExport() = runTest {
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.CLOCK_IN, now)
         db.insertEntryBlocking(Action.CLOCK_OUT, now + 1000L)
-
-        Thread.sleep(200)
 
         val exported = viewModel.getEntriesForExport()
         assertEquals(2, exported.size)
     }
 
     @Test
-    fun lastActionShowsActualLast() {
+    fun lastActionShowsActualLast() = runTest {
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.CLOCK_IN, now)
         db.insertEntryBlocking(Action.ILL, now + 1000L)
-
-        Thread.sleep(200)
 
         assertEquals(Action.ILL, viewModel.lastAction.value)
     }
 
     @Test
-    fun lastCheckActionFiltersSpecialActions() {
+    fun lastCheckActionFiltersSpecialActions() = runTest {
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.CLOCK_IN, now)
         db.insertEntryBlocking(Action.ONCL, now + 1000L)
-
-        Thread.sleep(200)
 
         assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun lastCheckActionIsNullIfNoCheckActions() {
+    fun lastCheckActionIsNullIfNoCheckActions() = runTest {
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.ONCL, now)
-
-        Thread.sleep(200)
 
         assertNull(viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun lastTravelActionTracksTravel() {
+    fun lastTravelActionTracksTravel() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry(Action.TRAV_IN, mon)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
 
         viewModel.insertEntry(Action.TRAV_OUT, mon + 1000L)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_OUT, viewModel.lastTravelAction.value)
     }
 
     @Test
-    fun lastTravelActionIndependentOfCheckAction() {
+    fun lastTravelActionIndependentOfCheckAction() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry(Action.CLOCK_IN, mon)
         viewModel.insertEntry(Action.TRAV_IN, mon + 1000L)
-        Thread.sleep(200)
 
         assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
         assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
@@ -264,45 +272,40 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun onclYesterdayDoesNotDisableToday() {
+    fun onclYesterdayDoesNotDisableToday() = runTest {
         val yesterday = startOfTodayMillis() - 1000L
         db.insertEntryBlocking(Action.ONCL, yesterday)
-        Thread.sleep(200)
         assertFalse(viewModel.onclUsedToday.value)
     }
 
     @Test
-    fun onclDoesNotAffectCheckState() {
+    fun onclDoesNotAffectCheckState() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry(Action.ONCL, mon)
-        Thread.sleep(200)
         assertNull(viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun onclReEnabledAfterDelete() {
+    fun onclReEnabledAfterDelete() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.ONCL, mon)
-        Thread.sleep(200)
         assertTrue(viewModel.onclUsedToday.value)
 
         val entries = viewModel.entries.value
         val onclEntry = entries.firstOrNull { it.button_id == Action.ONCL }
         if (onclEntry != null) {
             viewModel.deleteEntry(onclEntry.id)
-            Thread.sleep(200)
             assertFalse(viewModel.onclUsedToday.value)
         }
     }
 
     @Test
-    fun specialActionsSavedAtMidnight() {
+    fun specialActionsSavedAtMidnight() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         val midnight = dayStartMillis(mon)
         
         viewModel.insertEntry(Action.ONCL, mon)
-        Thread.sleep(200)
         
         val entries = viewModel.entries.value
         val onclEntry = entries.first { it.button_id == Action.ONCL }
@@ -330,15 +333,13 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun sessionPairingSameDayOnly() {
+    fun sessionPairingSameDayOnly() = runTest {
         // Monday clock-in, Tuesday clock-out — should NOT pair
         val monday = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // Mon 09:00
         val tuesday = parseDateToMillis("2026-07-07")!! + 17 * 3600 * 1000L // Tue 17:00
 
         db.insertEntryBlocking(Action.CLOCK_IN, monday)
         db.insertEntryBlocking(Action.CLOCK_OUT, tuesday)
-
-        Thread.sleep(200)
 
         val sessions = viewModel.sessions.value
         // Should have 2 unpaired sessions, not 1 paired session
@@ -349,15 +350,13 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun sessionPairingSameDayWorks() {
+    fun sessionPairingSameDayWorks() = runTest {
         // Same day clock-in and clock-out — should pair
         val clockIn = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L  // 09:00
         val clockOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L // 17:00
 
         db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
-
-        Thread.sleep(200)
 
         val sessions = viewModel.sessions.value
         assertEquals(1, sessions.size)
@@ -366,17 +365,15 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun crossDayClockingSplitsAtMidnight() {
+    fun crossDayClockingSplitsAtMidnight() = runTest {
         val monday = parseDateToMillis("2026-07-06")!! + 22 * 3600 * 1000L  // Mon 22:00
         val tuesday = parseDateToMillis("2026-07-07")!! + 2 * 3600 * 1000L  // Tue 02:00
 
         // Perform Clock-in on Monday
         viewModel.insertEntry(Action.CLOCK_IN, monday)
-        Thread.sleep(200)
 
         // Perform Clock-out on Tuesday
         viewModel.insertEntry(Action.CLOCK_OUT, tuesday)
-        Thread.sleep(500)
 
         val entries = viewModel.entries.value.sortedWith(compareBy({ it.timestamp }, { it.id }))
         // Should have 4 entries now:
@@ -407,14 +404,12 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun crossDayClockingSplitsAtMidnightExactly24h() {
+    fun crossDayClockingSplitsAtMidnightExactly24h() = runTest {
         val clockIn = parseDateToMillis("2026-07-06")!! + 22 * 3600 * 1000L  // Mon 22:00
         val clockOut = parseDateToMillis("2026-07-07")!! + 2 * 3600 * 1000L  // Tue 02:00
 
         viewModel.insertEntry(Action.CLOCK_IN, clockIn)
-        Thread.sleep(200)
         viewModel.insertEntry(Action.CLOCK_OUT, clockOut)
-        Thread.sleep(500)
 
         val entries = viewModel.entries.value.sortedWith(compareBy({ it.timestamp }, { it.id }))
         // Should split at midnight:
@@ -437,13 +432,12 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun sessionEndingAtMidnightPairsWithStartDay() {
+    fun sessionEndingAtMidnightPairsWithStartDay() = runTest {
         val start = parseDateToMillis("2026-07-06")!! + 9 * 3600 * 1000L // 09:00
         val end = parseDateToMillis("2026-07-07")!! // 00:00 next day (Midnight)
 
         db.insertEntryBlocking(Action.CLOCK_IN, start)
         db.insertEntryBlocking(Action.CLOCK_OUT, end)
-        Thread.sleep(200)
 
         val sessions = viewModel.sessions.value
         assertEquals(1, sessions.size, "Should pair because end is exactly midnight of next day")
@@ -451,175 +445,159 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun insertEntryNormalizesAction() {
+    fun insertEntryNormalizesAction() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry("vacation", mon)
-        Thread.sleep(200)
 
         val entries = viewModel.entries.value
         assertTrue(entries.any { it.button_id == Action.VAC })
     }
 
     @Test
-    fun updateEntryNormalizesAction() {
+    fun updateEntryNormalizesAction() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.insertEntry(Action.CLOCK_IN, mon)
-        Thread.sleep(200)
 
         val entry = viewModel.entries.value.first()
         viewModel.updateEntry(entry.id, "vacation", mon)
-        Thread.sleep(200)
 
         val updated = viewModel.entries.value.first()
         assertEquals(Action.VAC, updated.button_id)
     }
 
     @Test
-    fun travelNormalization() {
+    fun travelNormalization() = runTest {
         val now = currentTimeMillis()
         viewModel.insertEntry("trav-in", now)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_IN, viewModel.entries.value.first().button_id)
 
         val entryId = viewModel.entries.value.first().id
         viewModel.updateEntry(entryId, "trav-out", now + 1000L)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_OUT, viewModel.entries.value.first().button_id)
     }
 
     @Test
-    fun onclGuardBlocksSecondInsertSameDay() {
+    fun onclGuardBlocksSecondInsertSameDay() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.ONCL, mon)
-        Thread.sleep(200)
         assertTrue(viewModel.onclUsedToday.value)
 
         // Attempt a second insert on the same day
         viewModel.insertEntry(Action.ONCL, mon + 60_000L)
-        Thread.sleep(200)
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(1, allEntries.count { it.button_id == Action.ONCL })
     }
 
     @Test
-    fun illGuardBlocksSecondInsertSameDay() {
+    fun illGuardBlocksSecondInsertSameDay() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.ILL, mon)
-        Thread.sleep(200)
 
         viewModel.insertEntry(Action.ILL, mon + 60_000L)
-        Thread.sleep(200)
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(1, allEntries.count { it.button_id == Action.ILL })
     }
 
     @Test
-    fun vacGuardBlocksSecondInsertSameDay() {
+    fun vacGuardBlocksSecondInsertSameDay() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.VAC, mon)
-        Thread.sleep(200)
 
         viewModel.insertEntry(Action.VAC, mon + 60_000L)
-        Thread.sleep(200)
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(1, allEntries.count { it.button_id == Action.VAC })
     }
 
     @Test
-    fun flxGuardBlocksSecondInsertSameDay() {
+    fun flxGuardBlocksSecondInsertSameDay() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.FLX, mon)
-        Thread.sleep(200)
 
         viewModel.insertEntry(Action.FLX, mon + 60_000L)
-        Thread.sleep(200)
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(1, allEntries.count { it.button_id == Action.FLX })
     }
 
     @Test
-    fun specialActionsAreMutuallyExclusive() {
-        val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
-        viewModel.setTodayOverride(mon)
+    fun specialActionsAreMutuallyExclusive() = runTest {
+        // Use a Wednesday to be absolutely sure it's a weekday
+        val wed = parseDateToMillis("2026-07-08")!! + 10 * 3600 * 1000L
+        viewModel.setTodayOverride(wed)
         // Insert VAC
-        viewModel.insertEntry(Action.VAC, mon)
-        Thread.sleep(200)
-        assertTrue(viewModel.vacationUsedToday.value)
-        assertTrue(viewModel.exclusiveActionUsedToday.value)
+        viewModel.insertEntry(Action.VAC, wed)
+        advanceUntilIdle()
+        
+        val vacUsed = viewModel.vacationUsedToday.value
+        assertTrue(vacUsed, "VAC should be used today")
+        assertTrue(viewModel.exclusiveActionUsedToday.value, "Exclusive action should be used today")
 
         // Attempt to insert ILL on the same day - should be blocked
-        viewModel.insertEntry(Action.ILL, mon + 1000L)
-        Thread.sleep(200)
-        assertFalse(viewModel.illUsedToday.value)
+        viewModel.insertEntry(Action.ILL, wed + 1000L)
+        advanceUntilIdle()
+        assertFalse(viewModel.illUsedToday.value, "ILL should be blocked by VAC")
 
         // Attempt to insert FLX on the same day - should be blocked
-        viewModel.insertEntry(Action.FLX, mon + 2000L)
-        Thread.sleep(200)
-        assertFalse(viewModel.flxUsedToday.value)
+        viewModel.insertEntry(Action.FLX, wed + 2000L)
+        advanceUntilIdle()
+        assertFalse(viewModel.flxUsedToday.value, "FLX should be blocked by VAC")
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
-        assertEquals(1, allEntries.size)
+        assertEquals(1, allEntries.size, "Only VAC should be in DB")
         assertEquals(Action.VAC, allEntries[0].button_id)
     }
 
     @Test
-    fun onclGuardAllowsInsertNextDay() {
+    fun onclGuardAllowsInsertNextDay() = runTest {
         // Insert ONCL yesterday
         val yesterday = startOfTodayMillis() - 1000L
         db.insertEntryBlocking(Action.ONCL, yesterday)
-        Thread.sleep(200)
 
         // Should be allowed to insert today
         viewModel.insertEntry(Action.ONCL, currentTimeMillis())
-        Thread.sleep(200)
 
         val allEntries = db.getEntriesInRangeBlocking(0, Long.MAX_VALUE)
         assertEquals(2, allEntries.count { it.button_id == Action.ONCL })
     }
 
     @Test
-    fun externalInsertUpdatesLastCheckAction() {
+    fun externalInsertUpdatesLastCheckAction() = runTest {
         // Simulate a CLI/shortcut inserting directly into the database
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.CLOCK_IN, now)
-        Thread.sleep(200)
 
         assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun externalInsertUpdatesLastTravelAction() {
+    fun externalInsertUpdatesLastTravelAction() = runTest {
         val now = currentTimeMillis()
         db.insertEntryBlocking(Action.TRAV_IN, now)
-        Thread.sleep(200)
 
         assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
     }
 
     @Test
-    fun externalInsertUpdatesOnclUsedToday() {
+    fun externalInsertUpdatesOnclUsedToday() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         db.insertEntryBlocking(Action.ONCL, mon)
-        Thread.sleep(200)
 
         assertTrue(viewModel.onclUsedToday.value)
     }
 
     @Test
-    fun differentSpecialActionsIndependent() {
+    fun differentSpecialActionsIndependent() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         viewModel.setTodayOverride(mon)
         viewModel.insertEntry(Action.ONCL, mon)
-        Thread.sleep(200)
 
         // ONCL blocked, but ILL and VAC still allowed
         assertTrue(viewModel.onclUsedToday.value)
@@ -627,7 +605,6 @@ class TimeTaggingViewModelTest {
         assertFalse(viewModel.vacationUsedToday.value)
 
         viewModel.insertEntry(Action.ILL, mon + 1000L)
-        Thread.sleep(200)
 
         assertTrue(viewModel.illUsedToday.value)
         assertFalse(viewModel.vacationUsedToday.value)
@@ -698,7 +675,7 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun bulkDeleteUpdatesViewModelReactively() {
+    fun bulkDeleteUpdatesViewModelReactively() = runTest {
         // Use a year that is definitely not today to avoid interference
         val testYear = 2026
         val base = parseDateToMillis("$testYear-07-01")!! + 9 * 3600 * 1000L
@@ -707,97 +684,81 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_IN, base)
         db.insertEntryBlocking(Action.CLOCK_OUT, base + 8 * 3600 * 1000L)
         
-        Thread.sleep(1000)
         assertEquals(2, viewModel.entries.value.size)
 
         val start = parseDateToMillis("$testYear-07-01")!!
         val end = start + 24 * 3600 * 1000L
-        runBlocking { db.deleteEntriesInRange(start, end) }
+        db.deleteEntriesInRange(start, end)
         
-        Thread.sleep(1000)
         assertEquals(0, viewModel.entries.value.size)
     }
 
     @Test
-    fun stateTransitionClockingBlocked() {
+    fun stateTransitionClockingBlocked() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         // Clock-in
         viewModel.insertEntry(Action.CLOCK_IN, mon)
-        Thread.sleep(200)
         assertEquals(1, viewModel.entries.value.size)
 
         // Second Clock-in blocked (even with other actions in between)
         viewModel.insertEntry(Action.ILL, mon + 1000L)
-        Thread.sleep(200)
         viewModel.insertEntry(Action.CLOCK_IN, mon + 2000L)
-        Thread.sleep(200)
         assertEquals(2, viewModel.entries.value.size) // Only Clock-in and ILL
         assertEquals(Action.ILL, viewModel.lastAction.value)
 
         // Clock-out allowed
         viewModel.insertEntry(Action.CLOCK_OUT, mon + 3000L)
-        Thread.sleep(200)
         assertEquals(3, viewModel.entries.value.size)
         assertEquals(Action.CLOCK_OUT, viewModel.lastAction.value)
 
         // Clock-out again blocked
         viewModel.insertEntry(Action.CLOCK_OUT, mon + 4000L)
-        Thread.sleep(200)
         assertEquals(3, viewModel.entries.value.size)
     }
 
     @Test
-    fun stateTransitionTravelBlocked() {
+    fun stateTransitionTravelBlocked() = runTest {
         val now = currentTimeMillis()
         viewModel.insertEntry(Action.TRAV_IN, now)
-        Thread.sleep(200)
         
         // Second TRAV_IN blocked
         viewModel.insertEntry(Action.TRAV_IN, now + 1000L)
-        Thread.sleep(200)
         assertEquals(1, viewModel.entries.value.size)
 
         // TRAV_OUT allowed
         viewModel.insertEntry(Action.TRAV_OUT, now + 2000L)
-        Thread.sleep(200)
         assertEquals(2, viewModel.entries.value.size)
         
         // TRAV_OUT again blocked
         viewModel.insertEntry(Action.TRAV_OUT, now + 3000L)
-        Thread.sleep(200)
         assertEquals(2, viewModel.entries.value.size)
     }
 
     @Test
-    fun insertToggleClock() {
+    fun insertToggleClock() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         // Toggle when empty -> IN
         viewModel.insertEntry(Action.CLOCK_TOGGLE, mon)
-        Thread.sleep(200)
         assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
 
         // Toggle when IN -> OUT
         viewModel.insertEntry(Action.CLOCK_TOGGLE, mon + 1000L)
-        Thread.sleep(200)
         assertEquals(Action.CLOCK_OUT, viewModel.lastCheckAction.value)
 
         // Toggle when OUT -> IN
         viewModel.insertEntry(Action.CLOCK_TOGGLE, mon + 2000L)
-        Thread.sleep(200)
         assertEquals(Action.CLOCK_IN, viewModel.lastCheckAction.value)
     }
 
     @Test
-    fun insertToggleTravel() {
+    fun insertToggleTravel() = runTest {
         val mon = parseDateToMillis("2026-07-06")!! + 10 * 3600 * 1000L
         // Toggle when empty -> IN
         viewModel.insertEntry(Action.TRAV_TOGGLE, mon)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_IN, viewModel.lastTravelAction.value)
 
         // Toggle when IN -> OUT
         viewModel.insertEntry(Action.TRAV_TOGGLE, mon + 1000L)
-        Thread.sleep(200)
         assertEquals(Action.TRAV_OUT, viewModel.lastTravelAction.value)
     }
 
@@ -821,7 +782,7 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun filteredWeekGroupsFiltersCorrectness() {
+    fun filteredWeekGroupsFiltersCorrectness() = runTest {
         val mon = parseDateToMillis("2026-07-06")!!
         val clockIn = mon + 9 * 3600 * 1000L
         val clockOut = mon + 17 * 3600 * 1000L
@@ -830,14 +791,12 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
         db.insertEntryBlocking(Action.ONCL, oncl)
-        Thread.sleep(200)
 
         // No filters: should show both sessions (Work and ONCL)
         assertEquals(2, viewModel.filteredWeekGroups.value.first().sessions.size)
 
         // Filter for ONCL
         viewModel.toggleFilter(Action.ONCL)
-        Thread.sleep(200)
         val filtered = viewModel.filteredWeekGroups.value
         assertEquals(1, filtered.size)
         assertEquals(1, filtered.first().sessions.size)
@@ -845,12 +804,11 @@ class TimeTaggingViewModelTest {
 
         // Filter for both ONCL and CLOCK_IN
         viewModel.toggleFilter(Action.CLOCK_IN)
-        Thread.sleep(200)
         assertEquals(2, viewModel.filteredWeekGroups.value.first().sessions.size)
     }
 
     @Test
-    fun filteredTotalMillisCorrectness() {
+    fun filteredTotalMillisCorrectness() = runTest {
         val mon = parseDateToMillis("2026-07-06")!!
         val clockIn = mon + 9 * 3600 * 1000L
         val clockOut = mon + 17 * 3600 * 1000L // 8 hours
@@ -859,19 +817,16 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
         db.insertEntryBlocking(Action.ONCL, oncl)
-        Thread.sleep(200)
 
         // No filters: 8 hours
         assertEquals(8 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
 
         // Filter for ONCL: 0 hours (ONCL doesn't have duration)
         viewModel.toggleFilter(Action.ONCL)
-        Thread.sleep(200)
         assertEquals(0L, viewModel.filteredTotalMillis.value)
 
         // Add CLOCK_IN filter: 8 hours
         viewModel.toggleFilter(Action.CLOCK_IN)
-        Thread.sleep(200)
         assertEquals(8 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
     }
 
@@ -894,7 +849,7 @@ class TimeTaggingViewModelTest {
     }
 
     @Test
-    fun filteredWeekGroupsFiltersTravelSessions() {
+    fun filteredWeekGroupsFiltersTravelSessions() = runTest {
         val mon = parseDateToMillis("2026-07-06")!!
         val clockIn = mon + 9 * 3600 * 1000L
         val clockOut = mon + 17 * 3600 * 1000L
@@ -905,7 +860,6 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
         db.insertEntryBlocking(Action.TRAV_IN, travIn)
         db.insertEntryBlocking(Action.TRAV_OUT, travOut)
-        Thread.sleep(200)
 
         // No filters: should show both sessions (work + travel)
         val allSessions = viewModel.filteredWeekGroups.value.flatMap { it.sessions }
@@ -913,32 +867,33 @@ class TimeTaggingViewModelTest {
 
         // Filter for TRAV_IN: only travel session
         viewModel.toggleFilter(Action.TRAV_IN)
-        Thread.sleep(200)
         val filtered = viewModel.filteredWeekGroups.value.flatMap { it.sessions }
         assertEquals(1, filtered.size)
         assertEquals(Action.TRAV_IN, filtered.first().clockIn?.button_id)
     }
 
     @Test
-    fun totalTravelMillisCalculatesCorrectly() {
-        val mon = parseDateToMillis("2026-07-06")!!
-        val clockIn = mon + 9 * 3600 * 1000L
-        val clockOut = mon + 17 * 3600 * 1000L
-        val travIn = mon + 10 * 3600 * 1000L
-        val travOut = mon + 12 * 3600 * 1000L // 2 hours of travel
+    fun totalTravelMillisCalculatesCorrectly() = runTest {
+        val wed = parseDateToMillis("2026-07-08")!!
+        viewModel.setSelectedYear(2026)
+        
+        val clockIn = wed + 9 * 3600 * 1000L
+        val clockOut = wed + 17 * 3600 * 1000L
+        val travIn = wed + 10 * 3600 * 1000L
+        val travOut = wed + 12 * 3600 * 1000L // 2 hours of travel
 
         db.insertEntryBlocking(Action.CLOCK_IN, clockIn)
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
         db.insertEntryBlocking(Action.TRAV_IN, travIn)
         db.insertEntryBlocking(Action.TRAV_OUT, travOut)
-        Thread.sleep(200)
+        
+        advanceUntilIdle()
 
-        // totalTravelMillis should be 2 hours
-        assertEquals(2 * 3600 * 1000L, viewModel.totalTravelMillis.value)
+        assertEquals(2 * 3600 * 1000L, viewModel.totalTravelMillis.value, "Total travel millis should be 2 hours")
     }
 
     @Test
-    fun filteredTotalMillisWithTravelFilter() {
+    fun filteredTotalMillisWithTravelFilter() = runTest {
         val mon = parseDateToMillis("2026-07-06")!!
         val clockIn = mon + 9 * 3600 * 1000L
         val clockOut = mon + 17 * 3600 * 1000L // 8 hours work
@@ -949,14 +904,12 @@ class TimeTaggingViewModelTest {
         db.insertEntryBlocking(Action.CLOCK_OUT, clockOut)
         db.insertEntryBlocking(Action.TRAV_IN, travIn)
         db.insertEntryBlocking(Action.TRAV_OUT, travOut)
-        Thread.sleep(200)
 
         // No filters: total is work + travel = 10 hours
         assertEquals(10 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
 
         // Filter for TRAV_IN: only travel duration = 2 hours
         viewModel.toggleFilter(Action.TRAV_IN)
-        Thread.sleep(200)
         assertEquals(2 * 3600 * 1000L, viewModel.filteredTotalMillis.value)
     }
 }
