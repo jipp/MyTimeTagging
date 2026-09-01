@@ -3,26 +3,31 @@ package de.wobilix.mytimetagging
 import de.wobilix.mytimetagging.di.initKoin
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.koin.core.context.GlobalContext
 import org.koin.dsl.module
-import kotlin.native.concurrent.ThreadLocal
 
 class KoinHelper : KoinComponent {
     val databaseHelper: DatabaseHelper by inject()
     val settings: Settings by inject()
 
-    @ThreadLocal
     companion object {
-        private var isInitialized = false
-
+        /**
+         * Idempotent, thread-safe Koin initialization for iOS.
+         *
+         * Guards on Koin's actual global state ([GlobalContext.getOrNull]) instead of a
+         * per-thread boolean. This makes it safe to call from either entry point
+         * (the SwiftUI app lifecycle in `iOSApp.init()` or the App Intents path in
+         * `TimeTaggingIntents.swift`) on any thread, without risking a double
+         * `startKoin` (which throws) or a "Koin not started yet" race.
+         */
         fun doInit() {
-            if (!isInitialized) {
+            if (GlobalContext.getOrNull() == null) {
                 initKoin {
                     modules(module {
                         single { DriverFactory() }
                         single { Settings() }
                     })
                 }
-                isInitialized = true
             }
         }
     }
