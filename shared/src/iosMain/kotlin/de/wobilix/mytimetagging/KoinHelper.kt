@@ -3,7 +3,7 @@ package de.wobilix.mytimetagging
 import de.wobilix.mytimetagging.di.initKoin
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.koin.core.context.GlobalContext
+import org.koin.mp.KoinPlatformTools
 import org.koin.dsl.module
 
 class KoinHelper : KoinComponent {
@@ -14,14 +14,14 @@ class KoinHelper : KoinComponent {
         /**
          * Idempotent, thread-safe Koin initialization for iOS.
          *
-         * Guards on Koin's actual global state ([GlobalContext.getOrNull]) instead of a
+         * Guards on Koin's actual global state ([KoinPlatformTools.defaultContext().getOrNull()]) instead of a
          * per-thread boolean. This makes it safe to call from either entry point
          * (the SwiftUI app lifecycle in `iOSApp.init()` or the App Intents path in
          * `TimeTaggingIntents.swift`) on any thread, without risking a double
          * `startKoin` (which throws) or a "Koin not started yet" race.
          */
         fun doInit() {
-            if (GlobalContext.getOrNull() == null) {
+            if (KoinPlatformTools.defaultContext().getOrNull() == null) {
                 initKoin {
                     modules(module {
                         single { DriverFactory() }
