@@ -1,9 +1,11 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 import de.wobilix.mytimetagging.di.initKoin
 import mytimetagging.shared.generated.resources.Res
 import mytimetagging.shared.generated.resources.app_icon
@@ -86,7 +88,8 @@ fun main(args: Array<String>) {
             Window(
                 onCloseRequest = { isWindowOpen = false },
                 title = "MyTimeTagging",
-                icon = painterResource(Res.drawable.app_icon)
+                icon = painterResource(Res.drawable.app_icon),
+                state = rememberWindowState(width = 1280.dp, height = 800.dp),
             ) {
                 App()
             }

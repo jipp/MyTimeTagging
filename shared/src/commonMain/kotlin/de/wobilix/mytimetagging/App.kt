@@ -264,9 +264,6 @@ fun App() {
                         },
                         navigationIcon = {},
                         actions = {
-                            IconButton(onClick = { appViewModel.setShowInfoDialog(show = true) }) {
-                                Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
-                            }
                             if (isEditData) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(onClick = { viewModel.requestAddDialog() }) {
@@ -316,6 +313,9 @@ fun App() {
                             }
                             if (!isDataInput) {
                                 YearSelector(viewModel)
+                            }
+                            IconButton(onClick = { appViewModel.setShowInfoDialog(show = true) }) {
+                                Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.info_title))
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(

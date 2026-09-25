@@ -96,7 +96,7 @@ class DatabaseHelper(
         queries.selectLast().executeAsOneOrNull()
     }
 
-    suspend fun deleteEntry(id: Long) = withContext(dispatcher) {
+    suspend fun deleteEntry(id: Long): Unit = withContext(dispatcher) {
         queries.deleteById(id)
     }
 
@@ -110,11 +110,11 @@ class DatabaseHelper(
         queries.countByTimestampRange(start, end).executeAsOne()
     }
 
-    suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long) = withContext(dispatcher) {
+    suspend fun updateEntry(id: Long, buttonId: String, timestamp: Long): Unit = withContext(dispatcher) {
         queries.updateById(buttonId, timestamp, id)
     }
 
-    suspend fun bulkInsert(entries: List<Pair<String, Long>>) = withContext(dispatcher) {
+    suspend fun bulkInsert(entries: List<Pair<String, Long>>): Unit = withContext(dispatcher) {
         queries.transaction {
             entries.forEach { (action, timestamp) ->
                 queries.insert(action, timestamp)

@@ -65,7 +65,7 @@ actual fun formatDateYYYYMMDD(millis: Long): String =
     SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date(millis))
 
 actual fun formatDateWithWeekday(millis: Long): String {
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EdMMMMyyyy")
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EdMMMyyyy")
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
 }
 

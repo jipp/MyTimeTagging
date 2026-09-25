@@ -144,6 +144,7 @@ buildkonfig {
 }
 
 tasks.register("syncIosVersion") {
+    description = ""
     val versionName = libs.versions.app.versionName.get()
     val versionCode = libs.versions.app.versionCode.get()
     val configFile = rootProject.file("iosApp/Configuration/Config.xcconfig")

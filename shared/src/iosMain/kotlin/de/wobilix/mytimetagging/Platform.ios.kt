@@ -40,7 +40,7 @@ private val yyyymmddFormatter = NSDateFormatter().apply {
 }
 
 private val dateWithWeekdayFormatter = NSDateFormatter().apply {
-    setLocalizedDateFormatFromTemplate("EdMMMMyyyy")
+    setLocalizedDateFormatFromTemplate("EdMMMyyyy")
     locale = NSLocale.currentLocale
 }
 
