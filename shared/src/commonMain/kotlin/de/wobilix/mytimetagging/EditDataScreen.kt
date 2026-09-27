@@ -113,13 +113,24 @@ fun EditDataScreen(viewModel: TimeTaggingViewModel) {
                                         else -> null
                                     }
                                     if (labelAction != null) {
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            "(${getActionLabel(labelAction)})",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            maxLines = 1
-                                        )
+                                        val icon = getActionIcon(labelAction)
+                                        if (icon != null) {
+                                            Spacer(Modifier.width(4.dp))
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = getActionLabel(labelAction),
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.secondary
+                                            )
+                                        } else {
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                "(${getActionLabel(labelAction)})",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
 

@@ -1,6 +1,7 @@
 package de.wobilix.mytimetagging
 
 import androidx.compose.runtime.Composable
+import de.wobilix.ui.LocalIcons
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -25,7 +26,7 @@ fun getActionIcon(actionId: String): androidx.compose.ui.graphics.vector.ImageVe
         Action.ONCL -> de.wobilix.ui.LocalIcons.Bolt
         Action.ILL -> de.wobilix.ui.LocalIcons.MedicalServices
         Action.VAC -> de.wobilix.ui.LocalIcons.BeachAccess
-        Action.FLX -> de.wobilix.ui.LocalIcons.Bolt
+        Action.FLX -> LocalIcons.CalendarToday
         Action.TRAV_IN, Action.TRAV_OUT -> de.wobilix.ui.LocalIcons.DirectionsCar
         else -> null
     }

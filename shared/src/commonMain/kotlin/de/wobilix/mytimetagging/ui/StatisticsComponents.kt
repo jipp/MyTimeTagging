@@ -30,6 +30,11 @@ import mytimetagging.shared.generated.resources.stats_overview
 import mytimetagging.shared.generated.resources.stats_total_hours
 import org.jetbrains.compose.resources.stringResource
 
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.vector.ImageVector
+import de.wobilix.mytimetagging.getActionIcon
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatisticsOverview(
@@ -87,17 +92,22 @@ fun StatisticsOverview(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString() + " d", MaterialTheme.colorScheme.primary)
-            StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl) + " d", MaterialTheme.colorScheme.primary)
-            StatChip(getActionLabel(Action.ILL), formatCount(totalIll) + " d", MaterialTheme.colorScheme.primary)
-            StatChip(getActionLabel(Action.VAC), formatCount(totalVac) + " d", MaterialTheme.colorScheme.primary)
-            StatChip(getActionLabel(Action.FLX), formatCount(totalFlx) + " d", MaterialTheme.colorScheme.primary)
-            StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat) + " h", MaterialTheme.colorScheme.primary)
+            StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.ONCL))
+            StatChip(getActionLabel(Action.ILL), formatCount(totalIll) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.ILL))
+            StatChip(getActionLabel(Action.VAC), formatCount(totalVac) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.VAC))
+            StatChip(getActionLabel(Action.FLX), formatCount(totalFlx) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.FLX))
+            StatChip(getActionLabel(Action.TRAV_IN), formatDuration(totalTrav, durationFormat) + " h", MaterialTheme.colorScheme.primary, getActionIcon(Action.TRAV_IN))
         }
     }
 }
 
 @Composable
-fun StatChip(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+fun StatChip(
+    label: String,
+    value: String,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    icon: ImageVector? = null
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val parts = value.split(" ")
         Row(verticalAlignment = Alignment.Bottom) {
@@ -118,12 +128,21 @@ fun StatChip(label: String, value: String, color: Color = MaterialTheme.colorSch
                 )
             }
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.secondary
+            )
+        } else {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

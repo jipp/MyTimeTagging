@@ -58,8 +58,10 @@ actual fun formatTimeWith24h(millis: Long, isEndOfSession: Boolean): String {
     }
 }
 
-actual fun formatDate(millis: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(millis))
+actual fun formatDate(millis: Long): String {
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMyyyy")
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+}
 
 actual fun formatDateYYYYMMDD(millis: Long): String =
     SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date(millis))

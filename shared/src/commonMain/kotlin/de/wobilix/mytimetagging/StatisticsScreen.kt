@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,19 +106,19 @@ private fun MonthStatsCard(stats: MonthStats, durationFormat: DurationFormat) {
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallStat(stringResource(Res.string.stats_days), stats.workDays.toString() + " d")
-                SmallStat(getActionLabel(Action.ONCL), formatCount(stats.onclCount) + " d")
-                SmallStat(getActionLabel(Action.ILL), formatCount(stats.illCount) + " d")
-                SmallStat(getActionLabel(Action.VAC), formatCount(stats.vacCount) + " d")
-                SmallStat(getActionLabel(Action.FLX), formatCount(stats.flxCount) + " d")
-                SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat) + " h")
+                SmallStat(getActionLabel(Action.ONCL), formatCount(stats.onclCount) + " d", getActionIcon(Action.ONCL))
+                SmallStat(getActionLabel(Action.ILL), formatCount(stats.illCount) + " d", getActionIcon(Action.ILL))
+                SmallStat(getActionLabel(Action.VAC), formatCount(stats.vacCount) + " d", getActionIcon(Action.VAC))
+                SmallStat(getActionLabel(Action.FLX), formatCount(stats.flxCount) + " d", getActionIcon(Action.FLX))
+                SmallStat(getActionLabel(Action.TRAV_IN), formatDuration(stats.travMillis, durationFormat) + " h", getActionIcon(Action.TRAV_IN))
             }
         }
     }
 }
 
 @Composable
-private fun SmallStat(label: String, value: String) {
-    Column {
+private fun SmallStat(label: String, value: String, icon: ImageVector? = null) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val parts = value.split(" ")
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -135,13 +136,22 @@ private fun SmallStat(label: String, value: String) {
                 )
             }
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.secondary
+            )
+        } else {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

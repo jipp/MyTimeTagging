@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import mytimetagging.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,6 +54,7 @@ fun DataShowScreen(
                 val itemModifier = Modifier.weight(1f).fillMaxHeight()
                 SummaryItem(
                     label = stringResource(Res.string.action_oncl),
+                    icon = getActionIcon(Action.ONCL),
                     count = onclCount,
                     unit = "d",
                     isSelected = selectedFilters.contains(Action.ONCL),
@@ -61,6 +63,7 @@ fun DataShowScreen(
                 )
                 SummaryItem(
                     label = stringResource(Res.string.action_ill),
+                    icon = getActionIcon(Action.ILL),
                     count = illCount,
                     unit = "d",
                     isSelected = selectedFilters.contains(Action.ILL),
@@ -69,6 +72,7 @@ fun DataShowScreen(
                 )
                 SummaryItem(
                     label = stringResource(Res.string.action_vacation),
+                    icon = getActionIcon(Action.VAC),
                     count = vacationCount,
                     unit = "d",
                     isSelected = selectedFilters.contains(Action.VAC),
@@ -77,6 +81,7 @@ fun DataShowScreen(
                 )
                 SummaryItem(
                     label = stringResource(Res.string.action_flx),
+                    icon = getActionIcon(Action.FLX),
                     count = flxCount,
                     unit = "d",
                     isSelected = selectedFilters.contains(Action.FLX),
@@ -85,6 +90,7 @@ fun DataShowScreen(
                 )
                 SummaryItem(
                     label = stringResource(Res.string.label_travel),
+                    icon = getActionIcon(Action.TRAV_IN),
                     displayText = formatDuration(totalTravelMillis, durationFormat),
                     unit = "h",
                     isSelected = selectedFilters.contains(Action.TRAV_IN),
@@ -290,6 +296,7 @@ private fun SessionRow(session: TimeSession, deductLunch: Boolean, durationForma
 @Composable
 private fun SummaryItem(
     label: String,
+    icon: ImageVector? = null,
     count: Double = 0.0,
     displayText: String? = null,
     unit: String = "",
@@ -309,12 +316,21 @@ private fun SummaryItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             val value = displayText ?: if (count % 1.0 == 0.0) count.toInt().toString() else count.toString()
             
             Row(verticalAlignment = Alignment.Bottom) {

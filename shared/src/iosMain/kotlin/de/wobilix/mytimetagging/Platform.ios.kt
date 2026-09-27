@@ -13,8 +13,8 @@ actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).t
 
 // Cached NSDateFormatter instances — NSDateFormatter is expensive to create (~50-100μs each)
 private val timestampFormatter = NSDateFormatter().apply {
-    dateStyle = NSDateFormatterMediumStyle
-    timeStyle = NSDateFormatterShortStyle
+    val lang = NSLocale.currentLocale.languageCode
+    dateFormat = if (lang == "de") "d. MMM yyyy, HH:mm" else "MMM d, yyyy, h:mm a"
     locale = NSLocale.currentLocale
 }
 
@@ -30,8 +30,8 @@ private val timeOnlyFormatter = NSDateFormatter().apply {
 }
 
 private val dateOnlyFormatter = NSDateFormatter().apply {
-    dateStyle = NSDateFormatterMediumStyle
-    timeStyle = NSDateFormatterNoStyle
+    val lang = NSLocale.currentLocale.languageCode
+    dateFormat = if (lang == "de") "d. MMM yyyy" else "MMM d, yyyy"
     locale = NSLocale.currentLocale
 }
 
@@ -40,7 +40,8 @@ private val yyyymmddFormatter = NSDateFormatter().apply {
 }
 
 private val dateWithWeekdayFormatter = NSDateFormatter().apply {
-    setLocalizedDateFormatFromTemplate("EdMMMyyyy")
+    val lang = NSLocale.currentLocale.languageCode
+    dateFormat = if (lang == "de") "EEE, d. MMM yyyy" else "EEE, MMM d, yyyy"
     locale = NSLocale.currentLocale
 }
 
