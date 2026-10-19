@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Blocks all cleartext (HTTP) traffic on Android. This is the Android half of the app's
+  transport-security posture; JVM and iOS rely on hardcoded https:// endpoints instead.
+  See HttpClientFactory.kt (commonMain) for the cross-platform note.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>

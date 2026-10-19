@@ -6,8 +6,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
@@ -39,36 +41,35 @@ class MainActivity : ComponentActivity() {
         val settings = koin.get<Settings>()
 
         if (baseAction != null && baseAction in Action.all) {
-            runBlocking(Dispatchers.IO) {
-                dbHelper.smartInsertBlocking(baseAction, System.currentTimeMillis())
-                runOnUiThread { 
-                    Toast.makeText(this@MainActivity, "Erfolgreich gestempelt: $baseAction", Toast.LENGTH_SHORT).show() 
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    dbHelper.smartInsertBlocking(baseAction, System.currentTimeMillis())
                 }
+                val message = IntentFeedbackStrings.stampSuccess(baseAction)
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
             }
             // We don't finish() here anymore to allow the UI to stay open and show the result
             // If the user wants a background-only shortcut, they should use a Service/Receiver
         }
 
         if (baseAction == "export") {
-            runBlocking(Dispatchers.IO) {
-                val start = startOfMonthMillis()
-                val end = endOfMonthMillis()
-                val entries = dbHelper.getEntriesInRangeBlocking(start, end)
-                val formatStr = settings.getString("export_format", ExportFormat.JSON.name)
-                val format = try { ExportFormat.valueOf(formatStr) } catch (_: IllegalArgumentException) { ExportFormat.JSON }
-                val content = buildExport(entries, format)
-                val startDate = formatDateYYYYMMDD(start)
-                val endDate = formatDateYYYYMMDD(end)
-                val fileName = "mytimetagging_${startDate}_${endDate}.${exportFileExtension(format)}"
-                val folderPath = settings.getString("export_folder", "")
-                val path = saveFileToExportFolder(fileName, content, folderPath)
-                runOnUiThread {
-                    if (path != null) {
-                        Toast.makeText(this@MainActivity, "Exportiert: $path", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this@MainActivity, "Export fehlgeschlagen", Toast.LENGTH_SHORT).show()
-                    }
+            lifecycleScope.launch {
+                val path = withContext(Dispatchers.IO) {
+                    val start = startOfMonthMillis()
+                    val end = endOfMonthMillis()
+                    val entries = dbHelper.getEntriesInRangeBlocking(start, end)
+                    exportEntriesToFolder(
+                        entries = entries,
+                        formatStr = settings.getString("export_format", ExportFormat.JSON.name),
+                        folderPath = settings.getString("export_folder", ""),
+                    )
                 }
+                val message = if (path != null) {
+                    IntentFeedbackStrings.exportSuccess(path)
+                } else {
+                    IntentFeedbackStrings.exportFailed()
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
             }
         }
     }

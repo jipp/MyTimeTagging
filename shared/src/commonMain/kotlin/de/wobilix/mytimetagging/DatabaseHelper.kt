@@ -45,6 +45,7 @@ class DatabaseHelper(
         queries.insert(buttonId, timestamp)
     }
 
+    /** Test-only: returns every entry unfiltered. Production code uses [getEntriesInRange]. */
     suspend fun getAllEntries(): List<TimeEntry> = withContext(dispatcher) {
         queries.selectAll().executeAsList()
     }
@@ -134,33 +135,12 @@ class DatabaseHelper(
             }
         }
 
-        val toImport = dtos.asSequence().mapNotNull { dto ->
-            val action = Action.normalize(dto.action) ?: dto.action
-            val ts = parseTimestamp(dto.timestamp, contextYear, contextMonth)
-            ts?.let {
-                val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
-                    null
-                } else {
-                    action to finalTs
-                }
-            }
-        }.distinct().toList()
+        val toImport = dtos.asSequence()
+            .mapNotNull { normalizeImportEntry(it.action, it.timestamp, contextYear, contextMonth) }
+            .distinct()
+            .toList()
 
-        if (toImport.isEmpty()) return 0
-
-        val minTs = toImport.minOf { it.second }
-        val maxTs = toImport.maxOf { it.second }
-
-        val existingSet = getEntriesInRange(minTs, maxTs).mapTo(mutableSetOf()) {
-            it.button_id to (it.timestamp / 1000) * 1000
-        }
-
-        val toInsert = toImport.filter { it !in existingSet }
-        if (toInsert.isNotEmpty()) {
-            bulkInsert(toInsert)
-        }
-        return toInsert.size
+        return dedupeAndBulkInsert(toImport)
     }
 
     suspend fun importCsv(csv: String, contextYear: Int? = null, contextMonth: Int? = null): Int {
@@ -188,22 +168,40 @@ class DatabaseHelper(
         val toImport = dataLines.mapNotNull { line ->
             val parts = line.split(";")
             if (parts.size >= 2) {
-                val rawAction = parts[actionIdx].trim()
-                val action = Action.normalize(rawAction) ?: rawAction
-                val ts = parseTimestamp(parts[timestampIdx].trim(), contextYear, contextMonth)
-                ts?.let {
-                    val finalTs = if (action in Action.specialActions) dayStartMillis(it) else (it / 1000) * 1000
-                    if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
-                        null
-                    } else {
-                        action to finalTs
-                    }
-                }
+                normalizeImportEntry(parts[actionIdx].trim(), parts[timestampIdx].trim(), contextYear, contextMonth)
             } else {
                 null
             }
         }.distinct()
 
+        return dedupeAndBulkInsert(toImport)
+    }
+
+    /**
+     * Normalizes a single raw import record into an `(action, timestamp)` pair, or `null` if the
+     * timestamp is unparseable or the record is a weekend-blocked special action (ILL/VAC/FLX).
+     * Special actions are snapped to the start of their day; others are truncated to whole seconds.
+     */
+    private fun normalizeImportEntry(
+        rawAction: String,
+        rawTimestamp: String,
+        contextYear: Int?,
+        contextMonth: Int?,
+    ): Pair<String, Long>? {
+        val action = Action.normalize(rawAction) ?: rawAction
+        val ts = parseTimestamp(rawTimestamp, contextYear, contextMonth) ?: return null
+        val finalTs = if (action in Action.specialActions) dayStartMillis(ts) else (ts / 1000) * 1000
+        if ((action == Action.ILL || action == Action.VAC || action == Action.FLX) && !isWeekday(finalTs)) {
+            return null
+        }
+        return action to finalTs
+    }
+
+    /**
+     * Inserts the given normalized `(action, timestamp)` pairs, skipping any that already exist in
+     * the database within the imported range. Returns the number of newly inserted entries.
+     */
+    private suspend fun dedupeAndBulkInsert(toImport: List<Pair<String, Long>>): Int {
         if (toImport.isEmpty()) return 0
 
         val minTs = toImport.minOf { it.second }
@@ -344,6 +342,10 @@ class DatabaseHelper(
         return performToggleResolution(action, { getLastClockActionBlocking() }) { getLastTravelActionBlocking() }
     }
 
+    /**
+     * Test-only suspend counterpart of [resolveToggleBlocking]. Production code paths
+     * (intent/CLI handlers) use the blocking variant inside their own dispatchers.
+     */
     suspend fun resolveToggle(action: String): String = withContext(dispatcher) {
         performToggleResolution(action, 
             { queries.selectLastClockAction().executeAsOneOrNull() }, 

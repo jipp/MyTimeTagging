@@ -253,18 +253,11 @@ class TimeTaggingViewModel(
 
     suspend fun performExport(start: Long, end: Long): String? {
         val entriesInRange = databaseHelper.getEntriesInRange(start, end)
-        if (entriesInRange.isEmpty()) return null
-
-        val formatStr = settings.getString("export_format", ExportFormat.JSON.name)
-        val format = try { ExportFormat.valueOf(formatStr) } catch (_: Exception) { ExportFormat.JSON }
-        val content = buildExport(entriesInRange, format)
-
-        val startDate = formatDateYYYYMMDD(start)
-        val endDate = formatDateYYYYMMDD(end - 1000L)
-        val fileName = "mytimetagging_$startDate" + "_$endDate.${exportFileExtension(format)}"
-        val folderPath = settings.getString("export_folder", "")
-
-        return saveFileToExportFolder(fileName, content, folderPath)
+        return exportEntriesToFolder(
+            entries = entriesInRange,
+            formatStr = settings.getString("export_format", ExportFormat.JSON.name),
+            folderPath = settings.getString("export_folder", ""),
+        )
     }
 
     private fun mapEntriesToSessions(result: List<TimeEntry>): List<TimeSession> {

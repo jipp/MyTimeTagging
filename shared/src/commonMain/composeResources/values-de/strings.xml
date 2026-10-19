@@ -7,6 +7,7 @@
     <string name="nav_export">Exportieren</string>
     <string name="nav_import">Importieren</string>
     <string name="import_success">%1$d neue Einträge importiert</string>
+    <string name="toast_stamp_success">Erfolgreich gestempelt: %1$s</string>
     <string name="export_success">Exportiert nach %1$s</string>
     <string name="export_cancelled">Export fehlgeschlagen</string>
     <string name="action_clock_in">Einstempeln</string>

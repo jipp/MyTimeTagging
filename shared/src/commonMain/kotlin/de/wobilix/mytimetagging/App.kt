@@ -292,14 +292,13 @@ fun App() {
                                         onClick = {
                                             scope.launch {
                                                 val entries = viewModel.getEntriesForExport()
-                                                val format = settingsViewModel.exportFormat.value
-                                                val content = withContext(Dispatchers.Default) { buildExport(entries, format) }
-                                                val start = entries.minOfOrNull { it.timestamp } ?: startOfMonthMillis()
-                                                val end = entries.maxOfOrNull { it.timestamp } ?: endOfMonthMillis()
-                                                val startDate = formatDateYYYYMMDD(start)
-                                                val endDate = formatDateYYYYMMDD(end)
-                                                val fileName = "mytimetagging_${startDate}_$endDate.${exportFileExtension(format)}"
-                                                val path = saveFileToExportFolder(fileName, content, settingsViewModel.exportFolder.value)
+                                                val path = withContext(Dispatchers.Default) {
+                                                    exportEntriesToFolder(
+                                                        entries = entries,
+                                                        formatStr = settingsViewModel.exportFormat.value.name,
+                                                        folderPath = settingsViewModel.exportFolder.value,
+                                                    )
+                                                }
                                                 if (path != null) {
                                                     appViewModel.setSnackbarMessage(getString(Res.string.export_success, path))
                                                 } else {
