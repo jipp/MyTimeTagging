@@ -39,7 +39,7 @@ internal fun computeMonthlyStats(
         val totalMillis = monthSessions.sumOf { it.effectiveDurationMillis(deductLunch) }
         val workDays = monthSessions
             .filter { it.clockIn != null && it.clockOut != null }
-            .map { combineDateAndTime(it.timestamp, 0, 0) }
+            .map { dayStartMillis(it.clockIn!!.timestamp) }
             .toSet()
             .size
         

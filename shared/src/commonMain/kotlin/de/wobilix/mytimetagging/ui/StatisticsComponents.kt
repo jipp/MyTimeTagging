@@ -91,7 +91,7 @@ fun StatisticsOverview(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatChip(stringResource(Res.string.stats_days), totalWorkDays.toString() + " d", MaterialTheme.colorScheme.primary)
+            StatChip(stringResource(Res.string.stats_days), "$totalWorkDays d", MaterialTheme.colorScheme.primary)
             StatChip(getActionLabel(Action.ONCL), formatCount(totalOncl) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.ONCL))
             StatChip(getActionLabel(Action.ILL), formatCount(totalIll) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.ILL))
             StatChip(getActionLabel(Action.VAC), formatCount(totalVac) + " d", MaterialTheme.colorScheme.primary, getActionIcon(Action.VAC))

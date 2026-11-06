@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class FakeFeedbackRepository : FeedbackRepository {
     var lastCategory: FeedbackCategory? = null
@@ -91,7 +92,7 @@ class FeedbackViewModelTest {
         assertEquals(FeedbackCategory.Bug, repository.lastCategory)
         assertEquals("App crashed", repository.lastDescription)
         assertEquals("test@example.com", repository.lastEmail)
-        assertTrue(repository.lastMetadata?.contains("App:") == true)
+        assertEquals(repository.lastMetadata?.contains("App:"), true)
     }
 
     @Test
@@ -109,7 +110,7 @@ class FeedbackViewModelTest {
     fun dismissDisabledDuringLoading() = runTest {
         val suspendingRepo = object : FeedbackRepository {
             override suspend fun submitFeedback(category: FeedbackCategory, description: String, metadata: String, email: String): Result<Unit> {
-                kotlinx.coroutines.delay(1000)
+                kotlinx.coroutines.delay(1000.milliseconds)
                 return Result.success(Unit)
             }
         }
