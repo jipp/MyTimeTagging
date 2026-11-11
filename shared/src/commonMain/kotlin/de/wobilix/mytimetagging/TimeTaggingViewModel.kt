@@ -54,35 +54,28 @@ class TimeTaggingViewModel(
 
     val lastAction: StateFlow<String?> = databaseHelper.observeLastEntry()
         .map { it?.button_id }
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val lastClockEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastClockAction()
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val lastCheckAction: StateFlow<String?> = lastClockEntry.map { it?.button_id }
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val activeCheckInTimestamp: StateFlow<Long?> = lastClockEntry.map {
         if (it?.button_id == Action.CLOCK_IN) it.timestamp else null
     }
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val lastTravelEntry: StateFlow<TimeEntry?> = databaseHelper.observeLastTravelAction()
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val lastTravelAction: StateFlow<String?> = lastTravelEntry.map { it?.button_id }
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val activeTravelTimestamp: StateFlow<Long?> = lastTravelEntry.map {
         if (it?.button_id == Action.TRAV_IN) it.timestamp else null
     }
-        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _todayRange = MutableStateFlow(
