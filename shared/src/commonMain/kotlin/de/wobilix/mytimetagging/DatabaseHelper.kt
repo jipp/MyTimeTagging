@@ -300,8 +300,12 @@ class DatabaseHelper(
                 (timestamp / 1000) * 1000
             }
 
-            // Guard: ensure clock-out is not before clock-in due to clock drift or manual edits
-            val adjustedTs = when (normalizedAction) {
+            // Guard against clock drift for live stamps only. Forced (manual) entries are
+            // back-fills with an explicit user-chosen time and must never be rewritten;
+            // "last clock entry" is the newest one, not the neighbour of a back-filled time.
+            val adjustedTs = if (force) {
+                finalTs
+            } else when (normalizedAction) {
                 Action.CLOCK_OUT -> if (lastClock?.button_id == Action.CLOCK_IN && finalTs < lastClock.timestamp) lastClock.timestamp else finalTs
                 Action.TRAV_OUT -> if (lastTravel?.button_id == Action.TRAV_IN && finalTs < lastTravel.timestamp) lastTravel.timestamp else finalTs
                 else -> finalTs

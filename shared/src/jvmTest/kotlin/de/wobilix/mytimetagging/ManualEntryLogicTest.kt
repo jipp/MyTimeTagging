@@ -77,6 +77,41 @@ class ManualEntryLogicTest {
     }
 
     @Test
+    fun manualClockOut_beforeLatestClockIn_keepsEnteredTimestamp() = runTest {
+        val yesterdayOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L
+        val todayIn = parseDateToMillis("2026-07-07")!! + 9 * 3600 * 1000L
+
+        viewModel.insertEntry(Action.CLOCK_IN, todayIn)
+        viewModel.insertEntry(Action.CLOCK_OUT, yesterdayOut, force = true)
+
+        val out = viewModel.entries.value.single { it.button_id == Action.CLOCK_OUT }
+        assertEquals(yesterdayOut, out.timestamp)
+    }
+
+    @Test
+    fun manualTravelOut_beforeLatestTravelIn_keepsEnteredTimestamp() = runTest {
+        val yesterdayOut = parseDateToMillis("2026-07-06")!! + 17 * 3600 * 1000L
+        val todayIn = parseDateToMillis("2026-07-07")!! + 9 * 3600 * 1000L
+
+        viewModel.insertEntry(Action.TRAV_IN, todayIn)
+        viewModel.insertEntry(Action.TRAV_OUT, yesterdayOut, force = true)
+
+        val out = viewModel.entries.value.single { it.button_id == Action.TRAV_OUT }
+        assertEquals(yesterdayOut, out.timestamp)
+    }
+
+    @Test
+    fun liveClockOut_beforeClockIn_isStillClampedForClockDrift() = runTest {
+        val inTs = parseDateToMillis("2026-07-07")!! + 9 * 3600 * 1000L
+
+        viewModel.insertEntry(Action.CLOCK_IN, inTs)
+        viewModel.insertEntry(Action.CLOCK_OUT, inTs - 5000L)
+
+        val out = viewModel.entries.value.single { it.button_id == Action.CLOCK_OUT }
+        assertEquals(inTs, out.timestamp)
+    }
+
+    @Test
     fun midnightSplit_shouldBeSkipped_whenTravelOutTimestampIsBeforeLastTravelIn() = runTest {
         val today = currentTimeMillis()
         val yesterday = today - 24 * 3600 * 1000L
