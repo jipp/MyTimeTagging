@@ -43,7 +43,7 @@ compose.desktop {
                 iconFile.set(project.file("icon.png"))
             }
             macOS {
-                iconFile.set(project.file("icon.icns"))
+                iconFile.set(project.file("icon.png"))
             }
             windows {
                 iconFile.set(project.file("icon.ico"))

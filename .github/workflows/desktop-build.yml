@@ -1,0 +1,53 @@
+name: Build Desktop Packages
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact-name: Windows-Desktop-App
+            output-path: desktopApp/build/compose/binaries/main/
+          - os: macos-latest
+            artifact-name: macOS-Desktop-App
+            output-path: desktopApp/build/compose/binaries/main/
+          - os: ubuntu-latest
+            artifact-name: Linux-Desktop-App
+            output-path: desktopApp/build/compose/binaries/main/
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle Wrapper executable
+        if: runner.os != 'Windows'
+        run: chmod +x ./gradlew
+
+      # Build package for the current platform (Creates .msi/.exe on Windows, .dmg on macOS, .deb on Linux)
+      - name: Build Desktop Release Distribution
+        run: ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS --stacktrace
+
+      - name: Upload Installer Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: ${{ matrix.output-path }}
