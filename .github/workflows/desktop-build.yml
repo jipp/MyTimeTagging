@@ -17,13 +17,13 @@ jobs:
         include:
           - os: windows-latest
             artifact-name: Windows-Desktop-App
-            output-path: desktopApp/build/compose/binaries/main/
+            output-path: desktopApp/build/compose/binaries/main-release/
           - os: macos-latest
             artifact-name: macOS-Desktop-App
-            output-path: desktopApp/build/compose/binaries/main/
+            output-path: desktopApp/build/compose/binaries/main-release/
           - os: ubuntu-latest
             artifact-name: Linux-Desktop-App
-            output-path: desktopApp/build/compose/binaries/main/
+            output-path: desktopApp/build/compose/binaries/main-release/
 
     steps:
       - name: Checkout Repository
